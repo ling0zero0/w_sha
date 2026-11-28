@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { botConfigurationSchema, botIntentSchema, hostAddBotRequestSchema, lobbyPlayerSchema } from "./index.js";
-import type { ClientToServerEvents, HostAddBotRequest, HostLobbyView } from "./index.js";
+import {
+  botConfigurationSchema,
+  botIntentSchema,
+  hostAddBotRequestSchema,
+  hostFillBotsRequestSchema,
+  lobbyPlayerSchema
+} from "./index.js";
+import type { ClientToServerEvents, HostAddBotRequest, HostFillBotsRequest, HostLobbyView } from "./index.js";
 
 const playerId = "019bf178-7f24-7e40-b8dc-0c2dd948d5a7";
 const targetId = "019bf178-7f24-7e40-b8dc-0c2dd948d5a8";
@@ -12,6 +18,17 @@ const addBotPayload: Parameters<ClientToServerEvents["host:add-bot"]>[0] = {
 };
 
 const addBotAck: Parameters<ClientToServerEvents["host:add-bot"]>[1] = (result) => {
+  if (result.ok) {
+    const lobby: HostLobbyView = result.data;
+    void lobby;
+  }
+};
+
+const fillBotsPayload: Parameters<ClientToServerEvents["host:fill-bots"]>[0] = {
+  targetPlayerCount: 9
+};
+
+const fillBotsAck: Parameters<ClientToServerEvents["host:fill-bots"]>[1] = (result) => {
   if (result.ok) {
     const lobby: HostLobbyView = result.data;
     void lobby;
@@ -138,6 +155,20 @@ describe("shared bot schemas", () => {
       }).success
     ).toBe(false);
     expect(typeof addBotAck).toBe("function");
+  });
+
+  it("accepts strict fill-bot targets from 3 to 18 seats", () => {
+    const request: HostFillBotsRequest = fillBotsPayload;
+
+    expect(hostFillBotsRequestSchema.parse(request)).toEqual(request);
+    expect(hostFillBotsRequestSchema.parse({ targetPlayerCount: 3 })).toEqual({ targetPlayerCount: 3 });
+    expect(hostFillBotsRequestSchema.parse({ targetPlayerCount: 18 })).toEqual({ targetPlayerCount: 18 });
+
+    for (const targetPlayerCount of [2, 19, 3.5, "9", Number.NaN]) {
+      expect(hostFillBotsRequestSchema.safeParse({ targetPlayerCount }).success).toBe(false);
+    }
+    expect(hostFillBotsRequestSchema.safeParse({ ...request, botKind: "deterministic" }).success).toBe(false);
+    expect(typeof fillBotsAck).toBe("function");
   });
 
   it("accepts every supported bot intent", () => {

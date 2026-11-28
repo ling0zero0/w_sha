@@ -19,7 +19,7 @@ import type {
   WolfSendMessageRequest
 } from "./actions.js";
 import type { ChatHistoryPage, ChatHistoryRequest, ChatMessage } from "./chat.js";
-import type { HostAddBotRequest } from "./bot.js";
+import type { HostAddBotRequest, HostFillBotsRequest } from "./bot.js";
 import type { RoleConfigurationInput } from "./domain.js";
 import type { PublicGameState } from "./game.js";
 import type {
@@ -43,6 +43,7 @@ export interface ClientToServerEvents {
   "player:request-takeover": (payload: ActionPayload<TakeoverPlayerRequest>, ack: RoomActionAck<TakeoverReceipt>) => void;
   "host:refresh-join": OptionalActionEvent<HostLobbyView>;
   "host:add-bot": (payload: ActionPayload<HostAddBotRequest>, ack: RoomActionAck<HostLobbyView>) => void;
+  "host:fill-bots": (payload: ActionPayload<HostFillBotsRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:move-player": (payload: ActionPayload<HostMovePlayerRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:remove-player": (payload: ActionPayload<HostPlayerRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:depart-player": (payload: ActionPayload<HostPlayerRequest>, ack: RoomActionAck<HostLobbyView>) => void;
