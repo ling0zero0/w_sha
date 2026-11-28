@@ -30,6 +30,13 @@ export const hostAddBotRequestSchema = z.discriminatedUnion("botKind", [
 ]);
 export type HostAddBotRequest = z.infer<typeof hostAddBotRequestSchema>;
 
+export const hostFillBotsRequestSchema = z
+  .object({
+    targetPlayerCount: z.number().int().min(3).max(18)
+  })
+  .strict();
+export type HostFillBotsRequest = z.infer<typeof hostFillBotsRequestSchema>;
+
 export const botIntentSchema = z.discriminatedUnion("type", [
   z
     .object({
