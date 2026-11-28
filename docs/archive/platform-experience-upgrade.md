@@ -21,13 +21,11 @@
 - 跨平台测试：Playwright 使用 webServer.env 代替 Windows set，增加端口变量 E2E_API_PORT/E2E_WEB_PORT；配置 Chromium、Firefox、WebKit，Firefox 不使用不支持的 isMobile；默认 test:e2e 保持 Chromium，test:e2e:cross 执行三引擎。CI 添加 Windows/Linux/macOS 矩阵和浏览器安装步骤，尚不能视为远程 CI 已通过。
 - 最低 Node：22.13.0，保证 node:sqlite 可不加实验开关导入；同步引擎声明、仓库验证器、README 和 CI。
 
-## 仍需实施的发布阻塞项
+## 发布阻塞项跟踪
 
 ### P1：持久化原子性
 
-socket/context.ts 操作后同步写 ledger、ACK，快照通过 setImmediate 后写，崩溃可能导致成功结果与恢复状态不一致。仅交换写入顺序无法保证原子性。
-
-下一阶段：统一 SQLite 事务协调器；同事务提交状态、action ledger、聊天等持久化副作用；COMMIT 后 ACK/广播；设计失败时内存回滚；兼容接管 metadata 与备份恢复。增加子进程故障注入：提交前崩溃、提交后 ACK 前崩溃、重试重放、磁盘失败。负责角色：服务端 worker，独立 reviewer 验收。该项未完成前不宣称崩溃安全发布就绪。
+此前操作账本和成功回执先于快照写入，进程中断可能导致已确认的操作丢失。生产入口现已将快照、账本、接管结果和聊天放入同一事务，提交后发送通知。独立子进程测试覆盖提交前中断、提交后回执前中断及写盘失败。实施记录见[对局恢复与开局体验升级](session-recovery-upgrade.md)。
 
 ### P1：实机验收与测试隔离的后续工作
 
