@@ -115,6 +115,16 @@
   --type-plate-tracking: 0.2em;
   --type-plate-family: var(--font-display);
 
+  /* 沉浸舞台：共用正文令牌，展示字与座位数字独立缩放。 */
+  --type-stage-size: clamp(34px, 4.5vw, 64px);
+  --type-invitation-size: clamp(34px, 9vw, 44px);
+  --type-seat-size: 28px;
+  --scene-panorama: url("/assets/scenes/waiting-hall-1280.webp");
+  --stage-shadow: 0 18px 56px rgba(0, 0, 0, 0.3);
+  --surface-stage: rgba(9, 17, 27, 0.94);
+  --surface-stage-soft: rgba(14, 25, 38, 0.88);
+  --stage-border: rgba(195, 171, 124, 0.3);
+
   /* 间距基准（4px 网格） */
   --space-1: 4px;
   --space-2: 8px;
@@ -148,20 +158,26 @@
 }
 
 :root[data-scene="waiting-hall"] {
+  --scene-panorama: url("/assets/scenes/waiting-hall-1280.webp");
   --scene-image: image-set(url("/assets/scenes/waiting-hall-640.webp") 1x, url("/assets/scenes/waiting-hall-1280.webp") 2x);
 }
 :root[data-scene="deep-night"] {
+  --scene-panorama: url("/assets/scenes/deep-night-1280.webp");
   --scene-image: image-set(url("/assets/scenes/deep-night-640.webp") 1x, url("/assets/scenes/deep-night-1280.webp") 2x);
 }
 :root[data-scene="dawn-village"] {
+  --scene-panorama: url("/assets/scenes/dawn-village-1280.webp");
   --scene-image: image-set(url("/assets/scenes/dawn-village-640.webp") 1x, url("/assets/scenes/dawn-village-1280.webp") 2x);
 }
 :root[data-scene="day-square"] {
+  --scene-panorama: url("/assets/scenes/day-square-1280.webp");
   --scene-image: image-set(url("/assets/scenes/day-square-640.webp") 1x, url("/assets/scenes/day-square-1280.webp") 2x);
 }
 :root[data-scene="good-victory"] {
+  --scene-panorama: url("/assets/scenes/good-victory-1280.webp");
   --scene-image: image-set(url("/assets/scenes/good-victory-640.webp") 1x, url("/assets/scenes/good-victory-1280.webp") 2x);
 }
 :root[data-scene="wolf-victory"] {
+  --scene-panorama: url("/assets/scenes/wolf-victory-1280.webp");
   --scene-image: image-set(url("/assets/scenes/wolf-victory-640.webp") 1x, url("/assets/scenes/wolf-victory-1280.webp") 2x);
 }

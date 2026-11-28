@@ -1,0 +1,568 @@
+/* 月下村庄：场景舞台、公共篇章与玩家邀请函。放在旧视觉层之后。 */
+.host-shell .lobby-scene {
+  position: fixed;
+  background-image: linear-gradient(180deg, rgba(6, 12, 21, 0.72), #080e17 90%), var(--scene-panorama);
+  background-position: center top;
+}
+.host-shell .lobby-workspace {
+  padding-top: 28px;
+  align-self: start;
+}
+.host-shell .lobby-heading {
+  position: relative;
+  isolation: isolate;
+  min-height: 290px;
+  margin-bottom: 0;
+  padding: 36px;
+  border: 1px solid var(--stage-border);
+  border-radius: var(--shape-panel-radius);
+  overflow: hidden;
+  background-image:
+    linear-gradient(90deg, rgba(5, 12, 22, 0.82), rgba(5, 12, 22, 0.04) 78%),
+    linear-gradient(0deg, rgba(5, 12, 22, 0.93), transparent 85%),
+    var(--scene-panorama);
+  background-size: cover;
+  background-position: center, center, center 40%;
+  box-shadow: var(--stage-shadow);
+}
+.host-shell .lobby-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8px;
+  border: 1px solid rgba(237, 198, 136, 0.13);
+  pointer-events: none;
+}
+.host-shell .lobby-heading h1 {
+  font-size: var(--type-stage-size);
+  font-weight: var(--type-body-weight);
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-shadow: 0 4px 24px #080e17;
+}
+.host-shell .lobby-heading .eyebrow {
+  margin-bottom: 16px;
+}
+.host-shell .scene-narration {
+  margin-top: 16px;
+  color: #d0d8e2;
+}
+.host-shell .room-code-block {
+  min-width: 0;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 16px 20px;
+  border-left: 1px solid var(--stage-border);
+  background: rgba(5, 12, 22, 0.42);
+}
+.host-shell .room-code-block span {
+  text-align: left;
+  letter-spacing: 0.18em;
+}
+.host-shell .room-code-block strong {
+  grid-row: auto;
+}
+.stage-setup-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--stage-border);
+  color: var(--candle-300);
+  font-size: var(--type-label-size);
+}
+
+/* 当前篇章用文字与 aria-current 标记；不暗示对局只经历一次昼夜。 */
+.chapter-progress {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--stage-border);
+}
+.chapter-progress li {
+  position: relative;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--silver-400);
+  font-size: var(--type-label-size);
+  letter-spacing: 0.14em;
+}
+.chapter-progress .chapter-mark {
+  font-family: var(--font-number);
+  font-size: var(--type-label-size);
+  letter-spacing: 0;
+  opacity: 0.7;
+}
+.chapter-progress .is-current {
+  color: var(--candle-300);
+  background: linear-gradient(0deg, rgba(217, 161, 92, 0.12), transparent);
+}
+.chapter-progress .is-current::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  inset-inline: 22%;
+  height: 2px;
+  background: var(--candle-300);
+  box-shadow: 0 0 12px rgba(237, 198, 136, 0.45);
+}
+.host-shell .lobby-workspace > .chapter-progress {
+  margin-bottom: 24px;
+  background: rgba(8, 14, 23, 0.65);
+}
+.phase-controls[hidden] {
+  display: none;
+}
+.host-shell[data-phase="lobby"] .host-phase-panel {
+  min-height: 0;
+  padding: 0 0 16px;
+  margin: 0;
+  display: block;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.host-shell[data-phase="lobby"] .host-phase-panel::before {
+  display: none;
+}
+.host-shell[data-phase="lobby"] .host-phase-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.host-shell[data-phase="lobby"] .phase-clock {
+  gap: 10px;
+}
+.host-shell[data-phase="lobby"] .phase-clock strong {
+  font-size: var(--type-label-size);
+  color: var(--silver-400);
+}
+.gathering-note {
+  margin-left: auto;
+  color: var(--moon-300);
+  font-size: var(--type-caption-size);
+  letter-spacing: 0.1em;
+}
+.host-shell .lobby-grid {
+  min-height: 0;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.host-shell:not([data-phase="lobby"]) .lobby-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.host-shell :is(.join-station, .roster, .role-configuration, .host-phase-panel) {
+  backdrop-filter: none;
+}
+.host-shell :is(.join-station, .roster) {
+  background: var(--surface-stage);
+  border-color: var(--stage-border);
+}
+.host-shell .join-station {
+  padding: 20px;
+  clip-path: none;
+}
+.host-shell .qr-frame {
+  width: min(100%, 202px);
+  padding: 10px;
+  margin: 20px auto 16px;
+  box-shadow: 0 0 0 5px rgba(237, 198, 136, 0.07);
+}
+.host-shell .join-tools {
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding-top: 12px;
+}
+.host-shell .join-address {
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-block: 10px;
+}
+.host-shell .roster {
+  min-height: 380px;
+}
+.host-shell .roster-header {
+  min-height: 76px;
+}
+.host-shell .roster-list {
+  min-height: 180px;
+  max-height: 460px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+}
+.host-shell .roster-row {
+  min-height: 148px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px 12px;
+  border: 1px solid rgba(184, 196, 210, 0.16);
+  border-radius: var(--shape-panel-radius);
+  background: linear-gradient(145deg, rgba(184, 196, 210, 0.06), transparent), var(--surface-stage-soft);
+}
+.host-shell .seat-number {
+  grid-row: span 2;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+  border-bottom: 1px solid var(--stage-border);
+  font-family: var(--font-number);
+  font-size: var(--type-seat-size);
+  font-weight: var(--type-body-weight);
+  color: var(--candle-300);
+}
+.host-shell .roster-row .presence {
+  grid-column: 2;
+  justify-self: start;
+}
+.host-shell .roster-row .row-actions {
+  grid-column: 1 / -1;
+  width: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(184, 196, 210, 0.1);
+}
+.host-shell .roster-row.is-dead {
+  border-style: dashed;
+  background: rgba(8, 14, 23, 0.75);
+}
+.host-shell .roster-row.is-dead .seat-number {
+  color: var(--silver-400);
+}
+.host-shell .empty-roster {
+  grid-column: 1 / -1;
+  min-height: 200px;
+  gap: 12px;
+  color: var(--moon-300);
+}
+.empty-roster > span {
+  font-size: var(--type-caption-size);
+  color: var(--silver-400);
+}
+.empty-seats {
+  width: min(100%, 320px);
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.empty-seats span {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border: 1px dashed rgba(237, 198, 136, 0.26);
+  border-radius: var(--shape-panel-radius);
+  color: var(--candle-300);
+  font-family: var(--font-number);
+  font-size: var(--type-section-size);
+}
+.host-shell .role-configuration {
+  margin-bottom: 0;
+  border-color: var(--stage-border);
+  background: var(--surface-stage);
+}
+.host-shell .host-phase-panel:not([hidden]) {
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+.host-shell .phase-controls {
+  flex-wrap: wrap;
+}
+.host-shell .intervention-notice {
+  grid-column: 1 / -1;
+}
+
+/* 手机入口与候场：让插画保留可见空间，交互落在安静的深色面板上。 */
+.player-shell:not(.day-shell) {
+  --scene-scrim: linear-gradient(180deg, rgba(5, 12, 22, 0.1), rgba(5, 12, 22, 0.62) 34%, #080e17 80%);
+  color: var(--moon-100);
+  background: var(--night-900);
+}
+.player-shell:not(.day-shell)::after {
+  background-position: center, 62% top;
+}
+.player-shell:not(.day-shell) .player-header {
+  background: rgba(5, 12, 22, 0.42);
+  border-color: rgba(184, 196, 210, 0.15);
+}
+.player-header .brand span,
+.topbar .brand span {
+  display: inline;
+}
+.player-shell:not(.day-shell) .connection-pill {
+  color: var(--moon-300);
+}
+.player-shell:not(.day-shell) :is(.join-intro h1, .mobile-state h1) {
+  color: var(--moon-100);
+  font-size: var(--type-invitation-size);
+  font-weight: var(--type-body-weight);
+}
+.player-shell:not(.day-shell) .eyebrow {
+  color: var(--candle-300);
+}
+.player-shell:not(.day-shell) :is(.join-intro > p:last-child, .mobile-state > p, .waiting-heading > p:last-child) {
+  color: var(--moon-300);
+}
+.player-shell:not(.day-shell) :is(.join-layout, .waiting-state) {
+  padding-top: 30px;
+}
+.village-invitation {
+  margin-bottom: 28px;
+  text-align: center;
+}
+.village-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 24px;
+  color: var(--candle-300);
+  border: 1px solid rgba(237, 198, 136, 0.3);
+  border-radius: var(--shape-pill-radius);
+  background: radial-gradient(circle, rgba(237, 198, 136, 0.1), transparent 70%);
+  box-shadow: 0 0 50px rgba(163, 190, 223, 0.14);
+}
+.village-emblem-orbit {
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed rgba(237, 198, 136, 0.23);
+  border-radius: var(--shape-pill-radius);
+  transform: rotate(-20deg);
+}
+.village-emblem-star {
+  position: absolute;
+  top: 25px;
+  right: 23px;
+}
+.village-invitation .village-whisper {
+  margin: 12px 0 0;
+  font-family: var(--font-display);
+  font-size: var(--type-label-size);
+  color: var(--moon-300);
+  letter-spacing: 0.08em;
+  line-height: 1.8;
+}
+.player-shell .join-intro {
+  margin-bottom: 24px;
+  text-align: center;
+}
+.player-shell .join-form {
+  padding: 24px;
+  border: 1px solid var(--stage-border);
+  border-radius: var(--shape-panel-radius);
+  background: var(--surface-stage);
+  box-shadow: var(--stage-shadow);
+}
+.player-shell .join-form label {
+  margin: 0;
+  color: var(--moon-100);
+  font-size: var(--type-label-size);
+}
+.player-shell .join-form input {
+  border-color: rgba(184, 196, 210, 0.3);
+  border-radius: var(--shape-control-radius);
+  background: rgba(184, 196, 210, 0.06);
+  color: var(--moon-100);
+  caret-color: var(--candle-300);
+}
+.player-shell .join-form input::placeholder {
+  color: var(--silver-400);
+}
+.player-shell .join-form input:focus {
+  border-color: var(--candle-400);
+}
+.player-shell .join-form .takeover-button {
+  color: var(--candle-300);
+}
+.player-shell:not(.day-shell) :is(.player-security, .waiting-footer, .secondary-link) {
+  color: var(--moon-300);
+  border-color: rgba(184, 196, 210, 0.24);
+}
+.player-shell:not(.day-shell) .player-security {
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.player-shell:not(.day-shell) .player-security small {
+  color: var(--silver-400);
+}
+.player-shell:not(.day-shell) .form-message {
+  color: #f3b0a7;
+}
+.player-shell:not(.day-shell) :is(.large-state-icon, .mobile-roster, .mobile-roster header, .mobile-roster > div) {
+  border-color: rgba(184, 196, 210, 0.2);
+}
+.player-shell:not(.day-shell) .large-state-icon {
+  color: var(--candle-300);
+}
+.player-shell:not(.day-shell) .mobile-roster {
+  margin-top: 24px;
+  padding: 0 16px;
+  background: var(--surface-stage);
+  border: 1px solid var(--stage-border);
+  border-radius: var(--shape-panel-radius);
+}
+.player-shell:not(.day-shell) .mobile-roster :is(header, small) {
+  color: var(--moon-300);
+}
+.player-shell:not(.day-shell) .mobile-roster header strong {
+  color: var(--candle-300);
+  border-color: var(--stage-border);
+}
+.player-shell:not(.day-shell) .mobile-roster > div > span {
+  color: var(--candle-300);
+}
+.player-shell:not(.day-shell) .mobile-roster > div.is-self {
+  background: rgba(237, 198, 136, 0.08);
+}
+.player-shell .chapter-progress {
+  margin-bottom: 24px;
+}
+.player-shell .chapter-progress li {
+  min-height: 44px;
+  gap: 4px;
+  font-size: var(--type-caption-size);
+}
+.player-shell .chapter-progress .chapter-mark {
+  display: none;
+}
+.player-shell.role-screen .role-reveal-state {
+  padding-top: 24px;
+}
+.player-shell.role-screen .role-reveal-state > .role-artwork {
+  width: min(220px, 62vw);
+  margin: 20px auto 16px;
+}
+.player-shell:not(.day-shell) .mobile-player-name .controller-badge {
+  color: var(--green);
+  border-color: var(--green);
+}
+.player-shell.role-screen .role-reveal-state h1 {
+  color: var(--candle-300);
+  font-size: var(--type-role-size);
+  font-weight: var(--type-role-weight);
+}
+.player-shell.role-wolf .role-reveal-state h1 {
+  color: #ef9b91;
+}
+.player-shell.day-shell {
+  --scene-scrim: linear-gradient(180deg, rgba(18, 25, 30, 0.2), rgba(240, 233, 221, 0.95) 45%, #f0e9dd);
+}
+.player-shell.day-shell .day-flow {
+  padding-top: 24px;
+}
+.day-shell .chapter-progress {
+  background: rgba(240, 233, 221, 0.94);
+  border-color: rgba(106, 78, 37, 0.3);
+  border-radius: var(--shape-panel-radius);
+}
+.day-shell .chapter-progress li {
+  color: #625c54;
+}
+.day-shell .chapter-progress .is-current {
+  color: #70491d;
+}
+.day-shell .chapter-progress .is-current::after {
+  background: #88602e;
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .host-shell .roster-row:hover {
+    border-color: rgba(237, 198, 136, 0.4);
+    background-color: rgba(26, 43, 61, 0.9);
+  }
+  .player-shell .join-form .takeover-button:hover:not(:disabled) {
+    background-color: rgba(237, 198, 136, 0.12);
+  }
+}
+@media (max-width: 850px) {
+  .host-shell .lobby-heading {
+    min-height: 270px;
+    padding: 24px;
+    flex-wrap: wrap;
+  }
+  .host-shell .lobby-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .host-shell .join-station {
+    min-height: 0;
+  }
+  .host-shell .join-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .host-shell .join-address {
+    justify-content: center;
+  }
+  .host-shell .host-phase-panel:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .host-shell .gathering-note {
+    margin-left: 0;
+  }
+}
+@media (max-width: 560px) {
+  .host-shell .lobby-workspace {
+    padding-top: 16px;
+  }
+  .host-shell .lobby-heading {
+    min-height: 310px;
+    align-content: space-between;
+    padding: 24px;
+    gap: 28px;
+    background-position: center, center, 63% center;
+  }
+  .host-shell .room-code-block {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .host-shell .chapter-progress li {
+    min-height: 48px;
+    font-size: var(--type-caption-size);
+  }
+  .host-shell .chapter-progress .chapter-mark {
+    display: none;
+  }
+  .host-shell .roster-list {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .host-shell .roster-row {
+    min-height: 140px;
+  }
+  .player-shell .join-form {
+    padding: 20px;
+  }
+}
+@media (max-height: 700px) {
+  .village-emblem {
+    width: 76px;
+    height: 76px;
+    margin-bottom: 16px;
+  }
+  .village-emblem-star {
+    top: 14px;
+    right: 15px;
+  }
+  .village-invitation {
+    margin-bottom: 20px;
+  }
+}

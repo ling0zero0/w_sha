@@ -22,6 +22,7 @@
 | `styles/host.css` / `player.css` / `ai.css` | 各端布局与结构 | ❌（遗留写法已记入基线） |
 | `styles/motion.css` | 交互反馈与减少动画降级 | ❌ |
 | `styles/visuals.css` | 主题覆盖、形状工具类、排版工具类、仪式动效 | ❌ |
+| `styles/immersion.css` | 村庄主舞台、公共篇章、席位卡与玩家邀请函；最后引入 | ❌ |
 | `styles/responsive.css` | 断点与安全区 | ❌ |
 
 ## 3. 字体
@@ -103,9 +104,10 @@ UI 的"底色"不是色值，而是**画面里那座村庄**。素材是同一�
 
 - `apps/web/src/game/scene-map.ts` 是纯函数映射，`scene-map.test.ts` 覆盖所有阶段与结局。
 - `apps/web/src/shared/useScene.ts` 把当前场景写到 `<html data-scene>`，CSS 用 `--scene-image` 消费；用根节点属性而非额外 DOM 层，避免层叠、命中与溢出问题。
-- 主机 `.lobby-scene` 是**整屏舞台**，每次阶段变化重挂载并淡入（620ms），另有极轻的月光呼吸层；玩家端用 `--scene-scrim` 把场景压在纸/夜幕之后，保证文字对比度。
+- 主机 `.lobby-scene` 是固定的环境背景；`.lobby-heading` 是独立的村庄主舞台，通过 `--scene-panorama` 使用 1280px 场景，避免全页拉伸。背景每次场景变化重挂载并淡入（620ms），另有极轻的月光呼吸层。
+- 玩家加入、候场与身份页使用月夜深色表面，白天保留暖纸色；`--scene-scrim` 保证画面上的文字对比度。主机和玩家共用 `SceneAtmosphere.tsx` 的公共篇章；当前篇章用 `aria-current="step"` 表达，不展示夜间角色顺序，也不把昼夜循环标为单向完成进度。
 - 结算面板把当阶段的胜利图作为背景层，不再只是名单表格。
-- 所有新增动画只改 `opacity`，由 `motion.css` 的 `prefers-reduced-motion` 规则统一禁用；粗指针/窄屏不加载额外大图（`image-set` 由浏览器按 DPR 选档）。
+- 所有新增动画只改 `opacity`，由 `motion.css` 的 `prefers-reduced-motion` 规则统一禁用；玩家背景通过 `image-set` 按 DPR 选档，主机独立舞台使用本地 1280px 全景图，不采样大面积背景模糊。
 
 ## 7. 间距、层级、动效
 
@@ -136,3 +138,21 @@ UI 的"底色"不是色值，而是**画面里那座村庄**。素材是同一�
 - **待办**：v2 自带子集字体（需决策）、毒药/解药道具图接入女巫面板、Web Audio 音效层、法官叙事文案、View Transitions 跨阶段共享元素。生成场景资源的 Python/Pillow 脚本仅供开发，不进入运行时。
 
 验收命令：`corepack pnpm check:all`、`corepack pnpm quality`、`corepack pnpm verify:design`、`corepack pnpm screenshots:readme`。任何 UI 改动都要重生成 `docs/screenshots/` 并复核窄屏 320px 与 `reduced-motion`。
+
+## 10. 村庄舞台与入席体验
+
+- 主机先呈现村庄全景、阶段叙事、房间号和公共篇章，再展示扫码区与席位卡。身份配置移至入席区之后，可从主视觉中的“配置并开局”跳转并聚焦配置区域。
+- 候场时收起尚不可用的阶段控制按钮，只保留简短状态。游戏开始后恢复暂停、时间调整与主机干预控件。非大厅阶段的席位区铺满可用宽度。
+- 名册使用座位编号、昵称、在线状态和操作区组成的席位卡；死亡状态另用虚线边框表达。空大厅有独立候场文案，装饰性空座位不进入辅助技术朗读。
+- 手机加入与候场使用月相徽记、本地村庄背景和烛金操作。白天仍保留暖纸色阅读表面，身份卡沿用原有隐私开关与减少动画降级。
+- 公共篇章为“入席 / 身份 / 夜幕 / 议事 / 裁决 / 终章”。它只描述公开阶段，每次进入下一夜会重新高亮“夜幕”。不引用具体夜间角色、目标或私密行动结果。
+
+视觉验收入口：
+
+- [主机空大厅](screenshots/host-experience-upgrade.png)
+- [主机已入席](screenshots/host-seats-immersion.png)
+- [手机邀请函](screenshots/player-experience-upgrade.png)
+- [手机候场](screenshots/player-waiting-immersion.png)
+- [320px 手机入口](screenshots/player-entry-320.png)
+
+验证包括篇章映射单元测试、真实浏览器邀请与入席截图、完整对局、320px 横向溢出与触控目标检查、键盘操作和减少动画检查。本轮为浏览器自动化验收，未进行真实手机局域网实测。

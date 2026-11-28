@@ -1,4 +1,6 @@
 import {
+  actionIdSchema,
+  nicknameSchema,
   playerCredentialsSchema,
   type ActionId,
   type ChatMessage,
@@ -47,6 +49,9 @@ type PlayerActionEvent =
   | "day:select-vote"
   | "day:confirm-vote";
 
+const reconnectRetryBaseMs = 500;
+const reconnectRetryMaxMs = 8_000;
+
 const initialState: PlayerLobbyState = {
   socket: "checking",
   lobby: null,
@@ -64,23 +69,66 @@ function storageKey(roomCode: string): string {
   return `werewolf-lan:player:${roomCode}`;
 }
 
+function takeoverStorageKey(roomCode: string): string {
+  return `werewolf-lan:player-takeover:${roomCode}`;
+}
+
 function loadCredentials(roomCode: string): PlayerCredentials | null {
   try {
     const raw = window.localStorage.getItem(storageKey(roomCode));
     if (!raw) return null;
     return playerCredentialsSchema.parse(JSON.parse(raw));
   } catch {
-    window.localStorage.removeItem(storageKey(roomCode));
+    clearCredentials(roomCode);
     return null;
   }
 }
 
+function loadPendingTakeover(roomCode: string): PendingLifecycleAction | null {
+  try {
+    const raw = window.sessionStorage.getItem(takeoverStorageKey(roomCode));
+    if (!raw) return null;
+    const value = JSON.parse(raw) as { actionId?: unknown; nickname?: unknown };
+    return {
+      actionId: actionIdSchema.parse(value.actionId),
+      nickname: nicknameSchema.parse(value.nickname)
+    };
+  } catch {
+    clearPendingTakeover(roomCode);
+    return null;
+  }
+}
+
+function savePendingTakeover(roomCode: string, pending: PendingLifecycleAction): void {
+  try {
+    window.sessionStorage.setItem(takeoverStorageKey(roomCode), JSON.stringify(pending));
+  } catch {
+    return;
+  }
+}
+
+function clearPendingTakeover(roomCode: string): void {
+  try {
+    window.sessionStorage.removeItem(takeoverStorageKey(roomCode));
+  } catch {
+    return;
+  }
+}
+
 function saveSession(session: PlayerSession): void {
-  window.localStorage.setItem(storageKey(session.credentials.roomCode), JSON.stringify(session.credentials));
+  try {
+    window.localStorage.setItem(storageKey(session.credentials.roomCode), JSON.stringify(session.credentials));
+  } catch {
+    return;
+  }
 }
 
 function clearCredentials(roomCode: string): void {
-  window.localStorage.removeItem(storageKey(roomCode));
+  try {
+    window.localStorage.removeItem(storageKey(roomCode));
+  } catch {
+    return;
+  }
 }
 
 function appendMessage(messages: ChatMessage[], message: ChatMessage): ChatMessage[] {
@@ -125,23 +173,72 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
   const [state, setState] = useState(initialState);
   const socketRef = useRef<Socket<ServerToClientEvents, ClientToServerEvents> | null>(null);
   const credentialsRef = useRef<PlayerCredentials | null>(invitation ? loadCredentials(invitation.roomCode) : null);
-  const lastNicknameRef = useRef("");
+  const pendingTakeover = invitation ? loadPendingTakeover(invitation.roomCode) : null;
+  const lastNicknameRef = useRef(pendingTakeover?.nickname ?? "");
   const joinActionRef = useRef<PendingLifecycleAction | null>(null);
   const reconnectActionRef = useRef<ActionId | null>(null);
-  const takeoverActionRef = useRef<PendingLifecycleAction | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectAttemptRef = useRef(0);
+  const reconnectRetryDelayRef = useRef(0);
+  const takeoverActionRef = useRef<PendingLifecycleAction | null>(pendingTakeover);
   const chatSessionRef = useRef<string | null>(null);
   const chatCursorRef = useRef(0);
   const replayLoadedRef = useRef(false);
 
+  const clearReconnectRetry = useCallback(() => {
+    if (reconnectTimerRef.current !== null) clearTimeout(reconnectTimerRef.current);
+    reconnectTimerRef.current = null;
+  }, []);
+
+  const invalidateReconnectAttempt = useCallback(() => {
+    reconnectAttemptRef.current += 1;
+    reconnectRetryDelayRef.current = 0;
+    clearReconnectRetry();
+  }, [clearReconnectRetry]);
+
   const clearLifecycleActions = useCallback(() => {
     joinActionRef.current = null;
     reconnectActionRef.current = null;
-    takeoverActionRef.current = null;
-  }, []);
+    invalidateReconnectAttempt();
+  }, [invalidateReconnectAttempt]);
+
+  const transmitTakeoverRequest = useCallback(
+    (socket: Socket<ServerToClientEvents, ClientToServerEvents>, pending: PendingLifecycleAction) => {
+      if (!invitation || !socket.connected) return;
+      lastNicknameRef.current = pending.nickname;
+      takeoverActionRef.current = pending;
+      savePendingTakeover(invitation.roomCode, pending);
+      setState((current) => ({ ...current, takeoverPending: true, canRequestTakeover: false, error: "" }));
+      socket.emit(
+        "player:request-takeover",
+        {
+          ...invitation,
+          nickname: pending.nickname,
+          actionId: pending.actionId
+        },
+        (result) => {
+          if (socketRef.current !== socket || takeoverActionRef.current?.actionId !== pending.actionId) return;
+          if (result.ok) {
+            setState((current) => ({ ...current, takeoverPending: true }));
+          } else {
+            takeoverActionRef.current = null;
+            clearPendingTakeover(invitation.roomCode);
+            setState((current) => ({ ...current, takeoverPending: false, error: result.message }));
+          }
+        }
+      );
+    },
+    [invitation]
+  );
 
   useEffect(() => {
+    let disposed = false;
     clearLifecycleActions();
     if (!invitation) return;
+    const roomCode = invitation.roomCode;
+    if (takeoverActionRef.current) {
+      setState((current) => ({ ...current, takeoverPending: true, canRequestTakeover: false }));
+    }
 
     const resetChatHistory = () => {
       chatSessionRef.current = null;
@@ -237,6 +334,8 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
     };
 
     const applySession = (session: PlayerSession) => {
+      takeoverActionRef.current = null;
+      clearPendingTakeover(roomCode);
       clearLifecycleActions();
       credentialsRef.current = session.credentials;
       saveSession(session);
@@ -255,20 +354,51 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
       if (activeSocket) requestHistory(activeSocket, session.lobby, session.lobby.phase === "game-over");
     };
 
-    const restore = (socket: Socket<ServerToClientEvents, ClientToServerEvents>) => {
+    function scheduleReconnectRetry(socket: Socket<ServerToClientEvents, ClientToServerEvents>): void {
+      if (disposed) return;
+      clearReconnectRetry();
+      const nextDelay =
+        reconnectRetryDelayRef.current === 0
+          ? reconnectRetryBaseMs
+          : Math.min(reconnectRetryDelayRef.current * 2, reconnectRetryMaxMs);
+      reconnectRetryDelayRef.current = nextDelay;
+      reconnectTimerRef.current = setTimeout(() => {
+        reconnectTimerRef.current = null;
+        if (disposed || socketRef.current !== socket || !socket.connected) return;
+        restore(socket, true);
+      }, nextDelay);
+    }
+
+    function restore(socket: Socket<ServerToClientEvents, ClientToServerEvents>, retry = false): void {
+      if (disposed) return;
       const credentials = credentialsRef.current;
-      if (!credentials || credentials.roomCode !== invitation.roomCode) return;
-      setState((current) => ({ ...current, restoring: true, error: "" }));
+      if (!credentials || credentials.roomCode !== roomCode) return;
+      if (!retry) {
+        clearReconnectRetry();
+        reconnectRetryDelayRef.current = 0;
+      }
+      const attempt = ++reconnectAttemptRef.current;
       const actionId = reconnectActionRef.current ?? createActionId();
       reconnectActionRef.current = actionId;
+      setState((current) => ({ ...current, restoring: true, error: retry ? current.error : "" }));
       socket.emit("player:reconnect", { ...credentials, actionId }, (result) => {
-        if (reconnectActionRef.current === actionId) reconnectActionRef.current = null;
+        if (disposed || attempt !== reconnectAttemptRef.current || reconnectActionRef.current !== actionId) return;
         if (result.ok) {
           applySession(result.data);
           return;
         }
-        clearCredentials(invitation.roomCode);
+        if (result.code !== "INVALID_RECONNECT_CREDENTIALS") {
+          setState((current) => ({
+            ...current,
+            restoring: true,
+            error: result.message || "重连暂时失败，正在自动重试"
+          }));
+          scheduleReconnectRetry(socket);
+          return;
+        }
+        clearCredentials(roomCode);
         credentialsRef.current = null;
+        clearLifecycleActions();
         setState((current) => ({
           ...current,
           lobby: null,
@@ -276,18 +406,33 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
           error: "原设备凭证已失效，请重新加入或申请接管"
         }));
       });
-    };
+    }
 
     const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
       transports: ["websocket", "polling"]
     });
     socketRef.current = socket;
     socket.on("connect", () => {
+      if (disposed) return;
+      invalidateReconnectAttempt();
       setState((current) => ({ ...current, socket: "connected", error: "" }));
+      const pending = takeoverActionRef.current;
+      if (pending) {
+        transmitTakeoverRequest(socket, pending);
+        return;
+      }
       restore(socket);
     });
-    socket.on("connect_error", () => setState((current) => ({ ...current, socket: "disconnected" })));
-    socket.on("disconnect", () => setState((current) => ({ ...current, socket: "disconnected" })));
+    socket.on("connect_error", () => {
+      if (disposed) return;
+      invalidateReconnectAttempt();
+      setState((current) => ({ ...current, socket: "disconnected" }));
+    });
+    socket.on("disconnect", () => {
+      if (disposed) return;
+      invalidateReconnectAttempt();
+      setState((current) => ({ ...current, socket: "disconnected" }));
+    });
     socket.on("player:state", (lobby) => applyLobbyView(socket, lobby));
     socket.on("game:public-state", (game) => setState((current) => ({ ...current, game })));
     socket.on("chat:message", (message) => {
@@ -312,14 +457,17 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
     socket.on("player:takeover-approved", applySession);
     socket.on("player:takeover-rejected", ({ message }) => {
       takeoverActionRef.current = null;
+      clearPendingTakeover(roomCode);
       setState((current) => ({ ...current, takeoverPending: false, error: message }));
     });
 
     return () => {
-      socket.disconnect();
+      disposed = true;
+      clearLifecycleActions();
       socketRef.current = null;
+      socket.disconnect();
     };
-  }, [invitation, clearLifecycleActions]);
+  }, [invitation, clearLifecycleActions, clearReconnectRetry, invalidateReconnectAttempt, transmitTakeoverRequest]);
 
   const join = useCallback(
     (nickname: string) => {
@@ -338,6 +486,8 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
       socket.emit("player:join", { ...invitation, nickname, actionId }, (result) => {
         if (joinActionRef.current?.actionId === actionId) joinActionRef.current = null;
         if (result.ok) {
+          takeoverActionRef.current = null;
+          clearPendingTakeover(invitation.roomCode);
           credentialsRef.current = result.data.credentials;
           saveSession(result.data);
           setState((current) => ({ ...current, joining: false, lobby: result.data.lobby, error: "" }));
@@ -360,6 +510,7 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
     const nickname = lastNicknameRef.current;
     const actionId = takeoverActionRef.current?.nickname === nickname ? takeoverActionRef.current.actionId : createActionId();
     takeoverActionRef.current = { actionId, nickname };
+      savePendingTakeover(invitation.roomCode, { actionId, nickname });
     setState((current) => ({ ...current, takeoverPending: true, canRequestTakeover: false, error: "" }));
     socket.emit(
       "player:request-takeover",
@@ -369,10 +520,14 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
         actionId
       },
       (result) => {
+        if (socketRef.current !== socket || takeoverActionRef.current?.actionId !== actionId) return;
         if (result.ok) {
           setState((current) => ({ ...current, error: "接管申请已发送，请等待主机批准" }));
         } else {
-          if (takeoverActionRef.current?.actionId === actionId) takeoverActionRef.current = null;
+          if (takeoverActionRef.current?.actionId === actionId) {
+            takeoverActionRef.current = null;
+            clearPendingTakeover(invitation.roomCode);
+          }
           setState((current) => ({ ...current, takeoverPending: false, error: result.message }));
         }
       }
@@ -458,6 +613,7 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
 
   return {
     ...state,
+    takeoverNickname: takeoverActionRef.current?.nickname ?? "",
     join,
     requestTakeover,
     confirmRole,

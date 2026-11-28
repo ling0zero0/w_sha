@@ -1,6 +1,14 @@
-import { ListOrdered, MessagesSquare, Play } from "lucide-react";
+import { ListOrdered, MessagesSquare, Play, Sparkles } from "lucide-react";
 import type { ChatMode, NormalizedRoleConfiguration, Role, RoleConfiguration, StartReadiness } from "@werewolf/shared";
 import { useEffect, useState } from "react";
+import {
+  COMMON_QUICK_START_SIZES,
+  MIN_RECOMMENDED_PLAYER_COUNT,
+  normalizeTargetPlayerCount,
+  QUICK_START_TARGET_OPTIONS,
+  recommendedRoleConfiguration
+} from "./quick-start";
+import "./quick-start.css";
 
 const roleFields: Array<{ key: Role; label: string; max?: number }> = [
   { key: "wolf", label: "狼人" },
@@ -29,6 +37,8 @@ export function RoleConfigurationPanel({
   chatMode,
   readiness,
   connected,
+  targetPlayerCount,
+  onTargetPlayerCountChange,
   onChange,
   onChatModeChange,
   onStart
@@ -37,6 +47,8 @@ export function RoleConfigurationPanel({
   chatMode: ChatMode;
   readiness: StartReadiness;
   connected: boolean;
+  targetPlayerCount: number;
+  onTargetPlayerCountChange: (targetPlayerCount: number) => void;
   onChange: (configuration: RoleConfiguration) => void;
   onChatModeChange: (chatMode: ChatMode) => void;
   onStart: () => void;
@@ -47,8 +59,20 @@ export function RoleConfigurationPanel({
     setDraft(normalizeConfiguration(configuration));
   }, [configuration]);
 
+  const targetOptions = [...new Set([...QUICK_START_TARGET_OPTIONS, targetPlayerCount, readiness.participantCount])]
+    .filter((value) => value >= MIN_RECOMMENDED_PLAYER_COUNT)
+    .sort((left, right) => left - right);
+
+  function applyRecommended(targetCount: number) {
+    const target = normalizeTargetPlayerCount(targetCount);
+    const nextConfiguration = recommendedRoleConfiguration(target);
+    onTargetPlayerCountChange(target);
+    setDraft(nextConfiguration);
+    onChange(nextConfiguration);
+  }
+
   return (
-    <section className="role-configuration" aria-labelledby="role-configuration-title">
+    <section id="game-setup" className="role-configuration" aria-labelledby="role-configuration-title" tabIndex={-1}>
       <div className="role-configuration-heading">
         <div>
           <p className="eyebrow">开局准备</p>
@@ -90,6 +114,67 @@ export function RoleConfigurationPanel({
         <span>
           身份总数 <strong data-testid="configured-role-count">{readiness.configuredRoleCount}</strong>
         </span>
+      </div>
+      <div className="chat-mode-setting quick-start-setting" role="group" aria-label="快速开局">
+        <div>
+          <strong>
+            <Sparkles size={14} aria-hidden="true" /> 快速开局
+          </strong>
+          <small>
+            目标 {targetPlayerCount} 人 · 已入座 {readiness.participantCount} 人 · 应用后仍可手动微调
+          </small>
+        </div>
+        <div className="quick-start-actions">
+          {COMMON_QUICK_START_SIZES.map((size) => (
+            <button
+              key={size}
+              className="icon-command"
+              type="button"
+              data-testid={`quick-role-preset-${size}`}
+              aria-label={`应用 ${size} 人推荐身份`}
+              disabled={!connected}
+              onClick={() => applyRecommended(size)}
+            >
+              {size} 人
+            </button>
+          ))}
+          <label className="quick-start-target">
+            目标
+            <select
+              data-testid="quick-start-target"
+              aria-label="快速开局目标人数"
+              value={targetPlayerCount}
+              disabled={!connected}
+              onChange={(event) => onTargetPlayerCountChange(normalizeTargetPlayerCount(Number(event.target.value)))}
+            >
+              {targetOptions.map((size) => (
+                <option key={size} value={size}>
+                  {size} 人
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="icon-command"
+            type="button"
+            data-testid="apply-recommended"
+            aria-label={`应用 ${targetPlayerCount} 人目标推荐身份`}
+            disabled={!connected}
+            onClick={() => applyRecommended(targetPlayerCount)}
+          >
+            应用推荐身份
+          </button>
+          <button
+            className="icon-command"
+            type="button"
+            data-testid="apply-seated-recommended"
+            aria-label="按已入座人数应用推荐身份"
+            disabled={!connected || readiness.participantCount < MIN_RECOMMENDED_PLAYER_COUNT}
+            onClick={() => applyRecommended(readiness.participantCount)}
+          >
+            按已入座 {readiness.participantCount} 人
+          </button>
+        </div>
       </div>
       <div className="chat-mode-setting">
         <div>

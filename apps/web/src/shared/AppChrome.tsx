@@ -1,4 +1,4 @@
-import { Radio, ShieldCheck, Timer, Wifi } from "lucide-react";
+import { MoonStar, Radio, ShieldCheck, Timer, Wifi } from "lucide-react";
 import type { PublicGameState, PublicPhaseClock } from "@werewolf/shared";
 import { useEffect, useState } from "react";
 import { formatRemainingMs, getRemainingMs } from "../phase-clock";
@@ -6,7 +6,7 @@ import { formatRemainingMs, getRemainingMs } from "../phase-clock";
 export function Brand() {
   return (
     <a className="brand" href="/" aria-label="局域网狼人杀主机主页">
-      <ShieldCheck size={23} aria-hidden="true" />
+      <MoonStar size={25} strokeWidth={1.4} aria-hidden="true" />
       <span>局域网狼人杀</span>
     </a>
   );

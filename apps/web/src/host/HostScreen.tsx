@@ -19,7 +19,7 @@ import {
   UsersRound,
   X
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GameOverPanel } from "../game/GameOverPanel";
 import { RoleConfigurationPanel } from "./RoleConfigurationPanel";
 import { useHostLobby } from "./useHostLobby";
@@ -28,8 +28,14 @@ import { QrCode } from "../shared/QrCode";
 import { ChatTimeline } from "../shared/ChatTimeline";
 import { BotBadge } from "../shared/BotBadge";
 import { HostBotControls } from "./HostBotControls";
+import {
+  DEFAULT_TARGET_PLAYER_COUNT,
+  readTargetPlayerCountPreference,
+  saveTargetPlayerCountPreference
+} from "./quick-start";
 import { useScene } from "../shared/useScene";
 import { sceneNarration } from "../game/scene-map";
+import { ChapterProgress } from "../shared/SceneAtmosphere";
 
 export function HostScreen() {
   const {
@@ -42,6 +48,7 @@ export function HostScreen() {
     movePlayer,
     removePlayer,
     addBot,
+    fillBots,
     correctPlayerLife,
     resolveTakeover,
     pausePhase,
@@ -60,7 +67,23 @@ export function HostScreen() {
   } = useHostLobby();
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [targetPlayerCount, setTargetPlayerCount] = useState(DEFAULT_TARGET_PLAYER_COUNT);
+  const loadedTargetPreferenceRoom = useRef<string | null>(null);
   const scene = useScene(lobby?.phase, lobby?.gameResult);
+
+  useEffect(() => {
+    const roomCode = lobby?.roomCode;
+    if (!roomCode || loadedTargetPreferenceRoom.current === roomCode) return;
+
+    loadedTargetPreferenceRoom.current = roomCode;
+    setTargetPlayerCount(readTargetPlayerCountPreference(roomCode));
+  }, [lobby?.roomCode]);
+
+  function changeTargetPlayerCount(nextTargetPlayerCount: number) {
+    setTargetPlayerCount(nextTargetPlayerCount);
+    if (!lobby) return;
+    saveTargetPlayerCountPreference(lobby.roomCode, nextTargetPlayerCount);
+  }
 
   async function copyJoinUrl() {
     if (!lobby) return;
@@ -76,7 +99,7 @@ export function HostScreen() {
   }
 
   return (
-    <main className="host-shell">
+    <main className="host-shell" data-phase={lobby?.phase ?? "lobby"}>
       <div key={scene} className="lobby-scene" data-scene={scene} aria-hidden="true" />
       <header className="topbar">
         <Brand />
@@ -86,7 +109,7 @@ export function HostScreen() {
       <section className="lobby-workspace">
         <header className="lobby-heading">
           <div>
-            <p className="eyebrow">主机公共屏幕</p>
+            <p className="eyebrow">月下村庄 · 主机公共屏幕</p>
             <h1>
               {lobby?.phase === "lobby"
                 ? "等待玩家加入"
@@ -112,9 +135,16 @@ export function HostScreen() {
             <div className="room-code-block">
               <span>房间号</span>
               <strong data-testid="room-code">{lobby.roomCode}</strong>
+              {lobby.phase === "lobby" ? (
+                <a className="stage-setup-link" href="#game-setup">
+                  配置并开局 <ArrowDown size={15} aria-hidden="true" />
+                </a>
+              ) : null}
             </div>
           ) : null}
         </header>
+
+        <ChapterProgress phase={lobby?.phase} />
 
         {error ? (
           <div className="host-error" role="alert">
@@ -128,8 +158,9 @@ export function HostScreen() {
             <div className="host-phase-summary">
               <PhaseClockDisplay clock={game.clock} />
               {lobby ? <span className={`chat-mode-status mode-${lobby.chatMode}`}>{lobby.chatMode === "open" ? "自由讨论" : "有序发言"}</span> : null}
+              {lobby?.phase === "lobby" ? <span className="gathering-note">座位已备好，等待故事开始</span> : null}
             </div>
-            <div className="phase-controls">
+            <div className="phase-controls" hidden={lobby?.phase === "lobby" || lobby?.phase === "game-over"}>
               <button type="button" onClick={pausePhase} disabled={socket !== "connected" || game.clock.status !== "running"}>
                 <Pause size={16} aria-hidden="true" />
                 暂停
@@ -188,18 +219,6 @@ export function HostScreen() {
             </div>
             <InterventionNotices game={game} />
           </section>
-        ) : null}
-
-        {lobby?.phase === "lobby" ? (
-          <RoleConfigurationPanel
-            configuration={lobby.roleConfiguration}
-            chatMode={lobby.chatMode}
-            readiness={lobby.startReadiness}
-            connected={socket === "connected"}
-            onChange={updateRoleConfiguration}
-            onChatModeChange={updateChatMode}
-            onStart={startGame}
-          />
         ) : null}
 
         {lobby && ["role-reveal", "first-night", "dawn"].includes(lobby.phase) ? (
@@ -341,7 +360,7 @@ export function HostScreen() {
                   </span>
                   <div>
                     <h2 id="roster-title">玩家名册</h2>
-                    <p>开局前可调整座位编号</p>
+                    <p>{lobby.phase === "lobby" ? "围坐入席，静候夜幕降临" : "留意每一位村民的动向"}</p>
                   </div>
                 </div>
                 <strong className="player-count" data-testid="player-count">
@@ -371,17 +390,29 @@ export function HostScreen() {
                 </div>
               ) : null}
 
-              {lobby.phase === "lobby" ? <HostBotControls players={lobby.players} connected={socket === "connected"} onAddBot={addBot} /> : null}
+              {lobby.phase === "lobby" ? (
+                <HostBotControls
+                  players={lobby.players}
+                  connected={socket === "connected"}
+                  targetPlayerCount={targetPlayerCount}
+                  onAddBot={addBot}
+                  onFillBots={fillBots}
+                />
+              ) : null}
 
               <div className="roster-list">
                 {lobby.players.length === 0 ? (
                   <div className="empty-roster">
                     <UsersRound size={29} aria-hidden="true" />
                     <p>暂无玩家</p>
+                    <span>村庄的故事，等你们落座后开始</span>
+                    <div className="empty-seats" aria-hidden="true">
+                      {[1, 2, 3, 4, 5, 6].map((seat) => <span key={seat}>{String(seat).padStart(2, "0")}</span>)}
+                    </div>
                   </div>
                 ) : (
                   lobby.players.map((player, index) => (
-                    <article className="roster-row" key={player.id} data-testid="host-player">
+                    <article className={`roster-row${!player.alive ? " is-dead" : ""}`} key={player.id} data-testid="host-player">
                       <span className="seat-number">{String(player.number).padStart(2, "0")}</span>
                       <span className="player-name">
                         <span className="player-name-text">{player.nickname}</span>
@@ -459,13 +490,27 @@ export function HostScreen() {
             正在创建局域网房间
           </div>
         )}
+
+        {lobby?.phase === "lobby" ? (
+          <RoleConfigurationPanel
+            configuration={lobby.roleConfiguration}
+            chatMode={lobby.chatMode}
+            readiness={lobby.startReadiness}
+            connected={socket === "connected"}
+            targetPlayerCount={targetPlayerCount}
+            onTargetPlayerCountChange={changeTargetPlayerCount}
+            onChange={updateRoleConfiguration}
+            onChatModeChange={updateChatMode}
+            onStart={startGame}
+          />
+        ) : null}
       </section>
 
       <footer className="host-footer">
         <span>
           <ShieldCheck size={16} aria-hidden="true" /> 公共屏仅展示公开信息
         </span>
-        <span>阶段 4 · 身份配置与分配</span>
+        <span>月下入席 · 明暗之间，寻找真相</span>
       </footer>
     </main>
   );

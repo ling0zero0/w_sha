@@ -2,29 +2,34 @@ import type { AiBotProfileView, HostAddBotRequest, LobbyPlayer } from "@werewolf
 import { Bot, ExternalLink, Plus } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { createAiAdminClient } from "../ai/ai-client";
+import { activePlayerCount, nextBotNickname } from "./quick-start";
+import "./quick-start.css";
 
-export function nextBotNickname(players: Pick<LobbyPlayer, "nickname">[]): string {
-  const nicknames = new Set(players.map((player) => player.nickname));
-  let index = 1;
-  while (nicknames.has(`机器人 ${index}`)) index += 1;
-  return `机器人 ${index}`;
-}
+export { nextBotNickname };
 
 type BotChoice = "deterministic" | string;
 
 export function HostBotControls({
   players,
   connected,
-  onAddBot
+  targetPlayerCount,
+  onAddBot,
+  onFillBots
 }: {
   players: LobbyPlayer[];
   connected: boolean;
+  targetPlayerCount: number;
   onAddBot: (request: HostAddBotRequest) => void;
+  onFillBots: (targetPlayerCount: number) => void;
 }) {
   const [nickname, setNickname] = useState(() => nextBotNickname(players));
   const [choice, setChoice] = useState<BotChoice>("deterministic");
   const [profiles, setProfiles] = useState<AiBotProfileView[]>([]);
   const [profileError, setProfileError] = useState("");
+
+  const seatedCount = activePlayerCount(players);
+  const shortfall = Math.max(0, targetPlayerCount - seatedCount);
+  const canFill = connected && shortfall > 0;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,6 +54,11 @@ export function HostBotControls({
     return () => controller.abort();
   }, []);
 
+  function fillToTarget() {
+    if (!canFill) return;
+    onFillBots(targetPlayerCount);
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedNickname = nickname.trim();
@@ -70,42 +80,76 @@ export function HostBotControls({
   }
 
   return (
-    <form className="bot-add-form" onSubmit={submit}>
-      <label htmlFor="bot-profile-choice">
-        <Bot size={16} aria-hidden="true" />
-        机器人类型
-      </label>
-      <select id="bot-profile-choice" value={choice} disabled={!connected} onChange={(event) => changeChoice(event.target.value)}>
-        <option value="deterministic">确定性机器人（离线可用）</option>
-        {profiles.map((profile) => (
-          <option key={profile.id} value={profile.id}>
-            {profile.name}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="bot-nickname">机器人昵称</label>
-      <div>
-        <input
-          id="bot-nickname"
-          name="botNickname"
-          maxLength={12}
-          autoComplete="off"
-          value={nickname}
-          disabled={!connected}
-          onChange={(event) => setNickname(event.target.value)}
-        />
-        <button type="submit" disabled={!connected || !nickname.trim()}>
+    <>
+      <section className="bot-quick-fill" aria-label="快速补位">
+        <div className="bot-quick-fill-header">
+          <strong className="bot-quick-fill-title">
+            <Bot size={16} aria-hidden="true" />
+            规则机器人补位
+          </strong>
+          <small className="bot-quick-fill-summary">
+            目标 {targetPlayerCount} 人 · 已入座 {seatedCount} 人 ·{" "}
+            {seatedCount > targetPlayerCount ? "已超过目标" : shortfall === 0 ? "已满足目标" : `还差 ${shortfall} 人`}
+          </small>
+        </div>
+        <button
+          className="icon-command"
+          type="button"
+          data-testid="quick-fill-bots"
+          aria-label="一键补规则机器人"
+          disabled={!canFill}
+          onClick={fillToTarget}
+        >
           <Plus size={17} aria-hidden="true" />
-          添加
+          {shortfall === 0 ? "席位已满足" : `一键补 ${shortfall} 个规则机器人`}
         </button>
-      </div>
-      <p className="bot-profile-help">
-        {profileError || (profiles.length === 0 ? "暂无可用 AI 档案；确定性机器人仍可正常使用。" : `已加载 ${profiles.length} 个可用 AI 档案。`)}{" "}
-        <a href="/ai">
-          <ExternalLink size={13} aria-hidden="true" />
-          管理 AI 档案
-        </a>
-      </p>
-    </form>
+        <p className="bot-quick-fill-status" role="status" aria-live="polite" data-testid="quick-fill-status">
+          {!connected
+            ? "连接已断开；恢复连接后即可由服务端一次补位。"
+            : shortfall === 0
+              ? seatedCount > targetPlayerCount
+                ? "实际席位已超过目标人数，既不会减少也不会继续补位。"
+                : "实际席位已满足目标人数，无需补位。"
+              : `服务端将按当前非离场席位一次补 ${shortfall} 个确定性规则机器人，不调用付费 AI。`}
+        </p>
+      </section>
+      <form className="bot-add-form" onSubmit={submit}>
+        <label htmlFor="bot-profile-choice">
+          <Bot size={16} aria-hidden="true" />
+          机器人类型
+        </label>
+        <select id="bot-profile-choice" value={choice} disabled={!connected} onChange={(event) => changeChoice(event.target.value)}>
+          <option value="deterministic">确定性机器人（离线可用）</option>
+          {profiles.map((profile) => (
+            <option key={profile.id} value={profile.id}>
+              {profile.name}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="bot-nickname">机器人昵称</label>
+        <div>
+          <input
+            id="bot-nickname"
+            name="botNickname"
+            maxLength={12}
+            autoComplete="off"
+            value={nickname}
+            disabled={!connected}
+            onChange={(event) => setNickname(event.target.value)}
+          />
+          <button type="submit" disabled={!connected || !nickname.trim()}>
+            <Plus size={17} aria-hidden="true" />
+            添加
+          </button>
+        </div>
+        <p className="bot-profile-help">
+          {profileError || (profiles.length === 0 ? "暂无可用 AI 档案；确定性机器人仍可正常使用。" : `已加载 ${profiles.length} 个可用 AI 档案。`)}{" "}
+          <a href="/ai">
+            <ExternalLink size={13} aria-hidden="true" />
+            管理 AI 档案
+          </a>
+        </p>
+      </form>
+    </>
   );
 }
