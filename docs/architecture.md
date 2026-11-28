@@ -1,4 +1,4 @@
-# 局域网狼人杀 MVP 技术架构
+# 局域网狼人杀技术架构
 
 ## 1. 技术栈
 
@@ -20,8 +20,8 @@
 - 主机：Windows。
 - 电脑浏览器：Chrome、Edge。
 - 手机浏览器：Android Chrome、iPhone Safari、微信内置浏览器。
-- 初期通过开发命令启动。
-- MVP 完成后打包为 Windows 可执行程序，最终用户不需要安装 Node.js。
+- 开发期通过 `corepack pnpm dev` 同时启动服务端与 Vite 客户端。
+- 发布期提供 Windows 安装版和便携版，最终用户不需要安装 Node.js。
 
 ## 3. 工程结构
 
@@ -125,6 +125,12 @@ game/
 
 服务重启恢复未结束对局时默认暂停，由主机确认后继续，避免停机期间的计时器直接触发结算。
 
+生产入口为快照、聊天和操作账本共享一个 SQLite 连接。每个动作在同一事务内更新房间快照、相关消息和幂等结果。提交成功后，服务端才发送成功回执、广播视图、替换连接或安排机器人。写入失败会同时撤销数据库和内存变更，客户端可用原操作编号重试。
+
+当前入口由 `apps/server/src/index.ts` 创建一个 `gameDatabase`，供 `SnapshotStore`、`ChatStore` 和 `ActionLedger` 共享；AI 配置、AI 审计和预算存储仍按数据库路径分别打开自己的连接。统一这些连接属于后续重构候选，需要独立迁移与故障测试。
+
+生产快照的主行和备用行保存同一事务的版本。主行内容损坏时，备用行可恢复与账本、聊天一致的房间。两行都在同一文件内，整文件损坏需从外部备份恢复。带操作编号的待处理接管申请可随房间恢复，Socket 连接由客户端重新建立。
+
 ## 8. 断线重连
 
 玩家首次加入后获得：
@@ -134,6 +140,8 @@ game/
 - `reconnectToken`
 
 浏览器将凭证保存在 `localStorage`。重新连接时由服务端验证令牌并恢复原玩家状态。
+
+房主页面每次重新连接都会向本机重新领取主持凭证。收到授权房间视图后才启用控制，避免向重启后的服务发送旧指令。
 
 要求：
 
@@ -149,43 +157,68 @@ game/
 
 ## 9. 实时通信约定
 
-事件名称使用统一命名风格。建议基础事件：
+事件名称使用统一命名风格。当前契约如下。
 
 客户端发送：
 
 ```text
-room:create
+system:ping
 player:join
 player:reconnect
+player:request-takeover
+host:refresh-join
+host:add-bot
+host:fill-bots
+host:move-player
+host:remove-player
+host:depart-player
+host:correct-player-life
+host:resolve-takeover
+host:update-role-configuration
+host:update-chat-mode
+host:start-game
 player:confirm-role
-game:start
-game:submit-action
-game:end-speaking
-game:submit-vote
+wolf:select-target
+wolf:confirm-vote
+wolf:send-message
 chat:send
 chat:history
-host:add-bot
-host:update-chat-mode
-host:pause
-host:resume
-host:skip-phase
-host:update-timing
+seer:inspect
+witch:submit-action
+guard:protect
+hunter:shoot
+host:continue-from-dawn
+host:continue-from-exile
+host:play-again
+host:return-to-lobby
+player:finish-speaking
+day:select-vote
+day:confirm-vote
+host:pause-phase
+host:resume-phase
+host:adjust-phase-time
+host:force-end-phase
+host:skip-night-phase
+host:skip-day-phase
 ```
 
 服务端发送：
 
 ```text
-room:state
+system:ready
+system:pong
 host:state
 player:state
-game:phase-changed
-game:action-result
-game:error
+game:public-state
 chat:message
-player:connection-changed
+player:removed
+player:departed
+player:session-replaced
+player:takeover-approved
+player:takeover-rejected
 ```
 
-具体载荷在实现对应里程碑时写入 `packages/shared`，并由 Zod Schema 约束。不得为同类角色操作随意新增不一致的协议风格。
+唯一事件契约保存在 `packages/shared/src/events.ts`，载荷由 Zod Schema 约束；不得在该文件之外新增同义事件名。
 
 ## 10. 信息隔离
 
@@ -269,7 +302,7 @@ player:connection-changed
 - 决策超时、适配器异常、格式错误、generation 不匹配或 revision 过期时不执行 Intent，也不阻塞房间状态机。
 - `executeBotIntent` 以调用参数绑定 actor，确认座位仍是机器人，并使用现有动作 Schema 和 `LobbyRoom` 方法执行。
 - `LlmBotAdapter` 不获得房间内部对象，只使用自身 `PlayerLobbyView`、共享的房间 token 预算和供应商归一化接口；外部响应仍必须经过 `BotIntent` Schema 与房间规则校验。
-- 同一运行时的 LLM 座位共享 `BudgetLedger`；模型/座位/房间三层预算均在调用前原子预留，实际用量结算后释放未使用部分。
+- 同局 LLM 座位共享 `BudgetLedger`。SQLite 持久化模型、座位和房间三层预算。调用前原子预留额度，正常结算后释放余量。服务重启时将未结算请求按预留上限记账一次。
 - AI 调用只记录决策键、配置 revision、延迟、token 用量、错误和回退状态，不记录 API Key、提示词或原始响应；主持人可通过本机 AI 管理接口查看脱敏审计。
 - 对局开始时锁定机器人档案、主模型和 fallback 链 revision，并写入快照。恢复时若配置 revision 不匹配，机器人使用确定性回退，避免对局中热切换模型行为。
 
@@ -282,3 +315,10 @@ player:connection-changed
 - 不通过删除、跳过或弱化测试解决失败。
 - 每个任务完成后运行类型检查、测试和构建。
 - 不提前实现账户、卡片、云服务、警长或扩展角色。
+
+## 15. 相关规范
+
+- 设计系统：`docs/design-system.md`
+- 实机发布验收表：`docs/release-acceptance.md`
+- 持续推进路线图：`docs/superpowers/plans/2026-11-28-project-roadmap.md`
+- 升级历史索引：`docs/upgrade-history.md`
