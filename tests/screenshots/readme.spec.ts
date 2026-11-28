@@ -1,7 +1,7 @@
 import { expect, test, devices, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import path from "node:path";
 
-const screenshotDirectory = path.resolve("docs/screenshots");
+const screenshotDirectory = path.resolve(process.env.SCREENSHOT_OUTPUT_DIR ?? "docs/screenshots");
 const nicknames = ["林野", "阿岚", "青禾"];
 
 async function getLocalJoinUrl(page: Page): Promise<string> {
@@ -54,6 +54,7 @@ test("generate README screenshots from a complete game", async ({ browser, page 
   try {
     await setRoleConfiguration(page);
     await expect(page.getByTestId("host-player")).toHaveCount(3);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
       path: path.join(screenshotDirectory, "host-lobby.jpg"),
       type: "jpeg",
@@ -64,7 +65,38 @@ test("generate README screenshots from a complete game", async ({ browser, page 
     await page.getByRole("button", { name: "开始游戏" }).click();
     await expect(page.getByRole("heading", { name: "玩家确认身份" })).toBeVisible();
 
-    const roles = await Promise.all(players.map((player) => player.getByTestId("private-role").textContent()));
+    const hiddenPlayer = players[0] as Page;
+    await hiddenPlayer.setViewportSize({ width: 320, height: 667 });
+    await expect(hiddenPlayer.getByTestId("private-role")).toHaveCount(0);
+    await expect(hiddenPlayer.getByRole("heading", { name: "身份已遮挡" })).toBeVisible();
+    await expect(hiddenPlayer.locator("body")).not.toContainText(/你的身份是|狼人队友|选择一名玩家查验|猎人技能/);
+    const revealButton = hiddenPlayer.getByRole("button", { name: "查看身份" });
+    await expect(revealButton).toBeVisible();
+    await revealButton.scrollIntoViewIfNeeded();
+    await expect(revealButton).toBeInViewport();
+    const layout = await hiddenPlayer.evaluate(() => ({
+      clientHeight: document.documentElement.clientHeight,
+      scrollHeight: document.documentElement.scrollHeight,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth
+    }));
+    expect(layout.scrollWidth).toBe(layout.clientWidth);
+    await hiddenPlayer.setViewportSize({ width: 320, height: layout.scrollHeight });
+    await hiddenPlayer.evaluate(() => window.scrollTo(0, 0));
+    await hiddenPlayer.screenshot({
+      path: path.join(screenshotDirectory, "player-role-hidden-320.jpg"),
+      type: "jpeg",
+      quality: 90
+    });
+    await hiddenPlayer.setViewportSize(devices["Pixel 7"].viewport);
+
+    const roles = await Promise.all(
+      players.map(async (player) => {
+        await player.getByRole("button", { name: "查看身份" }).click();
+        await expect(player.getByTestId("private-role")).toBeVisible();
+        return player.getByTestId("private-role").textContent();
+      })
+    );
     const wolf = players[roles.indexOf("狼人")] as Page;
     const seer = players[roles.indexOf("预言家")] as Page;
     const villager = players[roles.indexOf("村民")] as Page;
@@ -79,11 +111,14 @@ test("generate README screenshots from a complete game", async ({ browser, page 
 
     for (const player of players) {
       await player.getByRole("button", { name: "我已记住身份" }).click();
+      await expect(player.getByTestId("private-role")).toHaveCount(0);
     }
 
+    await wolf.getByRole("button", { name: "查看身份" }).click();
     await expect(wolf.getByRole("heading", { name: "选择今晚的目标" })).toBeVisible();
     await wolf.getByRole("button", { name: "空刀", exact: true }).click();
     await wolf.getByRole("button", { name: "确认本次选择" }).click();
+    await seer.getByRole("button", { name: "查看身份" }).click();
     await expect(seer.getByRole("heading", { name: "选择一名玩家查验" })).toBeVisible();
     await seer.getByRole("button", { name: new RegExp(wolfNickname) }).click();
 
