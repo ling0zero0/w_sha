@@ -11,6 +11,8 @@ const environmentSchema = z.object({
     .transform((value) => value === "1")
     .default(false),
   PUBLIC_ADDRESS: z.string().min(1).optional(),
+  DEMO_ROOM_CODE: z.string().regex(/^\d{6}$/).optional(),
+  DEMO_JOIN_TOKEN: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/).optional(),
   DATABASE_PATH: z.string().min(1).default(".runtime/werewolf.sqlite"),
   AI_MASTER_KEY: z.string().min(1).optional(),
   AI_GAME_TOKEN_BUDGET: z.coerce.number().int().min(1).max(100_000_000).optional(),

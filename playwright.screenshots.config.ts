@@ -19,6 +19,8 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       PUBLIC_ADDRESS: "192.168.1.20",
+      DEMO_ROOM_CODE: "000000",
+      DEMO_JOIN_TOKEN: "00000000000000000000000000000000",
       PORT: apiPort,
       WEB_PORT: webPort,
       DATABASE_PATH: ":memory:"
