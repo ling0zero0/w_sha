@@ -67,11 +67,14 @@ describe("HostBotControls", () => {
 
   it("submits a trimmed deterministic HostAddBotRequest", () => {
     const onAddBot = vi.fn();
+    const onFillBots = vi.fn();
     stateHarness.index = 0;
     let controls = HostBotControls({
       players: [existingBot],
       connected: true,
-      onAddBot
+      targetPlayerCount: 9,
+      onAddBot,
+      onFillBots
     });
     const input = findElement(controls, (element) => element.type === "input");
 
@@ -82,7 +85,9 @@ describe("HostBotControls", () => {
     controls = HostBotControls({
       players: [existingBot],
       connected: true,
-      onAddBot
+      targetPlayerCount: 9,
+      onAddBot,
+      onFillBots
     });
     const form = findElement(controls, (element) => (element.props as { className?: string }).className === "bot-add-form");
     (form?.props as { onSubmit: (event: { preventDefault: () => void }) => void } | undefined)?.onSubmit({ preventDefault: vi.fn() });
@@ -91,5 +96,64 @@ describe("HostBotControls", () => {
       nickname: "小灰",
       botKind: "deterministic"
     });
+  });
+
+  it("delegates quick fill to the server-authoritative target request", () => {
+    const onAddBot = vi.fn();
+    const onFillBots = vi.fn();
+    const controls = HostBotControls({
+      players: [existingBot],
+      connected: true,
+      targetPlayerCount: 9,
+      onAddBot,
+      onFillBots
+    });
+    const quickFill = findElement(
+      controls,
+      (element) => element.type === "button" && (element.props as { "data-testid"?: string })["data-testid"] === "quick-fill-bots"
+    );
+
+    (quickFill?.props as { onClick: () => void } | undefined)?.onClick();
+    (quickFill?.props as { onClick: () => void } | undefined)?.onClick();
+
+    expect(onFillBots).toHaveBeenCalledTimes(2);
+    expect(onFillBots).toHaveBeenNthCalledWith(1, 9);
+    expect(onFillBots).toHaveBeenNthCalledWith(2, 9);
+    expect(onAddBot).not.toHaveBeenCalled();
+  });
+
+  it("blocks quick fill while disconnected or already at the target", () => {
+    const disconnectedFillBots = vi.fn();
+    const disconnectedControls = HostBotControls({
+      players: [existingBot],
+      connected: false,
+      targetPlayerCount: 9,
+      onAddBot: vi.fn(),
+      onFillBots: disconnectedFillBots
+    });
+    const fullFillBots = vi.fn();
+    const fullControls = HostBotControls({
+      players: [existingBot],
+      connected: true,
+      targetPlayerCount: 1,
+      onAddBot: vi.fn(),
+      onFillBots: fullFillBots
+    });
+    const disconnectedButton = findElement(
+      disconnectedControls,
+      (element) => element.type === "button" && (element.props as { "data-testid"?: string })["data-testid"] === "quick-fill-bots"
+    );
+    const fullButton = findElement(
+      fullControls,
+      (element) => element.type === "button" && (element.props as { "data-testid"?: string })["data-testid"] === "quick-fill-bots"
+    );
+
+    (disconnectedButton?.props as { onClick: () => void } | undefined)?.onClick();
+    (fullButton?.props as { onClick: () => void } | undefined)?.onClick();
+
+    expect((disconnectedButton?.props as { disabled?: boolean } | undefined)?.disabled).toBe(true);
+    expect((fullButton?.props as { disabled?: boolean } | undefined)?.disabled).toBe(true);
+    expect(disconnectedFillBots).not.toHaveBeenCalled();
+    expect(fullFillBots).not.toHaveBeenCalled();
   });
 });

@@ -1,11 +1,13 @@
 import { Eye, EyeOff, Send } from "lucide-react";
 import type { ChatSendRequest, PlayerLobbyView, PublicGameState } from "@werewolf/shared";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { RoleArtwork } from "../game/RoleArtwork";
 import { Brand, PhaseClockDisplay } from "../shared/AppChrome";
 import { ChatTimeline } from "../shared/ChatTimeline";
 import { PublicPlayerRoster } from "../shared/PublicPlayerRoster";
 import { HunterActionPanel } from "./NightActionPanels";
+import { usePlayerPrivacy } from "./PlayerPrivacy";
+import { ChapterProgress } from "../shared/SceneAtmosphere";
 
 export function ChatModeStatus({ chatMode }: Pick<PlayerLobbyView, "chatMode">) {
   return (
@@ -51,14 +53,11 @@ export function DayFlowScreen({
   const revealedIdiot = lobby.revealedIdiotId ? lobby.players.find((player) => player.id === lobby.revealedIdiotId) : null;
   const hunterAction = lobby.hunterAction;
   const hunterActionActive = hunterAction?.active ?? false;
-  const [roleVisible, setRoleVisible] = useState(false);
+  const privacy = usePlayerPrivacy(lobby.phase);
+  const roleVisible = privacy.revealed;
   const [message, setMessage] = useState("");
   const paused = game?.clock.status === "paused";
-
-  useEffect(() => {
-    setRoleVisible(false);
-    void lobby.phase;
-  }, [lobby.phase]);
+  const showHunterAction = roleVisible && Boolean(hunterAction && (hunterActionActive || hunterAction.submitted));
 
   function submitChat(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,6 +74,7 @@ export function DayFlowScreen({
         <ConnectionBadge connected={connected} />
       </header>
       <section className="mobile-state day-flow">
+        <ChapterProgress phase={lobby.phase} />
         {game && lobby.phase !== "exile-result" ? (
           <div className="day-clock">
             <PhaseClockDisplay clock={game.clock} />
@@ -99,13 +99,16 @@ export function DayFlowScreen({
           type="button"
           disabled={!lobby.privateRole}
           aria-pressed={roleVisible}
-          onClick={() => setRoleVisible((visible) => !visible)}
+          onClick={privacy.toggle}
         >
           {roleVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
           {roleVisible ? "收起身份" : "查看身份"}
         </button>
+        {!roleVisible && lobby.privateRole ? (
+          <small className="privacy-auto-hide-note">如需私密操作，请先查看身份；切到后台、锁屏或阶段变化后会自动收起。</small>
+        ) : null}
         <p className="eyebrow">
-          {hunterActionActive
+          {hunterActionActive && roleVisible
             ? "猎人技能"
             : lobby.phase === "dawn"
               ? "天亮公布"
@@ -118,7 +121,7 @@ export function DayFlowScreen({
                     : "投票结果"}
         </p>
         <h1>
-          {hunterActionActive
+          {hunterActionActive && roleVisible
             ? "选择是否开枪"
             : lobby.phase === "dawn"
               ? lobby.dawnResult?.deaths.length
@@ -141,7 +144,7 @@ export function DayFlowScreen({
             <span>身份已公开，本局不再拥有投票权。</span>
           </div>
         ) : null}
-        {hunterAction && (hunterActionActive || hunterAction.submitted) ? (
+        {showHunterAction && hunterAction ? (
           <HunterActionPanel action={hunterAction} connected={connected} paused={game?.clock.status === "paused"} onSubmit={onHunterShoot} />
         ) : null}
         {lobby.phase === "last-words" || lobby.phase === "day-speech" ? (

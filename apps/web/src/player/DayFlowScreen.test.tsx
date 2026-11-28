@@ -90,6 +90,13 @@ function findElement(node: ReactNode, predicate: (element: ReactElement) => bool
   return undefined;
 }
 
+function textContent(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textContent).join("");
+  if (!isValidElement(node)) return "";
+  return textContent((node.props as { children?: ReactNode }).children);
+}
+
 function renderDayFlow(lobby: PlayerLobbyView, onSendChat = vi.fn()): ReactElement {
   hookHarness.cursor = 0;
   return DayFlowScreen({
@@ -102,6 +109,33 @@ function renderDayFlow(lobby: PlayerLobbyView, onSendChat = vi.fn()): ReactEleme
     onConfirmVote: vi.fn(),
     onHunterShoot: vi.fn()
   });
+}
+
+function lobbyWithHunterAction(): PlayerLobbyView {
+  const lobby = lobbyWithChat(false);
+  return {
+    ...lobby,
+    phase: "exile-result",
+    privateRole: {
+      role: "hunter",
+      confirmed: true,
+      wolfTeammates: []
+    },
+    hunterAction: {
+      active: true,
+      candidates: [otherPlayer],
+      shotPlayer: null,
+      submitted: false
+    },
+    dayState: {
+      ...lobby.dayState,
+      hunterPending: true,
+      voteResult: {
+        ballots: [],
+        exiledPlayer: null
+      }
+    }
+  } as PlayerLobbyView;
 }
 
 describe("DayFlowScreen public chat", () => {
@@ -167,5 +201,26 @@ describe("DayFlowScreen public chat", () => {
 
     expect(roster).toBeDefined();
     expect((roster?.props as { players?: unknown[] } | undefined)?.players).toHaveLength(2);
+  });
+
+  it("keeps a pending hunter action unmounted until the player reveals their identity", () => {
+    const lobby = lobbyWithHunterAction();
+    let screen = renderDayFlow(lobby);
+
+    expect(findElement(screen, (element) => typeof element.type === "function" && element.type.name === "HunterActionPanel")).toBeUndefined();
+    const hiddenHeading = findElement(screen, (element) => element.type === "h1") as ReactElement<{ children?: ReactNode }> | undefined;
+    expect(textContent(hiddenHeading?.props.children)).not.toContain("开枪");
+
+    const reveal = findElement(
+      screen,
+      (element) => element.type === "button" && textContent((element.props as { children?: ReactNode }).children).includes("查看身份")
+    );
+    expect(reveal).toBeDefined();
+    (reveal?.props as { onClick: () => void }).onClick();
+
+    screen = renderDayFlow(lobby);
+    expect(findElement(screen, (element) => typeof element.type === "function" && element.type.name === "HunterActionPanel")).toBeDefined();
+    const revealedHeading = findElement(screen, (element) => element.type === "h1") as ReactElement<{ children?: ReactNode }> | undefined;
+    expect(textContent(revealedHeading?.props.children)).toBe("选择是否开枪");
   });
 });
