@@ -1,5 +1,7 @@
 # 局域网狼人杀 MVP 开发路线
 
+> 当前项目优先级、里程碑和子代理协作边界见[持续推进路线图](superpowers/plans/2026-11-28-project-roadmap.md)。已完成的阶段性记录见[升级历史索引](upgrade-history.md)。当前最高发布门槛为真实 Windows/Android/iPhone/微信局域网验收；自动化通过不等同于实机通过。
+
 ## 1. 执行原则
 
 - 每次只实施一个可独立验收的任务。

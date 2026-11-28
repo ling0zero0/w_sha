@@ -33,7 +33,7 @@
 
 阶段 7 的自动化补充验收已覆盖 7 条 Playwright 流程，包括 Android Chrome、iPhone Safari 和微信 UA 的移动浏览器仿真；完整对局测试在确认动作后等待服务端锁定状态，避免把 React 状态切换中的临时 0×0 控件误判为触控尺寸缺陷。
 
-实机执行按照 [release-acceptance.md](release-acceptance.md) 记录安装、防火墙、扫码、断线恢复和完整对局证据。
+实机执行按照 [release-acceptance.md](../release-acceptance.md) 记录安装、防火墙、扫码、断线恢复和完整对局证据。
 
 阶段 7B 仍未完成：还需在真实 Windows 安装环境、Android Chrome、iPhone Safari/微信浏览器和另一台设备的实际局域网中完成二维码扫描、防火墙放行、断网/锁屏/切后台/刷新/主机重启，以及至少一局完整对局验收；自动化浏览器测试和同机 WLAN 烟测都不能替代实机验证。
 

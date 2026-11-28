@@ -62,7 +62,7 @@
 - 浏览器初次运行暴露旧断言错误（原生 radio 应 toBeChecked，而非要求 aria-checked 属性）、隐藏 radio 应测量可点击 label、500ms 操作窗口及流程清理/共享房间污染问题，均已修正。
 - 当前实测环境为 Windows / Node v24.12.0；CI 声明的最低 Node 22.13.0 与 Linux/macOS 矩阵尚待远程执行。
 - 低端手机帧率、INP 和真实无线网络延迟尚未测量；图片体积下降不等于已证明所有设备稳定 60fps。
-- 主持人和手机入口截图已生成：[主持人](screenshots/host-experience-upgrade.png)、[手机入口](screenshots/player-experience-upgrade.png)。
+- 主持人和手机入口截图已生成：[主持人](../screenshots/host-experience-upgrade.png)、[手机入口](../screenshots/player-experience-upgrade.png)。
 - 独立 reviewer 未发现新 P1；指出聊天记录应可用 Tab 聚焦，本轮已修复并在完整流程检查键盘焦点。
 - 跨引擎：Chromium 11 项完整通过；WebKit/Firefox 每个引擎 11 项均有通过记录。后两者的合并 22 项运行曾有 2 项失败，其余 20 项通过；修正后 WebKit 身份牌用例单独通过，Firefox 动效两项通过，Chromium/WebKit 桌面反馈再验证两项通过。不能将这一记录表述为最后一次完整 cross 命令一次全绿。
 - WebKit 的卡牌断言需要先暂停阶段，避免阶段变化主动隐藏身份；Firefox 原生 Space 激活不必与鼠标呈现同样的 CSS :active。测试分别验证鼠标按压和键盘激活，没有移除隐私断言。
