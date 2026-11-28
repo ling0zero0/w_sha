@@ -745,6 +745,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.035);
   color: #f3f1ea;
+  color-scheme: dark;
 }
 .bot-add-form input {
   min-width: 0;
