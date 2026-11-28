@@ -10,9 +10,9 @@
 - `corepack pnpm verify:lan`（默认固定端口 `35173`）：通过；LAN HTTP、Windows DPAPI 主密钥落盘、主机令牌禁止缓存、来源白名单、跨 Socket 生命周期重放、跨服务重启 action 重放、接管批准凭证、快照重启恢复共 13 项检查。
 - `corepack pnpm verify:package:ui`：通过；使用本机 Chrome 验证便携发布包的桌面、Android 尺寸、iPhone 尺寸和微信 User-Agent 页面实际渲染，并确认移动页面无横向溢出。
 - `corepack pnpm verify:release`：通过；确认版本化 ZIP 的必需入口、安装 EXE 的 Windows PE 头和最终 SHA256。
-- 便携版 SHA256：`F154F7DC88C019790AA2867EDCC3EA11FE0A817DDA3CEB650030587E91634949`
-- 安装包 SHA256：`986AB166B394E838A55CDFE5F72AE9F13A9D1D05C84D54E78140488CED4F3AB4`
-- 当前 LAN 地址：`192.168.3.70`
+- 便携版 SHA256：待本次验收填写
+- 安装包 SHA256：待本次验收填写
+- 当前 LAN 地址：待本次验收填写（示例：`192.168.1.20`）
 - Windows 安装 smoke attempt：未完成；非管理员静默启动返回码 `2`，管理员 UAC 提示被取消，未创建临时安装目录或 `W_SHA 局域网狼人杀` 防火墙规则。
 
 以上记录只证明本机自动化和生产便携版烟测，不代表真实设备验收通过。
