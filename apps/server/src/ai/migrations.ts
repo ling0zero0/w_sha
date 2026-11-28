@@ -68,6 +68,43 @@ const migrations: readonly Migration[] = [
       ALTER TABLE ai_model_profiles
       ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
     `
+  },
+  {
+    version: 3,
+    sql: `
+      CREATE TABLE IF NOT EXISTS ai_budget_usage_scopes (
+        game_id TEXT NOT NULL,
+        scope TEXT NOT NULL CHECK (scope IN ('game', 'model', 'seat')),
+        scope_id TEXT NOT NULL,
+        settled_tokens INTEGER NOT NULL CHECK (settled_tokens >= 0),
+        reserved_tokens INTEGER NOT NULL CHECK (reserved_tokens >= 0),
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (game_id, scope, scope_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS ai_budget_reservations (
+        id TEXT PRIMARY KEY,
+        game_id TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        seat_id TEXT NOT NULL,
+        reserved_tokens INTEGER NOT NULL CHECK (reserved_tokens > 0),
+        state TEXT NOT NULL CHECK (state IN ('active', 'settled', 'released', 'recovered')),
+        created_at TEXT NOT NULL,
+        completed_at TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS ai_budget_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_ai_budget_reservations_active
+        ON ai_budget_reservations(state, game_id);
+
+      CREATE INDEX IF NOT EXISTS idx_ai_budget_reservations_game
+        ON ai_budget_reservations(game_id, created_at);
+    `
   }
 ];
 

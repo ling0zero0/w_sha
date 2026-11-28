@@ -82,6 +82,19 @@ export class GameRuntime {
     };
   }
 
+  createRollbackPoint(): () => void {
+    const restoreRoom = this.room.createRollbackPoint();
+    const restoreClock = this.phaseClock.createRollbackPoint();
+    const revision = this.publicRevision;
+    const interventionCount = this.hostInterventions.length;
+    return () => {
+      restoreRoom();
+      restoreClock();
+      this.publicRevision = revision;
+      this.hostInterventions.length = interventionCount;
+    };
+  }
+
   pausePhase(nowMs = Date.now()): RoomActionResult<PublicGameState> {
     if (this.phaseClock.view(nowMs).status !== "running") return this.invalidPhaseControl();
     this.phaseClock.pause(nowMs);

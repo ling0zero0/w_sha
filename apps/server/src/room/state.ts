@@ -1,6 +1,7 @@
 import { evaluateGameOutcome } from "../game/rules.js";
 import { createReconnectToken, hashReconnectToken } from "./tokens.js";
 import type {
+  ActionId,
   BotKind,
   ChatMessage,
   ChatMode,
@@ -55,6 +56,7 @@ export interface PendingHunterResolution {
 
 export interface InternalTakeoverRequest extends TakeoverRequest {
   socketId: string;
+  actionId?: ActionId;
 }
 
 export type RoomPhase = "lobby" | "role-reveal" | "first-night" | "dawn" | "last-words" | "day-speech" | "day-vote" | "exile-result" | "game-over";
@@ -98,6 +100,7 @@ export type TimedStage = "role-reveal" | "wolf" | "seer" | "guard" | "witch" | "
 
 export interface LobbyRoomSnapshot {
   version: 1 | 2 | 3;
+  pendingTakeovers?: Array<TakeoverRequest & { actionId: ActionId }>;
   roomCode: string;
   joinToken: string;
   revision: number;

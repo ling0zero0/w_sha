@@ -1,5 +1,6 @@
 import {
   hostAddBotRequestSchema,
+  hostFillBotsRequestSchema,
   hostAdjustPhaseTimeRequestSchema,
   hostCorrectPlayerLifeRequestSchema,
   hostMovePlayerRequestSchema,
@@ -9,6 +10,7 @@ import {
   roleConfigurationSchema
 } from "@werewolf/shared";
 import { z } from "zod";
+import { fillRuleBots } from "../room/fill-bots.js";
 import { handleHostActionRequest, playerLifecycleActionScope, type GameSocket, type SocketHandlerContext } from "./context.js";
 
 const emptyActionSchema = z.object({}).strict();
@@ -27,7 +29,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
     runtime,
     schedulePhaseTimeout,
     syncPhaseClock,
-    takeoverActionIds
+    writes
   } = context;
 
   socket.on("host:refresh-join", (rawPayloadOrAck, maybeAck) => {
@@ -39,7 +41,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:refresh-join",
-      actionLedger,
+      context,
       ack,
       () => ({ ok: true, data: runtime.room.refreshJoinToken() }),
       emitLobbyViews
@@ -53,7 +55,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       hostMovePlayerRequestSchema,
       "host:move-player",
-      actionLedger,
+      context,
       ack,
       (payload) => runtime.room.movePlayer(payload.playerId, payload.direction),
       emitLobbyViews
@@ -67,15 +69,17 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       hostPlayerRequestSchema,
       "host:remove-player",
-      actionLedger,
+      context,
       ack,
       (payload) => {
         const result = runtime.room.removePlayer(payload.playerId);
         if (!result.ok) return result;
-        if (result.data.socketId) {
-          io.to(result.data.socketId).emit("player:removed", { message: "你已被主机移出房间" });
-          io.sockets.sockets.get(result.data.socketId)?.disconnect(true);
-        }
+        writes.afterCommit(() => {
+          if (result.data.socketId) {
+            io.to(result.data.socketId).emit("player:removed", { message: "你已被主机移出房间" });
+            io.sockets.sockets.get(result.data.socketId)?.disconnect(true);
+          }
+        });
         return { ok: true, data: result.data.view };
       },
       emitLobbyViews
@@ -89,23 +93,21 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       hostPlayerRequestSchema,
       "host:depart-player",
-      actionLedger,
+      context,
       ack,
       (payload) => {
         const result = runtime.departPlayer(payload.playerId);
         if (!result.ok) return result;
         clearOfflineTimer(payload.playerId);
-        for (const takeoverSocketId of result.data.takeoverSocketIds) {
-          io.to(takeoverSocketId).emit("player:takeover-rejected", {
-            message: "该玩家已被主机判定离场，接管申请已取消"
-          });
-        }
-        if (result.data.socketId) {
-          io.to(result.data.socketId).emit("player:departed", {
-            message: "主机已将你判定为离场"
-          });
-          io.sockets.sockets.get(result.data.socketId)?.disconnect(true);
-        }
+        writes.afterCommit(() => {
+          for (const takeoverSocketId of result.data.takeoverSocketIds) {
+            io.to(takeoverSocketId).emit("player:takeover-rejected", { message: "该玩家已被主机判定离场，接管申请已取消" });
+          }
+          if (result.data.socketId) {
+            io.to(result.data.socketId).emit("player:departed", { message: "主机已将你判定为离场" });
+            io.sockets.sockets.get(result.data.socketId)?.disconnect(true);
+          }
+        });
         return { ok: true, data: result.data.view };
       },
       () => {
@@ -123,7 +125,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       hostCorrectPlayerLifeRequestSchema,
       "host:correct-player-life",
-      actionLedger,
+      context,
       ack,
       (payload) => {
         const result = runtime.correctPlayerLife(payload.playerId, payload.alive);
@@ -139,49 +141,48 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
 
   socket.on("host:resolve-takeover", (rawPayload, ack) => {
     if (typeof ack !== "function") return;
-    let resolvedRequestId: string | null = null;
     handleHostActionRequest(
       socket.data.isHost,
       rawPayload,
       hostResolveTakeoverRequestSchema,
       "host:resolve-takeover",
-      actionLedger,
+      context,
       ack,
       (payload) => {
-        resolvedRequestId = payload.requestId;
+        const delivery = runtime.room.getTakeoverDelivery(payload.requestId);
+        const updateMetadata = delivery?.actionId ? actionLedger.prepareMetadataUpdate(playerLifecycleActionScope, delivery.actionId) : null;
+        if (payload.approved && delivery && !io.sockets.sockets.has(delivery.socketId) && !updateMetadata) {
+          return { ok: false, code: "TAKEOVER_REQUEST_NOT_FOUND", message: "离线接管申请已过期，请拒绝此申请并让新设备重新申请" };
+        }
         const result = runtime.room.resolveTakeover(payload.requestId, payload.approved);
         if (!result.ok) return result;
-        const takeoverActionId = takeoverActionIds.get(payload.requestId);
-        if (takeoverActionId) {
-          actionLedger.setMetadata(playerLifecycleActionScope, takeoverActionId, {
-            kind: "takeover",
-            requestId: payload.requestId,
-            state: result.data.approved ? "approved" : "rejected",
-            session: result.data.session
-          });
-          takeoverActionIds.delete(payload.requestId);
-        }
-        const requestSocket = io.sockets.sockets.get(result.data.requestSocketId);
-        if (requestSocket?.data.pendingTakeover?.requestId === resolvedRequestId) {
-          delete requestSocket.data.pendingTakeover;
-        }
-        if (result.data.approved && result.data.session) {
-          const playerId = result.data.session.lobby.selfId;
-          clearOfflineTimer(playerId);
-          if (requestSocket) {
-            requestSocket.data.playerId = playerId;
-            requestSocket.join(`player:${playerId}`);
-            requestSocket.emit("player:takeover-approved", result.data.session);
-            requestSocket.emit("game:public-state", runtime.getPublicGameState());
+        updateMetadata?.({
+          kind: "takeover",
+          requestId: payload.requestId,
+          state: result.data.approved ? "approved" : "rejected",
+          session: result.data.session
+        });
+        writes.afterCommit(() => {
+          const requestSocket = io.sockets.sockets.get(result.data.requestSocketId);
+          if (requestSocket?.data.pendingTakeover?.requestId === payload.requestId) delete requestSocket.data.pendingTakeover;
+          if (result.data.approved && result.data.session) {
+            const playerId = result.data.session.lobby.selfId;
+            clearOfflineTimer(playerId);
+            if (requestSocket) {
+              requestSocket.data.playerId = playerId;
+              requestSocket.join(`player:${playerId}`);
+              requestSocket.emit("player:takeover-approved", result.data.session);
+              requestSocket.emit("game:public-state", runtime.getPublicGameState());
+            }
+            if (result.data.replacedSocketId) {
+              const replacedSocket = io.sockets.sockets.get(result.data.replacedSocketId);
+              replacedSocket?.emit("player:session-replaced", { message: "主机已批准其他设备接管此玩家" });
+              replacedSocket?.disconnect(true);
+            }
+          } else {
+            requestSocket?.emit("player:takeover-rejected", { message: "主机拒绝了设备接管申请" });
           }
-          if (result.data.replacedSocketId) {
-            const replacedSocket = io.sockets.sockets.get(result.data.replacedSocketId);
-            replacedSocket?.emit("player:session-replaced", { message: "主机已批准其他设备接管此玩家" });
-            replacedSocket?.disconnect(true);
-          }
-        } else {
-          requestSocket?.emit("player:takeover-rejected", { message: "主机拒绝了设备接管申请" });
-        }
+        });
         return { ok: true, data: result.data.view };
       },
       emitLobbyViews
@@ -195,7 +196,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       roleConfigurationSchema,
       "host:update-role-configuration",
-      actionLedger,
+      context,
       ack,
       (payload) => runtime.room.updateRoleConfiguration(payload),
       emitHostLobbyView
@@ -209,7 +210,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       hostUpdateChatModeRequestSchema,
       "host:update-chat-mode",
-      actionLedger,
+      context,
       ack,
       (payload) => runtime.room.updateChatMode(payload.chatMode),
       emitLobbyViews
@@ -223,9 +224,23 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       hostAddBotRequestSchema,
       "host:add-bot",
-      actionLedger,
+      context,
       ack,
       (payload) => runtime.room.addBot(payload),
+      emitLobbyViews
+    );
+  });
+
+  socket.on("host:fill-bots", (rawPayload, ack) => {
+    if (typeof ack !== "function") return;
+    handleHostActionRequest(
+      socket.data.isHost,
+      rawPayload,
+      hostFillBotsRequestSchema,
+      "host:fill-bots",
+      context,
+      ack,
+      (payload) => fillRuleBots(runtime.room, payload.targetPlayerCount),
       emitLobbyViews
     );
   });
@@ -239,7 +254,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:start-game",
-      actionLedger,
+      context,
       ack,
       () => runtime.room.startGame(),
       (result) => {
@@ -259,7 +274,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:continue-from-dawn",
-      actionLedger,
+      context,
       ack,
       () => runtime.room.continueFromDawn(),
       () => {
@@ -279,7 +294,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:continue-from-exile",
-      actionLedger,
+      context,
       ack,
       () => runtime.room.continueFromExile(),
       () => {
@@ -299,7 +314,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:play-again",
-      actionLedger,
+      context,
       ack,
       () => runtime.room.playAgain(),
       () => {
@@ -319,7 +334,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:return-to-lobby",
-      actionLedger,
+      context,
       ack,
       () => runtime.room.returnToLobby(),
       () => {
@@ -339,7 +354,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:pause-phase",
-      actionLedger,
+      context,
       ack,
       () => runtime.pausePhase(),
       () => {
@@ -360,7 +375,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:resume-phase",
-      actionLedger,
+      context,
       ack,
       () => runtime.resumePhase(),
       () => {
@@ -379,7 +394,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       hostAdjustPhaseTimeRequestSchema,
       "host:adjust-phase-time",
-      actionLedger,
+      context,
       ack,
       (payload) => runtime.adjustPhaseTime(payload.deltaMs),
       () => {
@@ -398,7 +413,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:force-end-phase",
-      actionLedger,
+      context,
       ack,
       () => runtime.forceEndPhase(),
       () => {
@@ -419,7 +434,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:skip-night-phase",
-      actionLedger,
+      context,
       ack,
       () => runtime.skipNightPhase(),
       () => {
@@ -439,7 +454,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       rawPayload,
       emptyActionSchema,
       "host:skip-day-phase",
-      actionLedger,
+      context,
       ack,
       () => runtime.skipDayPhase(),
       () => {

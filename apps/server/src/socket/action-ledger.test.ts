@@ -71,12 +71,9 @@ describe("ActionLedger", () => {
     const fingerprint = actionFingerprint({ nickname: "接管目标" });
 
     ledger.record("player:lifecycle", "player:request-takeover", actionId, fingerprint, result, { kind: "takeover", state: "pending" });
-    expect(
-      ledger.setMetadata("player:lifecycle", actionId, {
-        kind: "takeover",
-        state: "approved"
-      })
-    ).toBe(true);
+    const update = ledger.prepareMetadataUpdate("player:lifecycle", actionId);
+    if (!update) throw new Error("missing lifecycle entry");
+    update({ kind: "takeover", state: "approved" });
     expect(ledger.lookup("player:lifecycle", "player:request-takeover", actionId, fingerprint)).toEqual({
       kind: "replay",
       result,

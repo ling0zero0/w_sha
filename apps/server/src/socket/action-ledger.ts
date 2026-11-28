@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
+import { openGameDatabase } from "../game-database.js";
 import type { ActionId, RoomActionResult } from "@werewolf/shared";
 import type { EncryptedSecret, SecretBox } from "../ai/secret-box.js";
 
@@ -31,6 +30,7 @@ export interface ActionLedgerOptions {
   ttlMs?: number;
   now?: () => number;
   databasePath?: string;
+  database?: DatabaseSync;
   secretBox?: SecretBox;
 }
 
@@ -42,6 +42,7 @@ export class ActionLedger {
   private readonly ttlMs: number;
   private readonly now: () => number;
   private readonly database: DatabaseSync | null;
+  private readonly ownsDatabase: boolean;
   private readonly secretBox: SecretBox | null;
 
   constructor(options?: ActionLedgerOptions);
@@ -52,13 +53,11 @@ export class ActionLedger {
     this.ttlMs = options.ttlMs ?? 15 * 60_000;
     this.now = options.now ?? Date.now;
     this.secretBox = options.secretBox ?? null;
-    if (options.databasePath && !this.secretBox) {
+    if ((options.database || options.databasePath) && !this.secretBox) {
       throw new Error("persistent action ledger requires a secret box");
     }
-    if (options.databasePath && options.databasePath !== ":memory:") {
-      mkdirSync(dirname(options.databasePath), { recursive: true });
-    }
-    this.database = options.databasePath ? new DatabaseSync(options.databasePath) : null;
+    this.ownsDatabase = !options.database && Boolean(options.databasePath);
+    this.database = options.database ?? (options.databasePath ? openGameDatabase(options.databasePath) : null);
     this.database?.exec(`
       CREATE TABLE IF NOT EXISTS action_ledger (
         scope TEXT NOT NULL,
@@ -95,19 +94,20 @@ export class ActionLedger {
       recordedAt: this.now()
     };
     this.writePersistentEntry(scope, entry);
-    this.entries.set(this.key(scope, actionId), entry);
+    if (!this.database) this.entries.set(this.key(scope, actionId), entry);
     this.enforceCapacity();
   }
 
-  setMetadata(scope: string, actionId: ActionId, metadata: unknown): boolean {
+  prepareMetadataUpdate(scope: string, actionId: ActionId): ((metadata: unknown) => void) | null {
     this.prune();
     const key = this.key(scope, actionId);
     const entry = this.entries.get(key) ?? this.readPersistentEntry(scope, actionId);
-    if (!entry) return false;
-    entry.metadata = metadata;
-    this.writePersistentEntry(scope, entry);
-    this.entries.set(key, entry);
-    return true;
+    if (!entry) return null;
+    return (metadata) => {
+      const updated = { ...entry, metadata, recordedAt: this.now() };
+      this.writePersistentEntry(scope, updated);
+      if (!this.database) this.entries.set(key, updated);
+    };
   }
 
   size(): number {
@@ -120,7 +120,7 @@ export class ActionLedger {
   }
 
   close(): void {
-    this.database?.close();
+    if (this.ownsDatabase) this.database?.close();
   }
 
   private prune(): void {
@@ -176,8 +176,6 @@ export class ActionLedger {
       ...(payload.metadata === undefined ? {} : { metadata: payload.metadata }),
       recordedAt: row.recorded_at
     };
-    this.entries.set(this.key(scope, actionId), entry);
-    this.enforceCapacity();
     return entry;
   }
 

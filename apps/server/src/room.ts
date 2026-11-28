@@ -17,6 +17,7 @@ import {
   roleConfigurationSchema,
   roleSchema,
   roomCodeSchema,
+  type ActionId,
   type BotKind,
   type HostAddBotRequest,
   type ChatChannel,
@@ -147,6 +148,17 @@ export class LobbyRoom {
 
   createSnapshot(): LobbyRoomSnapshot {
     return createSnapshot(this.state, this.roomCode, this.joinToken);
+  }
+
+  createRollbackPoint(): () => void {
+    const { chatPersistence, ...room } = this.state;
+    const saved = structuredClone(room);
+    const joinToken = this.joinToken;
+    return () => {
+      for (const player of saved.players) player.reconnectTokenHash = Buffer.from(player.reconnectTokenHash);
+      this.state = { ...saved, chatPersistence };
+      this.joinToken = joinToken;
+    };
   }
 
   enableDeferredStageAdvancement(): void {
@@ -319,7 +331,12 @@ export class LobbyRoom {
     return true;
   }
 
-  requestTakeover(input: TakeoverPlayerRequest, socketId: string, now = new Date()): RoomActionResult<TakeoverReceipt> {
+  getTakeoverDelivery(requestId: string): { socketId: string; actionId: ActionId | undefined } | undefined {
+    const request = this.state.takeoverRequests.find((candidate) => candidate.id === requestId);
+    if (request) return { socketId: request.socketId, actionId: request.actionId };
+  }
+
+  requestTakeover(input: TakeoverPlayerRequest, socketId: string, now = new Date(), actionId: ActionId | null = null): RoomActionResult<TakeoverReceipt> {
     if (this.state.phase !== "lobby") return failures.gameAlreadyStarted();
     if (input.roomCode !== this.roomCode || input.joinToken !== this.joinToken) {
       return failures.invalidCredentials();
@@ -341,6 +358,7 @@ export class LobbyRoom {
       playerId: player.id,
       nickname: player.nickname,
       requestedAt: now.toISOString(),
+      ...(actionId ? { actionId } : {}),
       socketId
     };
     this.state.takeoverRequests.push(request);
@@ -378,6 +396,12 @@ export class LobbyRoom {
     return { ok: true, data: { requestId: request.id, nickname: request.nickname } };
   }
 
+  reattachTakeoverRequestByActionId(actionId: ActionId, input: TakeoverPlayerRequest, socketId: string): RoomActionResult<TakeoverReceipt> {
+    const request = this.state.takeoverRequests.find((candidate) => candidate.actionId === actionId);
+    if (!request) return failures.takeoverRequestNotFound();
+    return this.reattachTakeoverRequest(request.id, input, socketId);
+  }
+
   resolveTakeover(requestId: string, approved: boolean): RoomActionResult<TakeoverResolution> {
     const index = this.state.takeoverRequests.findIndex((request) => request.id === requestId);
     if (index < 0) return failures.takeoverRequestNotFound();
@@ -394,8 +418,8 @@ export class LobbyRoom {
       const reconnectToken = createReconnectToken();
       replacedSocketId = player.socketId && player.socketId !== request!.socketId ? player.socketId : null;
       player.reconnectTokenHash = hashReconnectToken(reconnectToken);
-      player.socketId = request!.socketId;
-      player.connection = "online";
+      player.socketId = request!.socketId || null;
+      player.connection = request!.socketId ? "online" : "offline";
       session = createSession(this.state, player.id, reconnectToken, this.viewContext());
     }
 
@@ -415,7 +439,9 @@ export class LobbyRoom {
   cancelTakeoverRequests(socketId: string, preservedRequestId: string | null = null): boolean {
     const previousLength = this.state.takeoverRequests.length;
     this.state.takeoverRequests = this.state.takeoverRequests.filter((request) => request.socketId !== socketId || request.id === preservedRequestId);
-    if (this.state.takeoverRequests.length === previousLength) return false;
+    const preserved = this.state.takeoverRequests.find((request) => request.id === preservedRequestId && request.socketId === socketId);
+    if (preserved) preserved.socketId = "";
+    if (!preserved && this.state.takeoverRequests.length === previousLength) return false;
     this.state.revision += 1;
     return true;
   }

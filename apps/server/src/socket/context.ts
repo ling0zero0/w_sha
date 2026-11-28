@@ -13,6 +13,7 @@ import type { Server, Socket } from "socket.io";
 import { actionIdSchema } from "@werewolf/shared";
 import { z, ZodError, type ZodType } from "zod";
 import type { GameRuntime } from "../runtime.js";
+import type { GameWrites } from "../game-writes.js";
 import { type ActionLedger, actionFingerprint } from "./action-ledger.js";
 
 export const playerLifecycleActionScope = "player:lifecycle";
@@ -42,9 +43,9 @@ export type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents, Reco
 export interface SocketHandlerContext {
   automaticPhaseProgression: boolean;
   actionLedger: ActionLedger;
+  writes: GameWrites;
   io: GameSocketServer;
   runtime: GameRuntime;
-  takeoverActionIds: Map<string, ActionId>;
   clearOfflineTimer: (playerId: PlayerId) => void;
   clearPhaseTimer: () => void;
   emitHostLobbyView: () => void;
@@ -78,7 +79,7 @@ export function parseActionPayload<T>(schema: ZodType<T>, rawPayload: unknown): 
 }
 
 export function executeIdempotentAction<T>(
-  ledger: ActionLedger,
+  { actionLedger: ledger, writes }: Pick<SocketHandlerContext, "actionLedger" | "writes">,
   scope: string,
   event: string,
   action: ParsedAction<unknown>,
@@ -89,36 +90,30 @@ export function executeIdempotentAction<T>(
   afterReplay?: (result: RoomActionResult<T>) => void,
   metadata?: (result: RoomActionResult<T>) => unknown
 ): void {
-  const fingerprint = action.actionId ? actionFingerprint(action.payload) : null;
-  if (action.actionId && fingerprint) {
-    const lookup = ledger.lookup(scope, event, action.actionId, fingerprint);
-    if (lookup.kind === "conflict") {
-      ack(invalidActionIdConflict());
-      return;
-    }
-    if (lookup.kind === "replay") {
-      const replayResult = lookup.result as RoomActionResult<T>;
-      const replayFailure = onReplay?.(replayResult, lookup.metadata) ?? null;
-      if (replayFailure) {
-        ack(replayFailure);
+  writes.run(() => {
+    const fingerprint = action.actionId ? actionFingerprint(action.payload) : null;
+    if (action.actionId && fingerprint) {
+      const lookup = ledger.lookup(scope, event, action.actionId, fingerprint);
+      if (lookup.kind === "conflict") {
+        writes.afterCommit(() => ack(invalidActionIdConflict()));
         return;
       }
-      ack(replayResult);
-      if (replayResult.ok) afterReplay?.(replayResult);
-      return;
+      if (lookup.kind === "replay") {
+        const replayResult = lookup.result as RoomActionResult<T>;
+        const replayFailure = onReplay?.(replayResult, lookup.metadata) ?? null;
+        writes.afterCommit(() => ack(replayFailure ?? replayResult));
+        if (!replayFailure && replayResult.ok) afterReplay?.(replayResult);
+        return;
+      }
     }
-  }
 
-  try {
     const result = execute();
     if (action.actionId && fingerprint) {
       ledger.record(scope, event, action.actionId, fingerprint, result, metadata?.(result));
     }
-    ack(result);
+    writes.afterCommit(() => ack(result));
     if (result.ok) afterSuccess(result);
-  } catch (error) {
-    ack(invalidRequest(error));
-  }
+  });
 }
 
 export function handleHostActionRequest<T, P>(
@@ -126,7 +121,7 @@ export function handleHostActionRequest<T, P>(
   rawPayload: unknown,
   schema: ZodType<P>,
   event: string,
-  ledger: ActionLedger,
+  context: SocketHandlerContext,
   ack: RoomActionAck<T>,
   action: (payload: P) => RoomActionResult<T>,
   afterSuccess: (result: RoomActionResult<T>) => void
@@ -137,7 +132,7 @@ export function handleHostActionRequest<T, P>(
   }
   try {
     const parsed = parseActionPayload(schema, rawPayload);
-    executeIdempotentAction(ledger, "host", event, parsed, ack, () => action(parsed.payload), afterSuccess);
+    executeIdempotentAction(context, "host", event, parsed, ack, () => action(parsed.payload), afterSuccess);
   } catch (error) {
     ack(invalidRequest(error));
   }
@@ -148,7 +143,7 @@ export function handlePlayerActionRequest<T, P>(
   rawPayload: unknown,
   schema: ZodType<P>,
   event: string,
-  ledger: ActionLedger,
+  context: SocketHandlerContext,
   ack: RoomActionAck<T>,
   action: (playerId: PlayerId, payload: P) => RoomActionResult<T>,
   afterSuccess: (result: RoomActionResult<T>) => void
@@ -163,7 +158,7 @@ export function handlePlayerActionRequest<T, P>(
   }
   try {
     const parsed = parseActionPayload(schema, rawPayload);
-    executeIdempotentAction(ledger, `player:${playerId}`, event, parsed, ack, () => action(playerId, parsed.payload), afterSuccess);
+    executeIdempotentAction(context, `player:${playerId}`, event, parsed, ack, () => action(playerId, parsed.payload), afterSuccess);
   } catch (error) {
     ack(invalidRequest(error));
   }

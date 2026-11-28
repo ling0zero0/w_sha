@@ -30,7 +30,7 @@ const emptyActionSchema = z.object({}).strict();
 
 export function registerPlayerHandlers(socket: GameSocket, context: SocketHandlerContext): void {
   const {
-    actionLedger,
+    writes,
     clearOfflineTimer,
     emitChatMessage,
     emitLobbyViews,
@@ -38,24 +38,27 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
     io,
     nightActionPaused,
     runtime,
-    syncPhaseClock,
-    takeoverActionIds
+    syncPhaseClock
   } = context;
 
   function bindPlayerSocket(playerId: string): void {
-    socket.data.playerId = playerId;
-    socket.join(`player:${playerId}`);
+    writes.afterCommit(() => {
+      socket.data.playerId = playerId;
+      socket.join(`player:${playerId}`);
+    });
   }
 
   function replaceSocket(replacedSocketId: string | null): void {
     if (!replacedSocketId) return;
-    const replacedSocket = io.sockets.sockets.get(replacedSocketId);
-    replacedSocket?.emit("player:session-replaced", { message: "此玩家已在另一个页面恢复连接" });
-    replacedSocket?.disconnect(true);
+    writes.afterCommit(() => {
+      const replacedSocket = io.sockets.sockets.get(replacedSocketId);
+      replacedSocket?.emit("player:session-replaced", { message: "此玩家已在另一个页面恢复连接" });
+      replacedSocket?.disconnect(true);
+    });
   }
 
-  function rebindPlayerSession(credentials: Parameters<typeof runtime.room.reconnect>[0]) {
-    if (socket.data.pendingTakeover?.requestId) return alreadyJoined();
+  function rebindPlayerSession(credentials: Parameters<typeof runtime.room.reconnect>[0], approvedRequestId?: string) {
+    if (socket.data.pendingTakeover && socket.data.pendingTakeover.requestId !== approvedRequestId) return alreadyJoined();
 
     const result = runtime.room.reconnect(credentials, socket.id);
     if (!result.ok) return result;
@@ -69,7 +72,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
 
   function emitPlayerSessionState(): void {
     emitLobbyViews();
-    socket.emit("game:public-state", runtime.getPublicGameState());
+    writes.afterCommit(() => socket.emit("game:public-state", runtime.getPublicGameState()));
   }
 
   socket.on("player:join", (rawPayload, ack) => {
@@ -77,7 +80,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
     try {
       const action = parseActionPayload(joinLobbyRequestSchema, rawPayload);
       executeIdempotentAction(
-        actionLedger,
+        context,
         playerLifecycleActionScope,
         "player:join",
         action,
@@ -107,7 +110,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
     try {
       const action = parseActionPayload(reconnectPlayerRequestSchema, rawPayload);
       executeIdempotentAction(
-        actionLedger,
+        context,
         playerLifecycleActionScope,
         "player:reconnect",
         action,
@@ -134,17 +137,20 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
     try {
       const action = parseActionPayload(takeoverPlayerRequestSchema, rawPayload);
       executeIdempotentAction(
-        actionLedger,
+        context,
         playerLifecycleActionScope,
         "player:request-takeover",
         action,
         ack,
         () => {
           if (socket.data.playerId || socket.data.pendingTakeover?.requestId) return alreadyJoined();
-          const result = runtime.room.requestTakeover(action.payload, socket.id);
+          let result = runtime.room.requestTakeover(action.payload, socket.id, new Date(), action.actionId);
+          if (!result.ok && result.code === "TAKEOVER_ALREADY_PENDING" && action.actionId) {
+            const reattached = runtime.room.reattachTakeoverRequestByActionId(action.actionId, action.payload, socket.id);
+            if (reattached.ok) result = reattached;
+          }
           if (!result.ok) return result;
-          socket.data.pendingTakeover = { requestId: result.data.requestId, actionId: action.actionId ?? null };
-          if (action.actionId) takeoverActionIds.set(result.data.requestId, action.actionId);
+          writes.afterCommit(() => { socket.data.pendingTakeover = { requestId: result.data.requestId, actionId: action.actionId }; });
           return result;
         },
         () => {
@@ -158,24 +164,29 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
           if (takeoverMetadata?.state === "approved") {
             if (!takeoverMetadata.session) return null;
             if (socket.data.pendingTakeover?.requestId && socket.data.pendingTakeover?.requestId !== takeoverMetadata.requestId) return alreadyJoined();
-            delete socket.data.pendingTakeover;
-            const rebound = rebindPlayerSession(takeoverMetadata.session.credentials);
+            const session = takeoverMetadata.session;
+            const rebound = rebindPlayerSession(session.credentials, takeoverMetadata.requestId);
             if (!rebound.ok) return rebound;
-            socket.emit("player:takeover-approved", takeoverMetadata.session);
+            writes.afterCommit(() => {
+              delete socket.data.pendingTakeover;
+              socket.emit("player:takeover-approved", rebound.data);
+            });
             return null;
           }
           if (takeoverMetadata?.state === "rejected") {
             if (socket.data.playerId) return alreadyJoined();
             if (socket.data.pendingTakeover?.requestId && socket.data.pendingTakeover?.requestId !== takeoverMetadata.requestId) return alreadyJoined();
-            delete socket.data.pendingTakeover;
-            socket.emit("player:takeover-rejected", { message: "主机拒绝了设备接管申请" });
+            writes.afterCommit(() => {
+              delete socket.data.pendingTakeover;
+              socket.emit("player:takeover-rejected", { message: "主机拒绝了设备接管申请" });
+            });
             return null;
           }
           if (socket.data.playerId) return alreadyJoined();
           if (socket.data.pendingTakeover?.requestId && socket.data.pendingTakeover?.requestId !== result.data.requestId) return alreadyJoined();
           const rebound = runtime.room.reattachTakeoverRequest(result.data.requestId, action.payload, socket.id);
           if (!rebound.ok) return rebound;
-          socket.data.pendingTakeover = { requestId: result.data.requestId, actionId: action.actionId ?? null };
+          writes.afterCommit(() => { socket.data.pendingTakeover = { requestId: result.data.requestId, actionId: action.actionId }; });
           return null;
         },
         () => {
@@ -206,7 +217,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       emptyActionSchema,
       "player:confirm-role",
-      actionLedger,
+      context,
       ack,
       (playerId) => runtime.room.confirmRole(playerId),
       () => {
@@ -224,7 +235,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       wolfSelectTargetRequestSchema,
       "wolf:select-target",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();
@@ -241,7 +252,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       wolfConfirmVoteRequestSchema,
       "wolf:confirm-vote",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();
@@ -262,7 +273,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       wolfSendMessageRequestSchema,
       "wolf:send-message",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();
@@ -279,7 +290,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       chatSendRequestSchema,
       "chat:send",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();
@@ -300,7 +311,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       seerInspectRequestSchema,
       "seer:inspect",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();
@@ -321,7 +332,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       witchSubmitActionRequestSchema,
       "witch:submit-action",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();
@@ -342,7 +353,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       guardProtectRequestSchema,
       "guard:protect",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();
@@ -363,7 +374,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       hunterShootRequestSchema,
       "hunter:shoot",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();
@@ -386,7 +397,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       emptyActionSchema,
       "player:finish-speaking",
-      actionLedger,
+      context,
       ack,
       (playerId) => {
         const paused = nightActionPaused();
@@ -407,7 +418,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       daySelectVoteRequestSchema,
       "day:select-vote",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();
@@ -428,7 +439,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       rawPayload,
       dayConfirmVoteRequestSchema,
       "day:confirm-vote",
-      actionLedger,
+      context,
       ack,
       (playerId, payload) => {
         const paused = nightActionPaused();

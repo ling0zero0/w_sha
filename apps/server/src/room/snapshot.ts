@@ -6,6 +6,9 @@ import { randomUUID } from "node:crypto";
 export function createSnapshot(state: GameState, roomCode: string, joinToken: string): LobbyRoomSnapshot {
   return {
     version: 3,
+    pendingTakeovers: state.takeoverRequests.flatMap(({ id, playerId, nickname, requestedAt, actionId }) =>
+      actionId ? [{ id, playerId, nickname, requestedAt, actionId }] : []
+    ),
     roomCode,
     joinToken,
     revision: state.revision,
@@ -47,6 +50,7 @@ export function createSnapshot(state: GameState, roomCode: string, joinToken: st
 export function restoreSnapshot(state: GameState, snapshot: LobbyRoomSnapshot): void {
   if (![1, 2, 3].includes(snapshot.version)) throw new Error("unsupported room snapshot version");
   state.revision = snapshot.revision;
+  state.takeoverRequests = (snapshot.pendingTakeovers ?? []).map((request) => ({ ...request, socketId: "" }));
   state.phase = snapshot.phase;
   state.nightStage = snapshot.nightStage;
   state.wolfVoteLocked = snapshot.wolfVoteLocked;
