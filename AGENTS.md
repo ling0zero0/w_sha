@@ -15,7 +15,7 @@ Keep unit and integration tests next to their implementation as `*.test.ts`. Avo
 
 ## Build, Test, and Development Commands
 
-Run commands from the repository root with Node.js 22 or newer:
+Run commands from the repository root with Node.js 22.13.0 or newer:
 
 - `corepack pnpm install`: install workspace dependencies.
 - `corepack pnpm dev`: start the server and Vite client together.
@@ -28,7 +28,7 @@ Run commands from the repository root with Node.js 22 or newer:
 
 ## Coding Style & Naming Conventions
 
-Use TypeScript with two-space indentation, semicolons, and double quotes. Use `PascalCase` for React components and classes, `camelCase` for functions and variables, and descriptive kebab-case filenames such as `phase-clock.ts`. Name shared schemas `...Schema` and derive types with `z.infer`. No formatter or linter is configured, so preserve local formatting and rely on `typecheck`.
+Use TypeScript with two-space indentation, semicolons, and double quotes. Use `PascalCase` for React components and classes, `camelCase` for functions and variables, and descriptive kebab-case filenames such as `phase-clock.ts`. Name shared schemas `...Schema` and derive types with `z.infer`. Biome is configured for incremental lint/format checks on selected files via `corepack pnpm quality`; a full-repository format migration is intentionally out of scope.
 
 ## Testing Guidelines
 
