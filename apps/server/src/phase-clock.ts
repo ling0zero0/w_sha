@@ -5,6 +5,15 @@ export class PhaseClock {
   private deadlineMs: number | null = null;
   private pausedRemainingMs = 0;
 
+  createRollbackPoint(): () => void {
+    const { status, deadlineMs, pausedRemainingMs } = this;
+    return () => {
+      this.status = status;
+      this.deadlineMs = deadlineMs;
+      this.pausedRemainingMs = pausedRemainingMs;
+    };
+  }
+
   start(durationMs: number, nowMs = Date.now()): PublicPhaseClock {
     if (!Number.isSafeInteger(durationMs) || durationMs <= 0) throw new Error("duration must be a positive integer");
     this.status = "running";

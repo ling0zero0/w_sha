@@ -1,4 +1,6 @@
 import {
+  actionIdSchema,
+  takeoverRequestSchema,
   botKindSchema,
   chatMessageSchema,
   chatModeSchema,
@@ -115,7 +117,8 @@ export const lobbyRoomSnapshotSchema = z
     gameOutcome: z.enum(["good-win", "wolf-win", "draw", "terminated"]).nullable(),
     gameRecords: z.array(gameRecordSchema),
     roleConfiguration: roleConfigurationSchema,
-    players: z.array(snapshotPlayerSchema)
+    players: z.array(snapshotPlayerSchema),
+    pendingTakeovers: z.array(takeoverRequestSchema.extend({ actionId: actionIdSchema })).optional()
   })
   .strict();
 

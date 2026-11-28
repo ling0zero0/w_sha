@@ -1,6 +1,5 @@
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
+import { openGameDatabase } from "./game-database.js";
 import {
   chatModeSchema,
   chatMessageSchema,
@@ -122,10 +121,11 @@ const sessionOutcomes = new Set<NonNullable<GameResult>["outcome"]>(["good-win",
 
 export class ChatStore {
   private readonly database: DatabaseSync;
+  private readonly ownsDatabase: boolean;
 
-  constructor(path: string) {
-    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
-    this.database = new DatabaseSync(path);
+  constructor(source: string | DatabaseSync) {
+    this.ownsDatabase = typeof source === "string";
+    this.database = typeof source === "string" ? openGameDatabase(source) : source;
     this.database.exec(`
       PRAGMA foreign_keys = ON;
 
@@ -282,13 +282,13 @@ export class ChatStore {
 
   importMessages(sessionId: string, rawMessages: readonly ChatMessage[]): ChatMessage[] {
     const messages = rawMessages.map((message) => chatMessageSchema.parse(message));
-    this.database.exec("BEGIN IMMEDIATE");
+    this.database.exec("SAVEPOINT import_chat");
     try {
       const imported = messages.map((message) => this.appendMessage(sessionId, message));
-      this.database.exec("COMMIT");
+      this.database.exec("RELEASE import_chat");
       return imported;
     } catch (error) {
-      this.database.exec("ROLLBACK");
+      this.database.exec("ROLLBACK TO import_chat; RELEASE import_chat");
       throw error;
     }
   }
@@ -349,7 +349,7 @@ export class ChatStore {
   }
 
   close(): void {
-    this.database.close();
+    if (this.ownsDatabase) this.database.close();
   }
 
   private insertMessage(sessionId: string, message: ChatMessage): void {

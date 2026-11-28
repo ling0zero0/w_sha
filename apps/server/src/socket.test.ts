@@ -7,6 +7,7 @@ import { ChatStore } from "./chat-store.js";
 import type { ServerConfig } from "./config.js";
 import { GameRuntime } from "./runtime.js";
 import { type AttachSocketServerOptions, attachSocketServer } from "./socket.js";
+import { ActionLedger } from "./socket/action-ledger.js";
 
 const config: ServerConfig = {
   HOST: "127.0.0.1",
@@ -109,7 +110,7 @@ function connectWithOrigin(url: string, origin: string): TestSocket {
   return socket;
 }
 
-async function startRuntime(automaticPhaseProgression = false, stageTimingOverrides: AttachSocketServerOptions["stageTimingOverrides"] = {}) {
+async function startRuntime(automaticPhaseProgression = false, stageTimingOverrides: AttachSocketServerOptions["stageTimingOverrides"] = {}, actionLedger?: ActionLedger) {
   const chatStore = new ChatStore(":memory:");
   const runtime = new GameRuntime({
     localAddress: "192.168.1.20",
@@ -125,6 +126,7 @@ async function startRuntime(automaticPhaseProgression = false, stageTimingOverri
     logger: app.log,
     runtime,
     automaticPhaseProgression,
+    ...(actionLedger ? { actionLedger } : {}),
     stageTimingOverrides
   });
   await app.listen({ host: "127.0.0.1", port: 0 });
@@ -555,6 +557,46 @@ describe("lobby socket integration", () => {
     ).toMatchObject({ ok: false, code: "ACTION_ID_CONFLICT" });
   });
 
+  it("reattaches a pending takeover after its action ledger entry expires", async () => {
+    let now = 1_000;
+    const ledger = new ActionLedger({ ttlMs: 100, now: () => now });
+    const { runtime, io, url } = await startRuntime(false, {}, ledger);
+    const host = connect(url, { hostSession: "zyxwvutsrqponmlkjihgfedcba654321" });
+    await waitForHostState(host);
+
+    const seat = { roomCode: "123456", joinToken: "abcdefghijklmnopqrstuvwxyz123456", nickname: "Target" };
+    const joined = await connect(url).emitWithAck("player:join", seat);
+    if (!joined.ok) throw new Error("test setup failed");
+
+    const takeoverPayload = { ...seat, actionId: "77777777-7777-4777-8777-777777777777" };
+    const requester = connect(url);
+    const requested = await requester.emitWithAck("player:request-takeover", takeoverPayload);
+    if (!requested.ok) throw new Error("test setup failed");
+    const requesterSocket = io.sockets.sockets.get(requester.id!)!;
+    const disconnected = new Promise<void>((resolve) => requesterSocket.once("disconnect", () => resolve()));
+    requester.disconnect();
+    await disconnected;
+
+    now += 101;
+    expect(ledger.size()).toBe(0);
+
+    const replacementRequester = connect(url);
+    const approval = waitForTakeoverApproval(replacementRequester);
+    const replay = await replacementRequester.emitWithAck("player:request-takeover", takeoverPayload);
+    expect(replay).toEqual(requested);
+    expect(runtime.room.getHostView().takeoverRequests).toHaveLength(1);
+
+    expect(
+      await host.emitWithAck("host:resolve-takeover", {
+        requestId: requested.data.requestId,
+        approved: true
+      })
+    ).toMatchObject({ ok: true, data: { takeoverRequests: [] } });
+    const session = await approval;
+    expect(session.credentials.playerId).toBe(joined.data.lobby.selfId);
+    expect(runtime.room.getHostView().players[0]?.connection).toBe("online");
+  });
+
   it("replays the approved takeover session after the original requester disappears", async () => {
     const { runtime, url } = await startRuntime();
     const host = connect(url, { hostSession: "zyxwvutsrqponmlkjihgfedcba654321" });
@@ -596,6 +638,29 @@ describe("lobby socket integration", () => {
     expect(session.credentials.reconnectToken).not.toBe(joined.data.credentials.reconnectToken);
     expect(session.lobby.selfId).toBe(joined.data.lobby.selfId);
     expect(runtime.room.getHostView().players[0]?.connection).toBe("online");
+  });
+
+  it("preserves the original credentials if an offline takeover can no longer be replayed", async () => {
+    let now = 1_000;
+    const ledger = new ActionLedger({ ttlMs: 100, now: () => now });
+    const { url, io } = await startRuntime(false, {}, ledger);
+    const host = connect(url, { hostSession: "zyxwvutsrqponmlkjihgfedcba654321" });
+    await waitForHostState(host);
+    const seat = { roomCode: "123456", joinToken: "abcdefghijklmnopqrstuvwxyz123456", nickname: "座位甲" };
+    const original = await connect(url).emitWithAck("player:join", seat);
+    const requester = connect(url);
+    const request = await requester.emitWithAck("player:request-takeover", { ...seat, actionId: crypto.randomUUID() });
+    if (!original.ok || !request.ok) throw new Error("test setup failed");
+    const peer = io.sockets.sockets.get(requester.id!)!;
+    const disconnected = new Promise<void>((resolve) => peer.once("disconnect", () => resolve()));
+    requester.disconnect();
+    await disconnected;
+    now += 101;
+
+    const decision = { requestId: request.data.requestId, approved: true };
+    expect(await host.emitWithAck("host:resolve-takeover", decision)).toMatchObject({ ok: false, code: "TAKEOVER_REQUEST_NOT_FOUND" });
+    expect(await connect(url).emitWithAck("player:reconnect", original.data.credentials)).toMatchObject({ ok: true });
+    expect(await host.emitWithAck("host:resolve-takeover", { ...decision, approved: false })).toMatchObject({ ok: true, data: { takeoverRequests: [] } });
   });
 
   it("replays a rejected takeover notification after the original requester disappears", async () => {
@@ -1072,6 +1137,22 @@ describe("lobby socket integration", () => {
       hunter: 0,
       idiot: 0
     });
+  });
+
+  it("fills only the outstanding seats when host windows request the same target", async () => {
+    const { runtime, url } = await startRuntime();
+    const hosts = [connect(url, { hostSession: runtime.hostSession }), connect(url, { hostSession: runtime.hostSession })];
+    await Promise.all(hosts.map(waitForHostState));
+    const guest = connect(url);
+    expect(await guest.emitWithAck("host:fill-bots", { targetPlayerCount: 3 })).toMatchObject({ ok: false, code: "INVALID_HOST_SESSION" });
+    expect((await guest.emitWithAck("player:join", {
+      roomCode: runtime.room.roomCode, joinToken: new URL(runtime.room.getJoinUrl()).searchParams.get("t")!, nickname: "真人"
+    })).ok).toBe(true);
+    const results = await Promise.all(hosts.map((host) => host.emitWithAck("host:fill-bots", { targetPlayerCount: 3 })));
+    expect(results.every((result) => result.ok)).toBe(true);
+    const players = runtime.room.getHostView().players;
+    expect(players).toHaveLength(3);
+    expect(players.filter((player) => player.botKind === "deterministic")).toHaveLength(2);
   });
 
   it("broadcasts only private assigned roles and advances after confirmation", async () => {

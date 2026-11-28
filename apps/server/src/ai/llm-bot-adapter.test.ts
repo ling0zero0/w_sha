@@ -1,5 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AiDecisionResponse, ModelProvider } from "./model-provider.js";
 import { AiAuditStore } from "./ai-audit-store.js";
 import { BudgetLedger } from "./budget-ledger.js";
@@ -9,6 +12,14 @@ import { ProviderRegistry } from "./provider-registry.js";
 import { LlmBotAdapter } from "./llm-bot-adapter.js";
 import { buildBotPrompt } from "./prompt-builder.js";
 import type { PlayerLobbyView } from "@werewolf/shared";
+
+const temporaryDirectories: string[] = [];
+
+afterEach(() => {
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 function createView(selfId = "11111111-1111-4111-8111-111111111111"): PlayerLobbyView {
   return {
@@ -312,6 +323,184 @@ describe("LlmBotAdapter", () => {
     h.store.close();
   });
 
+  it.each(["before", "after"])("charges an audited decision once across concurrent seats and restart with audit initialized %s the ledger", async (order) => {
+    const h = harness({
+      ok: true,
+      latencyMs: 5,
+      completedAt: new Date().toISOString(),
+      usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+      decision: { protocolVersion: 1, intent: { type: "day-select-vote", payload: { target: "22222222-2222-4222-8222-222222222222" } } }
+    });
+    const databasePath = createBudgetDatabasePath();
+    let auditStore = order === "before" ? new AiAuditStore(databasePath) : undefined;
+    const ledger = new BudgetLedger({ databasePath });
+    auditStore ??= new AiAuditStore(databasePath);
+    const prompt = buildBotPrompt({ view: createView(), botProfile: h.profile, allowedIntentTypes: ["day-select-vote"] });
+    const gameTokenBudget = Buffer.byteLength(JSON.stringify(prompt.messages), "utf8") + h.model.maxOutputTokens;
+    const firstAdapter = new LlmBotAdapter({
+      playerId: "11111111-1111-4111-8111-111111111111",
+      botProfileId: h.profile.id,
+      gameId: () => "game-persistent-shared",
+      store: h.store,
+      providers: h.registry,
+      auditStore,
+      budgetLedger: ledger,
+      gameTokenBudget
+    });
+    const secondAdapter = new LlmBotAdapter({
+      playerId: "55555555-5555-4555-8555-555555555555",
+      botProfileId: h.profile.id,
+      gameId: () => "game-persistent-shared",
+      store: h.store,
+      providers: h.registry,
+      auditStore,
+      budgetLedger: ledger,
+      gameTokenBudget
+    });
+
+    let release: (() => void) | null = null;
+    h.decide.mockImplementation(async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return {
+        ok: true,
+        latencyMs: 5,
+        completedAt: new Date().toISOString(),
+        usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+        decision: {
+          protocolVersion: 1,
+          intent: { type: "day-select-vote", payload: { target: "22222222-2222-4222-8222-222222222222" } }
+        }
+      };
+    });
+
+    const first = firstAdapter.onView(createView(), {
+      playerId: "11111111-1111-4111-8111-111111111111",
+      revision: 7,
+      deadlineAt: new Date().toISOString(),
+      signal: new AbortController().signal
+    });
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
+    const second = secondAdapter.onView(createView("55555555-5555-4555-8555-555555555555"), {
+      playerId: "55555555-5555-4555-8555-555555555555",
+      revision: 7,
+      deadlineAt: new Date().toISOString(),
+      signal: new AbortController().signal
+    });
+    expect(await second).toEqual({
+      type: "day-select-vote",
+      payload: { target: "22222222-2222-4222-8222-222222222222" }
+    });
+    release!();
+    expect(await first).toEqual({
+      type: "day-select-vote",
+      payload: { target: "22222222-2222-4222-8222-222222222222" }
+    });
+    expect(h.decide).toHaveBeenCalledOnce();
+    expect(ledger.getGameUsage("game-persistent-shared")).toEqual({ settledTokens: 15, reservedTokens: 0 });
+    expect(auditStore.listUsage()).toMatchObject([{ totalTokens: 15 }]);
+    auditStore.close();
+    ledger.close();
+
+    const reopened = new BudgetLedger({ databasePath });
+    expect(reopened.getGameUsage("game-persistent-shared")).toEqual({ settledTokens: 15, reservedTokens: 0 });
+    expect(reopened.getModelUsage("game-persistent-shared", h.model.id)).toEqual({ settledTokens: 15, reservedTokens: 0 });
+    expect(reopened.getSeatUsage("game-persistent-shared", createView().selfId)).toEqual({ settledTokens: 15, reservedTokens: 0 });
+    reopened.close();
+    h.store.close();
+  });
+
+  it("releases a persistent reservation when the provider fails and falls back", async () => {
+    const h = harness({
+      ok: false,
+      latencyMs: 5,
+      completedAt: new Date().toISOString(),
+      error: { code: "NETWORK_ERROR", message: "safe", retryable: true, httpStatus: null }
+    });
+    const databasePath = createBudgetDatabasePath();
+    const ledger = new BudgetLedger({ databasePath });
+    const fallback = vi.fn();
+    const view = createView();
+    const adapter = new LlmBotAdapter({
+      playerId: view.selfId,
+      botProfileId: h.profile.id,
+      gameId: () => "game-persistent-fallback",
+      store: h.store,
+      providers: h.registry,
+      budgetLedger: ledger,
+      onFallback: fallback
+    });
+
+    expect(await adapter.onView(view, {
+      playerId: view.selfId,
+      revision: view.revision,
+      deadlineAt: new Date().toISOString(),
+      signal: new AbortController().signal
+    })).toMatchObject({ type: "day-select-vote" });
+    expect(fallback).toHaveBeenCalledWith("model-failed", "NETWORK_ERROR");
+    expect(ledger.getGameUsage("game-persistent-fallback")).toEqual({ settledTokens: 0, reservedTokens: 0 });
+    ledger.close();
+
+    const reopened = new BudgetLedger({ databasePath });
+    expect(reopened.getGameUsage("game-persistent-fallback")).toEqual({ settledTokens: 0, reservedTokens: 0 });
+    reopened.close();
+    h.store.close();
+  });
+
+  it("uses deterministic fallback after reopen when a crashed reservation exhausted the game budget", async () => {
+    const h = harness({
+      ok: true,
+      latencyMs: 5,
+      completedAt: new Date().toISOString(),
+      usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+      decision: { protocolVersion: 1, intent: { type: "day-select-vote", payload: { target: "22222222-2222-4222-8222-222222222222" } } }
+    });
+    const databasePath = createBudgetDatabasePath();
+    const view = createView();
+    const crashed = new BudgetLedger({ databasePath });
+    crashed.reserve({
+      gameId: "game-crashed-budget",
+      modelId: h.model.id,
+      seatId: view.selfId,
+      tokens: h.model.gameTokenBudget,
+      limits: {
+        gameTokens: h.model.gameTokenBudget,
+        modelTokens: h.model.gameTokenBudget,
+        seatTokens: h.model.gameTokenBudget
+      }
+    });
+    crashed.close();
+
+    const reopened = new BudgetLedger({ databasePath });
+    expect(reopened.getGameUsage("game-crashed-budget")).toEqual({
+      settledTokens: h.model.gameTokenBudget,
+      reservedTokens: 0
+    });
+    const fallback = vi.fn();
+    const adapter = new LlmBotAdapter({
+      playerId: view.selfId,
+      botProfileId: h.profile.id,
+      gameId: () => "game-crashed-budget",
+      store: h.store,
+      providers: h.registry,
+      budgetLedger: reopened,
+      gameTokenBudget: h.model.gameTokenBudget,
+      onFallback: fallback
+    });
+
+    expect(await adapter.onView(view, {
+      playerId: view.selfId,
+      revision: view.revision,
+      deadlineAt: new Date().toISOString(),
+      signal: new AbortController().signal
+    })).toMatchObject({ type: "day-select-vote" });
+    expect(h.decide).not.toHaveBeenCalled();
+    expect(fallback).toHaveBeenCalledWith("model-failed", undefined);
+    reopened.close();
+    h.store.close();
+  });
+
   it.each(["success", "error", "throw"])("settles or releases a cancelled call without auditing or fallback after disposal: %s", async (outcome) => {
     const response: AiDecisionResponse = {
       ok: true, latencyMs: 5, completedAt: new Date().toISOString(),
@@ -405,3 +594,9 @@ describe("LlmBotAdapter", () => {
     h.store.close();
   });
 });
+
+function createBudgetDatabasePath(): string {
+  const directory = mkdtempSync(join(tmpdir(), "werewolf-llm-budget-"));
+  temporaryDirectories.push(directory);
+  return join(directory, "runtime.sqlite");
+}

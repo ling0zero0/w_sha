@@ -1,7 +1,6 @@
 import {
   chatHistoryRequestSchema,
   clientPingSchema,
-  type ActionId,
   type ChatMessage,
   type ClientToServerEvents,
   type PlayerId,
@@ -10,6 +9,8 @@ import {
 } from "@werewolf/shared";
 import type { FastifyBaseLogger } from "fastify";
 import type { Server as HttpServer } from "node:http";
+import type { DatabaseSync } from "node:sqlite";
+import { GameWrites } from "./game-writes.js";
 import { Server } from "socket.io";
 import { createServiceStatus } from "./app.js";
 import { executeBotIntent } from "./bot-executor.js";
@@ -48,6 +49,7 @@ export interface AttachSocketServerOptions {
   server: HttpServer;
   logger: FastifyBaseLogger;
   runtime: GameRuntime;
+  gameDatabase?: DatabaseSync;
   persistSnapshot?: () => void;
   automaticPhaseProgression?: boolean;
   stageTimingOverrides?: Partial<Record<TimedStage, { minimumMs: number; maximumMs: number }>>;
@@ -55,6 +57,7 @@ export interface AttachSocketServerOptions {
     store: AiConfigStore;
     providers: ProviderRegistry;
     auditStore?: AiAuditStore;
+    budgetLedger?: BudgetLedger;
     gameTokenBudget?: number;
   };
   additionalSocketOrigins?: readonly string[];
@@ -98,10 +101,11 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
   const deferredOfflineSpeakers = new Map<PlayerId, string>();
   let disposed = false;
   let disposal: Promise<void> | null = null;
-  const takeoverActionIds = new Map<string, ActionId>();
-  const aiBudgetLedger = new BudgetLedger();
+  const backgroundRetries = new Set<NodeJS.Timeout>();
+  const aiBudgetLedger = aiServices?.budgetLedger ?? new BudgetLedger();
   let activeAiGameId = runtime.room.getGameSessionId();
   const actionLedger = providedActionLedger ?? new ActionLedger();
+  const writes = new GameWrites(options.gameDatabase, runtime, persistSnapshot, (error) => logger.error({ err: error }, "game state write or delivery failed"));
   let botManager: BotManager | null = null;
   let phaseTimer: NodeJS.Timeout | null = null;
   let scheduledStageKey: string | null = runtime.isPhasePaused() ? runtime.room.getTimedStageKey() : null;
@@ -111,12 +115,26 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     phaseTimer = null;
   }
 
+  function runBackground(work: () => void): void {
+    if (disposed) return;
+    try {
+      writes.run(work);
+    } catch {
+      const retry = setTimeout(() => {
+        backgroundRetries.delete(retry);
+        runBackground(work);
+      }, 1_000);
+      backgroundRetries.add(retry);
+      retry.unref();
+    }
+  }
+
   function schedulePhaseTimeout(): void {
-    clearPhaseTimer();
     if (disposed) return;
     if (!runtime.isPhasePaused()) {
       for (const [playerId, stageKey] of deferredOfflineSpeakers) {
         deferredOfflineSpeakers.delete(playerId);
+        writes.onRollback(() => deferredOfflineSpeakers.set(playerId, stageKey));
         if (runtime.room.getTimedStageKey() !== stageKey || !runtime.room.isCurrentSpeaker(playerId)) continue;
         if (runtime.room.getHostView().players.find((player) => player.id === playerId)?.connection !== "offline") continue;
         runtime.room.skipCurrentDayStage();
@@ -124,6 +142,12 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
         return;
       }
     }
+    writes.afterCommit(armPhaseTimeout);
+  }
+
+  function armPhaseTimeout(): void {
+    clearPhaseTimer();
+    if (disposed) return;
     const stage = runtime.room.getTimedStage();
     const stageKey = runtime.room.getTimedStageKey();
     const clock = runtime.phaseClock.view();
@@ -132,8 +156,7 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     const minimumRemainingThreshold = timing.maximumMs - timing.minimumMs;
     const completed = runtime.room.isTimedStageComplete();
     const delayMs = completed ? Math.max(0, clock.remainingMs - minimumRemainingThreshold) : clock.remainingMs;
-    phaseTimer = setTimeout(() => {
-      phaseTimer = null;
+    const advanceStage = () => {
       if (disposed || runtime.room.getTimedStageKey() !== stageKey) return;
       const currentClock = runtime.phaseClock.view();
       if (currentClock.status !== "running") return;
@@ -149,7 +172,8 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
       syncPhaseClock();
       emitLobbyViews();
       emitPublicGameState();
-    }, delayMs);
+    };
+    phaseTimer = setTimeout(() => runBackground(advanceStage), delayMs);
     phaseTimer.unref();
   }
 
@@ -157,9 +181,11 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     if (disposed) return;
     const stage = runtime.room.getTimedStage();
     const stageKey = runtime.room.getTimedStageKey();
+    const priorStageKey = scheduledStageKey;
+    writes.onRollback(() => { scheduledStageKey = priorStageKey; });
     if (!stage || !stageKey) {
       scheduledStageKey = null;
-      clearPhaseTimer();
+      writes.afterCommit(clearPhaseTimer);
       if (runtime.phaseClock.view().status !== "idle") runtime.phaseClock.forceEnd();
       return;
     }
@@ -181,37 +207,39 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
   }
 
   function clearOfflineTimer(playerId: PlayerId): void {
-    const timer = offlineTimers.get(playerId);
-    if (timer) clearTimeout(timer);
-    offlineTimers.delete(playerId);
-    deferredOfflineSpeakers.delete(playerId);
+    writes.afterCommit(() => {
+      const timer = offlineTimers.get(playerId);
+      if (timer) clearTimeout(timer);
+      offlineTimers.delete(playerId);
+      deferredOfflineSpeakers.delete(playerId);
+    });
   }
 
   function emitLobbyViews(): void {
-    syncAiBudgetScope();
-    persistSnapshot();
     emitHostLobbyView();
-    for (const playerId of runtime.room.getPlayerIds()) {
-      const view = runtime.room.getPlayerView(playerId);
-      if (view) io.to(`player:${playerId}`).emit("player:state", view);
-    }
-    botManager?.notify();
+    writes.afterCommit(() => {
+      for (const playerId of runtime.room.getPlayerIds()) {
+        const view = runtime.room.getPlayerView(playerId);
+        if (view) io.to(`player:${playerId}`).emit("player:state", view);
+      }
+      botManager?.notify();
+    });
   }
 
   function emitHostLobbyView(): void {
-    syncAiBudgetScope();
-    persistSnapshot();
-    io.to("host").emit("host:state", runtime.room.getHostView());
+    writes.save();
+    writes.afterCommit(syncAiBudgetScope);
+    writes.afterCommit(() => io.to("host").emit("host:state", runtime.room.getHostView()));
   }
 
   function emitPublicGameState(): void {
-    syncAiBudgetScope();
-    persistSnapshot();
-    const state = runtime.getPublicGameState();
-    io.to("host").emit("game:public-state", state);
-    for (const playerId of runtime.room.getPlayerIds()) {
-      io.to(`player:${playerId}`).emit("game:public-state", state);
-    }
+    writes.save();
+    writes.afterCommit(syncAiBudgetScope);
+    writes.afterCommit(() => {
+      const state = runtime.getPublicGameState();
+      io.to("host").emit("game:public-state", state);
+      for (const playerId of runtime.room.getPlayerIds()) io.to(`player:${playerId}`).emit("game:public-state", state);
+    });
   }
 
   function syncAiBudgetScope(): void {
@@ -223,14 +251,12 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
   }
 
   function emitChatMessage(message: ChatMessage): void {
-    persistSnapshot();
-    if (message.channel === "day-public" || message.channel === "system") {
-      io.to("host").emit("chat:message", message);
-    }
-    for (const playerId of runtime.room.getChatRecipientIds(message.channel)) {
-      io.to(`player:${playerId}`).emit("chat:message", message);
-    }
-    botManager?.notify();
+    writes.save();
+    writes.afterCommit(() => {
+      if (message.channel === "day-public" || message.channel === "system") io.to("host").emit("chat:message", message);
+      for (const playerId of runtime.room.getChatRecipientIds(message.channel)) io.to(`player:${playerId}`).emit("chat:message", message);
+      botManager?.notify();
+    });
   }
 
   const handlerContext: SocketHandlerContext = {
@@ -238,15 +264,15 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     actionLedger,
     io,
     runtime,
-    takeoverActionIds,
+    writes,
     clearOfflineTimer,
-    clearPhaseTimer,
+    clearPhaseTimer: () => writes.afterCommit(clearPhaseTimer),
     emitChatMessage,
     emitHostLobbyView,
     emitLobbyViews,
     emitPublicGameState,
     nightActionPaused,
-    notifyBots: (force = false) => botManager?.notify(force),
+    notifyBots: (force = false) => writes.afterCommit(() => botManager?.notify(force)),
     schedulePhaseTimeout,
     syncPhaseClock
   };
@@ -255,13 +281,17 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     room: runtime.room,
     execute: (playerId, intent, expectedRevision) => {
       if (disposed) return false;
-      const result = executeBotIntent(runtime.room, playerId, intent, expectedRevision, runtime.isPhasePaused());
-      if (!result.accepted) return false;
-      if (result.chatMessage) emitChatMessage(result.chatMessage);
-      syncPhaseClock();
-      emitLobbyViews();
-      emitPublicGameState();
-      return true;
+      let accepted = false;
+      runBackground(() => {
+        const result = executeBotIntent(runtime.room, playerId, intent, expectedRevision, runtime.isPhasePaused());
+        if (!result.accepted) return;
+        if (result.chatMessage) emitChatMessage(result.chatMessage);
+        syncPhaseClock();
+        emitLobbyViews();
+        emitPublicGameState();
+        accepted = true;
+      });
+      return accepted;
     },
     adapterFactory: (kind, playerId, botProfileId, lockedConfiguration) => {
       if (kind !== "llm" || !botProfileId || !aiServices) {
@@ -278,8 +308,10 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
         ...(aiServices.gameTokenBudget === undefined ? {} : { gameTokenBudget: aiServices.gameTokenBudget }),
         ...(lockedConfiguration ? { lockedConfiguration } : {}),
         onConfigurationLocked: (lock) => {
-          runtime.room.lockBotConfiguration(playerId, lock);
-          persistSnapshot();
+          writes.run(() => {
+            runtime.room.lockBotConfiguration(playerId, lock);
+            writes.save();
+          });
         },
         onFallback: (reason, modelErrorCode) => logger.warn({ playerId, reason, modelErrorCode }, "LLM bot used deterministic fallback")
       });
@@ -296,7 +328,8 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     for (const timer of offlineTimers.values()) clearTimeout(timer);
     offlineTimers.clear();
     deferredOfflineSpeakers.clear();
-    takeoverActionIds.clear();
+    for (const retry of backgroundRetries) clearTimeout(retry);
+    backgroundRetries.clear();
     disposal = botManager?.dispose() ?? Promise.resolve();
     if (!providedActionLedger) actionLedger.close();
     return disposal;
@@ -355,22 +388,22 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     registerPlayerHandlers(socket, handlerContext);
     registerHostHandlers(socket, handlerContext);
 
-    socket.on("disconnect", (reason) => {
+    socket.on("disconnect", (reason) => runBackground(() => {
       if (disposed) return;
       const changedPlayer = runtime.room.setReconnecting(socket.id);
-      const preservedTakeoverRequestId = socket.data.pendingTakeover?.requestId ?? null;
+      const pendingTakeover = socket.data.pendingTakeover;
+      const preservedTakeoverRequestId = pendingTakeover?.actionId ? pendingTakeover.requestId : null;
       const removedTakeoverRequest = runtime.room.cancelTakeoverRequests(socket.id, preservedTakeoverRequestId);
       if (changedPlayer) {
         emitLobbyViews();
         clearOfflineTimer(changedPlayer);
-        const timer = setTimeout(() => {
-          offlineTimers.delete(changedPlayer);
+        const markOffline = () => {
           if (disposed) return;
           if (runtime.room.setOffline(changedPlayer, socket.id)) {
             if (runtime.room.isCurrentSpeaker(changedPlayer)) {
               const stageKey = runtime.room.getTimedStageKey();
               if (runtime.isPhasePaused() && stageKey) {
-                deferredOfflineSpeakers.set(changedPlayer, stageKey);
+                writes.afterCommit(() => deferredOfflineSpeakers.set(changedPlayer, stageKey));
               } else {
                 runtime.room.skipCurrentDayStage();
                 syncPhaseClock();
@@ -379,13 +412,19 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
             }
             emitLobbyViews();
           }
-        }, reconnectGraceMs);
-        timer.unref();
-        offlineTimers.set(changedPlayer, timer);
+        };
+        writes.afterCommit(() => {
+          const timer = setTimeout(() => {
+            offlineTimers.delete(changedPlayer);
+            runBackground(markOffline);
+          }, reconnectGraceMs);
+          timer.unref();
+          offlineTimers.set(changedPlayer, timer);
+        });
       }
       if (!changedPlayer && removedTakeoverRequest) emitLobbyViews();
       logger.info({ socketId: socket.id, reason }, "socket disconnected");
-    });
+    }));
   });
 
   return io;

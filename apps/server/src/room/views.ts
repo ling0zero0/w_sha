@@ -23,7 +23,7 @@ export function getHostView(state: GameState, context: RoomViewContext): HostLob
     revealedIdiotId: state.revealedIdiotId,
     joinUrl: context.joinUrl,
     localAddress: context.localAddress,
-    takeoverRequests: state.takeoverRequests.map(({ socketId: _socketId, ...request }) => request),
+    takeoverRequests: state.takeoverRequests.map(({ id, playerId, nickname, requestedAt }) => ({ id, playerId, nickname, requestedAt })),
     roleConfiguration: state.roleConfiguration,
     startReadiness: evaluateStartReadiness(state.roleConfiguration, state.players.filter((player) => player.connection !== "departed").length),
     roleConfirmation: getRoleConfirmationProgress(state),

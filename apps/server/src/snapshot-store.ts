@@ -1,17 +1,17 @@
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
+import { openGameDatabase } from "./game-database.js";
 import type { GameRuntimeSnapshot } from "./runtime.js";
 import { parseGameRuntimeSnapshot } from "./snapshot-schema.js";
 
 export class SnapshotStore {
   private readonly database: DatabaseSync;
+  private readonly ownsDatabase: boolean;
   private pendingWrite: { snapshot: GameRuntimeSnapshot; now: Date } | null = null;
   private scheduledWrite: NodeJS.Immediate | null = null;
 
-  constructor(path: string) {
-    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
-    this.database = new DatabaseSync(path);
+  constructor(source: string | DatabaseSync) {
+    this.ownsDatabase = typeof source === "string";
+    this.database = typeof source === "string" ? openGameDatabase(source) : source;
     this.database.exec(`
       CREATE TABLE IF NOT EXISTS runtime_snapshot (
         id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -54,9 +54,9 @@ export class SnapshotStore {
   private write(snapshot: GameRuntimeSnapshot, now: Date): void {
     const savedAt = now.toISOString();
     const payload = JSON.stringify(snapshot);
-    this.database.exec("BEGIN IMMEDIATE");
+    this.database.exec("SAVEPOINT snapshot_write");
     try {
-      const current = this.readStoredRow("runtime_snapshot");
+      const current = this.ownsDatabase ? this.readStoredRow("runtime_snapshot") : { saved_at: savedAt, payload };
       if (current) {
         this.database
           .prepare(`
@@ -67,9 +67,9 @@ export class SnapshotStore {
           .run(current.saved_at, current.payload);
       }
       this.writePrimary(savedAt, payload);
-      this.database.exec("COMMIT");
+      this.database.exec("RELEASE snapshot_write");
     } catch (error) {
-      this.database.exec("ROLLBACK");
+      this.database.exec("ROLLBACK TO snapshot_write; RELEASE snapshot_write");
       throw error;
     }
   }
@@ -133,6 +133,6 @@ export class SnapshotStore {
 
   close(): void {
     this.flush();
-    this.database.close();
+    if (this.ownsDatabase) this.database.close();
   }
 }
