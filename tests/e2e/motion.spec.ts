@@ -23,10 +23,12 @@ async function removePlayers(page: Page, nicknames: string[]): Promise<void> {
 }
 
 async function expectReducedMotion(page: Page): Promise<void> {
-  const moving = await page.locator("body *").evaluateAll((elements) =>
-    elements.flatMap((element) => {
+  const moving = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("body *")).flatMap((element) => {
       const style = getComputedStyle(element);
-      return style.animationName !== "none" || style.transitionDuration.split(",").some((duration) => parseFloat(duration) !== 0)
+      const animated = style.animationName.split(",").some((name) => name.trim() !== "" && name.trim() !== "none");
+      const transitioning = style.transitionDuration.split(",").some((duration) => parseFloat(duration) > 0);
+      return animated || transitioning
         ? [`${element.tagName}.${element.getAttribute("class") ?? ""}: ${style.animationName}, ${style.transitionDuration}`]
         : [];
     })
@@ -88,7 +90,6 @@ test("desktop buttons support hover, visible keyboard focus and Space activation
 });
 
 test("touch and reduced motion preserve target selection, disabled controls and private card visibility", async ({ browser, page }) => {
-  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
@@ -105,7 +106,7 @@ test("touch and reduced motion preserve target selection, disabled controls and 
   );
   const players = await Promise.all(contexts.map((context) => context.newPage()));
   const nicknames = ["触控动效甲", "触控动效乙", "触控动效丙"];
-  page.on("dialog", (dialog) => dialog.accept());
+  page.once("dialog", (dialog) => dialog.accept());
 
   try {
     for (const [index, player] of players.entries()) {
@@ -145,11 +146,15 @@ test("touch and reduced motion preserve target selection, disabled controls and 
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.scene)).toBe("deep-night");
     const roles = await Promise.all(
       players.map(async (player) => {
+        await expect(player.getByTestId("private-role")).toHaveCount(0);
+        await expect(player.getByRole("button", { name: "查看身份" })).toBeVisible();
+        await player.getByRole("button", { name: "查看身份" }).tap();
         await expect(player.getByTestId("private-role")).toBeVisible();
         const role = await player.getByTestId("private-role").textContent();
         await expect(player.locator(".role-artwork-frame.has-card-frame")).toHaveCount(1);
         await expect(player.locator(".role-card-plate")).toBeVisible();
         await player.getByRole("button", { name: "我已记住身份" }).tap();
+        await expect(player.getByTestId("private-role")).toHaveCount(0);
         return role;
       })
     );
@@ -157,6 +162,9 @@ test("touch and reduced motion preserve target selection, disabled controls and 
     const seer = players[roles.indexOf("预言家")]!;
     const villager = players[roles.indexOf("村民")]!;
     const nightBackground = await villager.locator("main.player-shell").evaluate((element) => getComputedStyle(element).backgroundImage);
+    await expect(wolf.getByTestId("private-role")).toHaveCount(0);
+    await wolf.getByRole("button", { name: "查看身份" }).tap();
+    await expect(wolf.getByTestId("private-role")).toHaveText("狼人");
     const confirm = wolf.getByRole("button", { name: "确认本次选择" });
     await expect(confirm).toBeDisabled();
     await expect(confirm).toHaveCSS("transform", "none");
@@ -171,6 +179,8 @@ test("touch and reduced motion preserve target selection, disabled controls and 
     await confirm.tap();
     await expect(wolf.getByText("狼人行动已锁定", { exact: true })).toBeVisible();
     await expectReducedMotion(wolf);
+    await expect(seer.getByTestId("private-role")).toHaveCount(0);
+    await seer.getByRole("button", { name: "查看身份" }).tap();
     await expect(seer.getByRole("heading", { name: "选择一名玩家查验" })).toBeVisible();
     await seer.locator(".night-targets button").first().tap();
     await expect(page.getByRole("heading", { name: "天亮了" })).toBeVisible();
@@ -196,6 +206,26 @@ test("touch and reduced motion preserve target selection, disabled controls and 
     await expect(villager.locator(".day-role-card-inner")).toHaveCSS("transform", "none");
     await expect(villager.getByAltText("村民身份牌")).toBeVisible();
     await expect(villager.locator(".day-role-card-front .role-card-plate")).toBeVisible();
+
+    await villager.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+    await expect(front).toBeHidden();
+    await expect(back).toBeVisible();
+    await expect(villager.getByAltText("村民身份牌")).toHaveCount(0);
+
+    await reveal.tap();
+    await expect(front).toBeVisible();
+    await villager.evaluate(() => {
+      const target = document as unknown as Record<string, unknown>;
+      Object.defineProperty(target, "visibilityState", { configurable: true, get: () => "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete target.visibilityState;
+    });
+    await expect(front).toBeHidden();
+    await expect(back).toBeVisible();
+    await expect(villager.getByAltText("村民身份牌")).toHaveCount(0);
+
+    await reveal.tap();
+    await expect(front).toBeVisible();
     await villager.getByRole("button", { name: "收起身份" }).tap();
     await expect(front).toBeHidden();
     await expect(back).toBeVisible();
@@ -203,15 +233,6 @@ test("touch and reduced motion preserve target selection, disabled controls and 
     await expect(villager.locator(".day-role-card-front .role-card-plate")).toHaveCount(0);
     await expectReducedMotion(villager);
   } finally {
-    const terminate = page.getByRole("button", { name: "终止对局" });
-    if (await terminate.isEnabled()) {
-      await terminate.click();
-      await expect(page.getByRole("button", { name: "返回大厅调整" })).toBeVisible();
-    }
-    const returnToLobby = page.getByRole("button", { name: "返回大厅调整" });
-    if (await returnToLobby.count()) await returnToLobby.click();
-    await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
-    await removePlayers(page, nicknames);
     await Promise.all(contexts.map((context) => context.close()));
   }
 });

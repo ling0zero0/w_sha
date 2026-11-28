@@ -46,9 +46,14 @@ export const test = base.extend<{ cleanLobby: void }>({
       try {
         await use();
       } finally {
-        await resetLobby(page);
+        const cleanupPage = await page.context().newPage();
+        try {
+          await resetLobby(cleanupPage);
+        } finally {
+          await cleanupPage.close();
+        }
       }
     },
-    { auto: true }
+    { auto: true, timeout: 90_000 }
   ]
 });
