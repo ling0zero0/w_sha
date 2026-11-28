@@ -2,6 +2,13 @@ import { defineConfig, devices } from "@playwright/test";
 
 const apiPort = process.env.E2E_API_PORT ?? "3100";
 const webPort = process.env.E2E_WEB_PORT ?? "5273";
+const testEnvironment = {
+  NODE_ENV: "test",
+  PUBLIC_ADDRESS: "192.168.1.20",
+  PORT: apiPort,
+  WEB_PORT: webPort,
+  DATABASE_PATH: ":memory:"
+};
 
 export default defineConfig({
   timeout: 90_000,
@@ -15,19 +22,22 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${webPort}`,
     trace: "on-first-retry"
   },
-  webServer: {
-    command: "corepack pnpm dev",
-    env: {
-      NODE_ENV: "test",
-      PUBLIC_ADDRESS: "192.168.50.10",
-      PORT: apiPort,
-      WEB_PORT: webPort,
-      DATABASE_PATH: ":memory:"
+  webServer: [
+    {
+      command: "corepack pnpm --filter @werewolf/server exec tsx src/index.ts",
+      env: testEnvironment,
+      url: `http://127.0.0.1:${apiPort}/health`,
+      reuseExistingServer: false,
+      timeout: 120_000
     },
-    url: `http://127.0.0.1:${webPort}`,
-    reuseExistingServer: false,
-    timeout: 120_000
-  },
+    {
+      command: "corepack pnpm --filter @werewolf/web dev",
+      env: testEnvironment,
+      url: `http://127.0.0.1:${webPort}`,
+      reuseExistingServer: false,
+      timeout: 120_000
+    }
+  ],
   projects: [
     {
       name: "desktop-chromium",
