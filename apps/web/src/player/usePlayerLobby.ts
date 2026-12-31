@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { createActionId } from "../socket/action-id";
+import { isRevisionCurrent } from "../shared/state-revision";
 
 interface PlayerLobbyState {
   socket: "checking" | "connected" | "disconnected";
@@ -311,6 +312,7 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
     const applyLobbyView = (socket: Socket<ServerToClientEvents, ClientToServerEvents>, lobby: PlayerLobbyView) => {
       setState((current) => {
         const startsNewView = lobby.phase === "lobby" || (current.lobby?.phase === "game-over" && lobby.phase !== "game-over");
+        if (current.lobby && !startsNewView && !isRevisionCurrent(current.lobby.revision, lobby.revision)) return current;
         if (startsNewView) resetChatHistory();
         return {
           ...current,
@@ -436,7 +438,7 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
       setState((current) => ({ ...current, socket: "disconnected" }));
     });
     socket.on("player:state", (lobby) => applyLobbyView(socket, lobby));
-    socket.on("game:public-state", (game) => setState((current) => ({ ...current, game })));
+    socket.on("game:public-state", (game) => setState((current) => current.game && !isRevisionCurrent(current.game.revision, game.revision) ? current : { ...current, game }));
     socket.on("chat:message", (message) => {
       chatCursorRef.current = Math.max(chatCursorRef.current, message.sequence);
       setState((current) => ({
@@ -540,6 +542,7 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
     if (result.ok) {
       setState((current) => {
         const startsNewView = result.data.phase === "lobby" || (current.lobby?.phase === "game-over" && result.data.phase !== "game-over");
+        if (current.lobby && !startsNewView && !isRevisionCurrent(current.lobby.revision, result.data.revision)) return current;
         return {
           ...current,
           lobby:

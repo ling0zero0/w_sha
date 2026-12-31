@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { createActionId } from "../socket/action-id";
+import { isRevisionCurrent } from "../shared/state-revision";
 
 type ConnectionState = "checking" | "connected" | "disconnected";
 
@@ -82,6 +83,7 @@ function lastSequence(messages: ChatMessage[]): number {
 }
 
 function mergeHostLobby(current: HostLobbyView | null, incoming: HostLobbyView, startsNewView: boolean): HostLobbyView {
+  if (current && !startsNewView && !isRevisionCurrent(current.revision, incoming.revision)) return current;
   if (startsNewView || !current) return incoming;
   return {
     ...incoming,
@@ -262,7 +264,7 @@ export function useHostLobby() {
       });
       socket.on("game:public-state", (game) => {
         if (!isCurrentSession(generation, socket) || !authenticatedRef.current) return;
-        setState((current) => ({ ...current, game, error: "" }));
+        setState((current) => current.game && !isRevisionCurrent(current.game.revision, game.revision) ? current : { ...current, game, error: "" });
       });
       socket.on("chat:message", (message) => {
         if (!isCurrentSession(generation, socket) || !authenticatedRef.current) return;
@@ -369,7 +371,7 @@ export function useHostLobby() {
 
   const applyGameResult = useCallback((result: RoomActionResult<PublicGameState>) => {
     if (result.ok) {
-      setState((current) => ({ ...current, game: result.data, error: "" }));
+      setState((current) => current.game && !isRevisionCurrent(current.game.revision, result.data.revision) ? current : { ...current, game: result.data, error: "" });
     } else {
       setState((current) => ({ ...current, error: result.message }));
     }

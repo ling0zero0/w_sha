@@ -1,4 +1,4 @@
-import type { ChatMessage, HostLobbyView } from "@werewolf/shared";
+import type { ChatMessage, HostLobbyView, PublicGameState } from "@werewolf/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Listener = (...args: unknown[]) => void;
@@ -92,6 +92,7 @@ interface HostStateSnapshot {
   api: "checking" | "connected" | "disconnected";
   socket: "checking" | "connected" | "disconnected";
   lobby: HostLobbyView | null;
+  game: PublicGameState | null;
   error: string;
 }
 
@@ -214,6 +215,24 @@ describe("useHostLobby host session", () => {
         expect.any(Function)
       ]
     ]);
+  });
+
+  it("ignores out-of-order host and game snapshots", async () => {
+    const current = lobby([message("current", 4, "newer room state")], "day-speech") as HostLobbyView & { revision: number };
+    current.revision = 7;
+    stubBootstrap({ token: oldToken, lobby: current });
+    useHostLobby();
+    const socket = await waitForSocket();
+    fire(socket, "host:state", { ...lobby([message("latest", 5, "latest room state")], "day-vote"), revision: 8 });
+    fire(socket, "host:state", { ...lobby([message("stale", 3, "stale room state")], "day-speech"), revision: 6 });
+    expect(currentState().lobby?.revision).toBe(8);
+    expect(currentState().lobby?.publicChat.messages.map(({ content }) => content.kind === "text" ? content.text : "")).toContain("latest room state");
+    expect(currentState().lobby?.publicChat.messages.map(({ content }) => content.kind === "text" ? content.text : "")).not.toContain("stale room state");
+
+    fire(socket, "game:public-state", { revision: 9, clock: { status: "running", deadlineAt: null, remainingMs: 15_000 }, interventions: [] });
+    fire(socket, "game:public-state", { revision: 8, clock: { status: "running", deadlineAt: null, remainingMs: 1_000 }, interventions: [] });
+    expect(currentState().game?.revision).toBe(9);
+    expect(currentState().game?.clock.remainingMs).toBe(15_000);
   });
 
   it("requests an incremental page after the host view cursor and keeps only public channels", async () => {
