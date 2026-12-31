@@ -1,6 +1,6 @@
 import type { AiModelProfile } from "@werewolf/shared";
 import { describe, expect, it, vi } from "vitest";
-import { OpenAiCompatibleProvider } from "./openai-compatible.js";
+import { createOpenAiResponsesProvider, OpenAiCompatibleProvider } from "./openai-compatible.js";
 
 const model: AiModelProfile = {
   id: "019bf178-7f24-7e40-b8dc-0c2dd948d5a8",
@@ -80,6 +80,70 @@ describe("OpenAI-compatible model provider", () => {
     });
   });
 
+  it("uses the Responses endpoint and normalizes its output and token usage", async () => {
+    const decision = {
+      protocolVersion: 1,
+      intent: { type: "day-select-vote", payload: { target: null } }
+    };
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      jsonResponse({
+        output: [
+          {
+            type: "message",
+            role: "assistant",
+            content: [{ type: "output_text", text: JSON.stringify(decision) }]
+          }
+        ],
+        usage: { input_tokens: 21, output_tokens: 8, total_tokens: 29 }
+      })
+    );
+    const provider = createOpenAiResponsesProvider({
+      baseUrl: "http://127.0.0.1:1234/v1/",
+      apiKey: "responses-secret",
+      fetch: fetchMock
+    });
+
+    const result = await provider.decide(decisionRequest, new AbortController().signal);
+
+    expect(result).toMatchObject({ ok: true, decision, usage: { inputTokens: 21, outputTokens: 8, totalTokens: 29 } });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:1234/v1/responses");
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer responses-secret");
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      model: "test-model",
+      input: decisionRequest.messages,
+      max_output_tokens: 128,
+      text: { format: { type: "json_object" } },
+      temperature: 0.4
+    });
+  });
+
+  it("tests Responses connections with the Responses request shape", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      jsonResponse({
+        output_text: "OK",
+        usage: { input_tokens: 4, output_tokens: 1, total_tokens: 5 }
+      })
+    );
+    const provider = createOpenAiResponsesProvider({
+      baseUrl: "http://127.0.0.1:1234/v1",
+      apiKey: null,
+      fetch: fetchMock
+    });
+
+    const result = await provider.testConnection(model, new AbortController().signal);
+
+    expect(result.ok).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:1234/v1/responses");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      model: "test-model",
+      input: [{ role: "user", content: "Reply with OK." }],
+      max_output_tokens: 32
+    });
+    expect(new Headers(init?.headers).has("Authorization")).toBe(false);
+  });
+
   it("omits Authorization when no credential is configured", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       jsonResponse({
@@ -116,8 +180,16 @@ describe("OpenAI-compatible model provider", () => {
     expect(JSON.stringify(result)).not.toContain("provider-secret-body");
   });
 
-  it("classifies network failures without exposing exception details", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error("dns failure containing secret.internal"));
+  it.each([
+    ["ENOTFOUND", "DNS_ERROR"],
+    ["EAI_AGAIN", "DNS_ERROR"],
+    ["ECONNREFUSED", "CONNECTION_REFUSED"],
+    ["ETIMEDOUT", "TIMEOUT"],
+    ["ECONNRESET", "NETWORK_ERROR"]
+  ] as const)("classifies network error %s without exposing exception details", async (systemCode, code) => {
+    const error = new TypeError("fetch failed for secret.internal");
+    Object.defineProperty(error, "cause", { value: { code: systemCode }, configurable: true });
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(error);
     const provider = createProvider(fetchMock);
 
     const result = await provider.testConnection(model, new AbortController().signal);
@@ -125,12 +197,13 @@ describe("OpenAI-compatible model provider", () => {
     expect(result).toMatchObject({
       ok: false,
       error: {
-        code: "NETWORK_ERROR",
+        code,
         retryable: true,
         httpStatus: null
       }
     });
     expect(JSON.stringify(result)).not.toContain("secret.internal");
+    if (!result.ok) expect(result.error.message).not.toContain(systemCode);
   });
 
   it("distinguishes model timeout from caller cancellation", async () => {

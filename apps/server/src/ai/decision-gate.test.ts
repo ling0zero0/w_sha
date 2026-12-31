@@ -22,6 +22,7 @@ function createView(overrides: Partial<PlayerLobbyView> = {}): PlayerLobbyView {
     witchAction: null,
     guardAction: null,
     hunterAction: null,
+    gravekeeperInsight: null,
     dawnResult: null,
     dayState: null,
     dayVote: null,
@@ -68,6 +69,7 @@ describe("LLM decision gate", () => {
     const speechView = createView({
       phase: "day-speech",
       dayState: {
+        dayNumber: 2,
         alivePlayerIds: [selfId, targetId],
         revealedIdiot: null,
         hunterPending: false,
@@ -100,6 +102,10 @@ describe("LLM decision gate", () => {
     expect(planBotDecision({ gameId: "game-1", view: speechView })).toEqual({
       kind: "deterministic",
       intent: { type: "finish-speaking" }
+    });
+    expect(planBotDecision({ gameId: "game-1", view: { ...speechView, phase: "last-words" } })).toMatchObject({
+      kind: "llm",
+      allowedIntentTypes: ["chat-send"]
     });
 
     expect(

@@ -17,6 +17,7 @@ import { isAuthorizedAiAdmin } from "./admin-ai-auth.js";
 import type { AiAuditStore } from "./ai-audit-store.js";
 import type { AiConfigStore } from "./ai-config-store.js";
 import type { ProviderRegistry } from "./provider-registry.js";
+import type { ModelProvider } from "./model-provider.js";
 
 export interface AiAdminServices {
   store: AiConfigStore;
@@ -155,10 +156,22 @@ async function testModelConnection(services: AiAdminServices, modelId: string, s
   const provider = services.store.getProvider(model.providerId);
   if (!provider) throw new AiAdminRouteError(404, "AI_PROVIDER_NOT_FOUND", "服务连接不存在");
   const credential = services.store.getProviderCredential(provider.id);
-  const adapter = services.providers.create(provider.protocol, {
-    baseUrl: provider.baseUrl,
-    apiKey: credential
-  });
+  if (!services.providers.has(provider.protocol)) {
+    throw new AiAdminRouteError(
+      400,
+      "AI_PROVIDER_PROTOCOL_UNSUPPORTED",
+      "当前游戏服务不支持此接口格式，请更新并重启游戏服务后重试。"
+    );
+  }
+  let adapter: ModelProvider;
+  try {
+    adapter = services.providers.create(provider.protocol, {
+      baseUrl: provider.baseUrl,
+      apiKey: credential
+    });
+  } catch {
+    throw new AiAdminRouteError(400, "AI_PROVIDER_URL_INVALID", "服务地址无效或无法访问，请检查 URL 和目标主机。");
+  }
   const result = await adapter.testConnection(model, signal);
   if (!result.ok) {
     throw new AiAdminRouteError(providerErrorStatus(result.error.code), result.error.code, result.error.message);
@@ -172,7 +185,12 @@ async function execute(request: FastifyRequest, reply: FastifyReply, operation: 
     if (successStatus === 204) return reply.code(204).send();
     return reply.code(successStatus).send(result);
   } catch (error) {
-    if (error instanceof ZodError) throw error;
+    if (error instanceof ZodError) {
+      const message = error.issues.some((issue) => issue.path[0] === "baseUrl")
+        ? "服务地址无法使用，请检查地址格式和访问范围。"
+        : "AI 配置内容无效，请检查必填字段和格式。";
+      return reply.code(400).send(apiError(request, "AI_CONFIGURATION_INVALID", message));
+    }
     const mapped = mapRouteError(error);
     return reply.code(mapped.status).send(apiError(request, mapped.code, mapped.message));
   }

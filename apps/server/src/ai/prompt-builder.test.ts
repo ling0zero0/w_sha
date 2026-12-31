@@ -61,8 +61,10 @@ function createView(): PlayerLobbyView {
     witchAction: null,
     guardAction: null,
     hunterAction: null,
+    gravekeeperInsight: null,
     dawnResult: null,
     dayState: {
+      dayNumber: 1,
       alivePlayerIds: [selfId, targetId],
       revealedIdiot: null,
       hunterPending: false,
@@ -126,6 +128,8 @@ describe("LLM prompt builder", () => {
     expect(prompt.userPrompt).toContain('"additionalProperties":false');
     expect(prompt.userPrompt).toContain('"channel":{"const":"day-public"}');
     expect(prompt.userPrompt).not.toContain('"const":"confirm-role"');
+    expect(prompt.systemPrompt).toContain("ask one living player a concrete question about their public reasoning");
+    expect(prompt.systemPrompt).toContain("Do not claim a role, night action, or private knowledge");
     expect(prompt.messages).toEqual([
       { role: "system", content: prompt.systemPrompt },
       { role: "user", content: prompt.userPrompt }

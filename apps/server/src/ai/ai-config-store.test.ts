@@ -62,6 +62,60 @@ function createBot(store: AiConfigStore, modelProfileId: string, name = "Analyst
 }
 
 describe("SQLite AI configuration store", () => {
+  it("migrates existing provider rows and foreign keys for the Responses protocol", () => {
+    const directory = mkdtempSync(join(tmpdir(), "werewolf-ai-protocol-migration-"));
+    temporaryDirectories.push(directory);
+    const path = join(directory, "runtime.sqlite");
+    const legacyDatabase = new DatabaseSync(path);
+    legacyDatabase.exec(`
+      PRAGMA foreign_keys = ON;
+      CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+      INSERT INTO schema_migrations (version, applied_at) VALUES (1, '2026-01-01'), (2, '2026-01-02'), (3, '2026-01-03');
+      CREATE TABLE ai_providers (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        protocol TEXT NOT NULL CHECK (protocol = 'openai-compatible-chat'),
+        base_url TEXT NOT NULL,
+        enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE ai_provider_secrets (
+        provider_id TEXT PRIMARY KEY REFERENCES ai_providers(id) ON DELETE CASCADE,
+        key_version INTEGER NOT NULL,
+        ciphertext BLOB NOT NULL,
+        nonce BLOB NOT NULL,
+        auth_tag BLOB NOT NULL,
+        credential_hint TEXT,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE ai_model_profiles (id TEXT PRIMARY KEY, provider_id TEXT NOT NULL REFERENCES ai_providers(id));
+      INSERT INTO ai_providers VALUES ('019bf178-7f24-7e40-b8dc-0c2dd948d5a7', 'Legacy', 'openai-compatible-chat', 'http://127.0.0.1:11434/v1', 1, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z');
+      INSERT INTO ai_provider_secrets VALUES ('019bf178-7f24-7e40-b8dc-0c2dd948d5a7', 1, X'01', X'02', X'03', '...test', '2026-01-01T00:00:00.000Z');
+      INSERT INTO ai_model_profiles VALUES ('legacy-model', '019bf178-7f24-7e40-b8dc-0c2dd948d5a7');
+    `);
+    legacyDatabase.close();
+
+    const store = createStore(path);
+    expect(store.getProvider("019bf178-7f24-7e40-b8dc-0c2dd948d5a7")).toMatchObject({
+      protocol: "openai-compatible-chat",
+      credentialConfigured: true,
+      credentialHint: "...test"
+    });
+    const responsesProvider = store.createProvider({
+      name: "Responses",
+      protocol: "openai-responses",
+      baseUrl: "http://127.0.0.1:11434/v1",
+      enabled: true
+    });
+    expect(responsesProvider.protocol).toBe("openai-responses");
+
+    const migratedDatabase = new DatabaseSync(path);
+    const violations = migratedDatabase.prepare("PRAGMA foreign_key_check").all();
+    migratedDatabase.close();
+    expect(violations).toEqual([]);
+  });
+
   it("applies its migration without replacing existing runtime data", () => {
     const directory = mkdtempSync(join(tmpdir(), "werewolf-ai-migration-"));
     temporaryDirectories.push(directory);

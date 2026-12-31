@@ -163,6 +163,26 @@ async function startSpeakingRuntime() {
 }
 
 describe("lobby socket integration", () => {
+  it("requires resume before continuing from exile or dawn", async () => {
+    const { host, players, runtime } = await startSpeakingRuntime();
+    for (const _player of players) {
+      expect(await host.emitWithAck("host:skip-day-phase")).toMatchObject({ ok: true });
+    }
+    expect(runtime.room.getHostView().phase).toBe("day-vote");
+    expect(await host.emitWithAck("host:skip-day-phase")).toMatchObject({ ok: true });
+    expect(await host.emitWithAck("host:pause-phase")).toMatchObject({ ok: true });
+    expect(await host.emitWithAck("host:continue-from-exile")).toMatchObject({ ok: false, code: "INVALID_PHASE_CONTROL" });
+    expect(runtime.room.getHostView().phase).toBe("exile-result");
+    expect(await host.emitWithAck("host:resume-phase")).toMatchObject({ ok: true });
+    expect(await host.emitWithAck("host:continue-from-exile")).toMatchObject({ ok: true, data: { phase: "first-night" } });
+    expect(await host.emitWithAck("host:skip-night-phase")).toMatchObject({ ok: true });
+    expect(await host.emitWithAck("host:pause-phase")).toMatchObject({ ok: true });
+    expect(await host.emitWithAck("host:continue-from-dawn")).toMatchObject({ ok: false, code: "INVALID_PHASE_CONTROL" });
+    expect(runtime.room.getHostView().phase).toBe("dawn");
+    expect(await host.emitWithAck("host:resume-phase")).toMatchObject({ ok: true });
+    expect(await host.emitWithAck("host:continue-from-dawn")).toMatchObject({ ok: true, data: { phase: "day-speech" } });
+  });
+
   it.each([false, true])("keeps an offline speaker paused and handles reconnect=%s before resuming", async (reconnect) => {
     const { runtime, url, host, players, sessions, speakerId, speakerIndex } = await startSpeakingRuntime();
     expect(await host.emitWithAck("host:pause-phase")).toMatchObject({ ok: true });
@@ -331,7 +351,8 @@ describe("lobby socket integration", () => {
       witch: 0,
       guard: 0,
       hunter: 0,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
     expect(await host.emitWithAck("host:start-game")).toMatchObject({ ok: true });
     expect(await host.emitWithAck("host:update-chat-mode", { chatMode: "ordered" })).toMatchObject({
@@ -396,7 +417,8 @@ describe("lobby socket integration", () => {
       witch: 0,
       guard: 0,
       hunter: 0,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
     expect(await host.emitWithAck("host:start-game")).toMatchObject({ ok: true });
     expect(
@@ -793,6 +815,46 @@ describe("lobby socket integration", () => {
     expect(staleResult).toMatchObject({ ok: false, code: "INVALID_RECONNECT_CREDENTIALS" });
   });
 
+  it("notifies a pending takeover requester when the host starts the game", async () => {
+    const { runtime, url } = await startRuntime();
+    const host = connect(url, { hostSession: "zyxwvutsrqponmlkjihgfedcba654321" });
+    await waitForHostState(host);
+    const players = [connect(url), connect(url), connect(url)];
+    for (const [index, player] of players.entries()) {
+      const joined = await player.emitWithAck("player:join", {
+        roomCode: "123456",
+        joinToken: "abcdefghijklmnopqrstuvwxyz123456",
+        nickname: ["林野", "阿岚", "青禾"][index]!
+      });
+      if (!joined.ok) throw new Error("test setup failed");
+    }
+
+    const requester = connect(url);
+    const takeoverPayload = {
+      roomCode: "123456",
+      joinToken: "abcdefghijklmnopqrstuvwxyz123456",
+      nickname: "林野",
+      actionId: "77777777-7777-4777-8777-777777777777"
+    };
+    const requested = await requester.emitWithAck("player:request-takeover", takeoverPayload);
+    expect(requested).toMatchObject({ ok: true });
+    await host.emitWithAck("host:update-role-configuration", { wolf: 1, villager: 1, guard: 1, seer: 0, witch: 0 });
+
+    const rejection = waitForTakeoverRejection(requester);
+    expect(await host.emitWithAck("host:start-game")).toMatchObject({ ok: true });
+    expect(await rejection).toMatchObject({ message: "对局已开始，设备接管申请已取消" });
+    expect(runtime.room.getHostView().takeoverRequests).toEqual([]);
+    const replayedRejection = waitForTakeoverRejection(requester);
+    expect(await requester.emitWithAck("player:request-takeover", takeoverPayload)).toMatchObject({ ok: true });
+    expect(await replayedRejection).toMatchObject({ message: "对局已开始，设备接管申请已取消" });
+    expect(
+      await requester.emitWithAck("player:request-takeover", {
+        ...takeoverPayload,
+        actionId: "88888888-8888-4888-8888-888888888888"
+      })
+    ).toMatchObject({ ok: false, code: "GAME_ALREADY_STARTED" });
+  });
+
   it("synchronizes authenticated host clock controls to joined players", async () => {
     const { runtime, url } = await startRuntime();
     runtime.phaseClock.start(60_000, Date.now());
@@ -912,16 +974,16 @@ describe("lobby socket integration", () => {
     const { runtime, url } = await startRuntime();
     const host = connect(url, { hostSession: "zyxwvutsrqponmlkjihgfedcba654321" });
     await waitForHostState(host);
-    const players = [connect(url), connect(url), connect(url), connect(url)];
+    const players = [connect(url), connect(url), connect(url), connect(url), connect(url)];
     for (const [index, player] of players.entries()) {
       const joined = await player.emitWithAck("player:join", {
         roomCode: "123456",
         joinToken: "abcdefghijklmnopqrstuvwxyz123456",
-        nickname: ["林野", "阿岚", "青禾", "南星"][index]!
+        nickname: ["林野", "阿岚", "青禾", "南星", "石川"][index]!
       });
       if (!joined.ok) throw new Error("test setup failed");
     }
-    await host.emitWithAck("host:update-role-configuration", { wolf: 1, villager: 2, seer: 1, witch: 0 });
+    await host.emitWithAck("host:update-role-configuration", { wolf: 1, villager: 2, seer: 1, witch: 0, guard: 1 });
     const roleUpdates = players.map((player) => waitForPlayerState(player));
     await host.emitWithAck("host:start-game");
     const roles = await Promise.all(roleUpdates);
@@ -1015,7 +1077,7 @@ describe("lobby socket integration", () => {
     const gameState = await publicIntervention;
     expect(gameState.interventions.at(-1)).toMatchObject({
       type: "depart-player",
-      detail: "主机将 1 号玩家林野判定为离场"
+      detail: "主机将 1 号玩家判定为离场"
     });
     expect(JSON.stringify(gameState)).not.toMatch(/reconnectToken|socketId|identity|role/);
 
@@ -1108,7 +1170,8 @@ describe("lobby socket integration", () => {
       witch: 0,
       guard: 0,
       hunter: 0,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
   });
 
@@ -1135,7 +1198,8 @@ describe("lobby socket integration", () => {
       witch: 0,
       guard: 0,
       hunter: 0,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
   });
 
@@ -1278,7 +1342,17 @@ describe("lobby socket integration", () => {
     await secondWolf.emitWithAck("wolf:select-target", { target: roles[wolfIndexes[0]!]!.selfId });
     expect(await secondWolf.emitWithAck("wolf:confirm-vote", { confirmed: true })).toMatchObject({
       ok: true,
-      data: { wolfAction: { locked: true } }
+      data: { wolfAction: { locked: false, rejected: true, target: null, confirmed: false } }
+    });
+    expect(await firstWolf.emitWithAck("wolf:select-target", { target: "no-kill" })).toMatchObject({
+      ok: true,
+      data: { wolfAction: { rejected: false, target: "no-kill" } }
+    });
+    await firstWolf.emitWithAck("wolf:confirm-vote", { confirmed: true });
+    await secondWolf.emitWithAck("wolf:select-target", { target: "no-kill" });
+    expect(await secondWolf.emitWithAck("wolf:confirm-vote", { confirmed: true })).toMatchObject({
+      ok: true,
+      data: { wolfAction: { locked: true, rejected: false } }
     });
     const publicHostView = runtime.room.getHostView();
     expect(publicHostView.nightProgress).toMatchObject({
@@ -1741,7 +1815,11 @@ describe("lobby socket integration", () => {
   });
 
   it("authorizes guard actions, blocks them while paused, and keeps the target private", async () => {
-    const { runtime, url } = await startRuntime();
+    const { runtime, url } = await startRuntime(true, {
+      "role-reveal": { minimumMs: 0, maximumMs: 120_000 },
+      wolf: { minimumMs: 0, maximumMs: 90_000 },
+      guard: { minimumMs: 0, maximumMs: 30_000 }
+    });
     const host = connect(url, { hostSession: "zyxwvutsrqponmlkjihgfedcba654321" });
     await waitForHostState(host);
     const players = [connect(url), connect(url), connect(url)];
@@ -1763,13 +1841,19 @@ describe("lobby socket integration", () => {
     const roleUpdates = players.map((player) => waitForPlayerState(player));
     await host.emitWithAck("host:start-game");
     const roles = await Promise.all(roleUpdates);
+    expect(await host.emitWithAck("host:pause-phase")).toMatchObject({ ok: true, data: { clock: { status: "paused" } } });
+    expect(await players[0]!.emitWithAck("player:confirm-role")).toMatchObject({ ok: false, code: "INVALID_PHASE_CONTROL" });
+    expect(runtime.room.getHostView().roleConfirmation.confirmed).toBe(0);
+    expect(await host.emitWithAck("host:resume-phase")).toMatchObject({ ok: true });
     for (const player of players) await player.emitWithAck("player:confirm-role");
+    await vi.waitFor(() => expect(runtime.room.getNightStage()).toBe("wolf"));
     const wolfIndex = roles.findIndex((view) => view.privateRole?.role === "wolf");
     const guardIndex = roles.findIndex((view) => view.privateRole?.role === "guard");
     const villagerIndex = roles.findIndex((view) => view.privateRole?.role === "villager");
 
     await players[wolfIndex]!.emitWithAck("wolf:select-target", { target: "no-kill" });
     await players[wolfIndex]!.emitWithAck("wolf:confirm-vote", { confirmed: true });
+    await vi.waitFor(() => expect(runtime.room.getNightStage()).toBe("guard"));
     expect(
       await players[villagerIndex]!.emitWithAck("guard:protect", {
         target: roles[guardIndex]!.selfId
@@ -1786,7 +1870,8 @@ describe("lobby socket integration", () => {
       await players[guardIndex]!.emitWithAck("guard:protect", {
         target: roles[villagerIndex]!.selfId
       })
-    ).toMatchObject({ ok: true, data: { phase: "dawn" } });
+    ).toMatchObject({ ok: true });
+    await vi.waitFor(() => expect(runtime.room.getHostView().phase).toBe("dawn"));
 
     expect(JSON.stringify(runtime.room.getHostView())).not.toMatch(/guardAction|protectedPlayer|"candidates"/);
     expect(runtime.room.getPlayerView(roles[villagerIndex]!.selfId)?.guardAction).toBeNull();
@@ -1840,5 +1925,100 @@ describe("lobby socket integration", () => {
       ok: true,
       data: { phase: "game-over", gameResult: { outcome: "draw" } }
     });
+  });
+
+  it("submits White Wolf King explosion through the player socket and broadcasts only the target faction", async () => {
+    const { runtime, url } = await startRuntime();
+    const host = connect(url, { hostSession: "zyxwvutsrqponmlkjihgfedcba654321" });
+    await waitForHostState(host);
+    const players = [connect(url), connect(url), connect(url), connect(url), connect(url)];
+    for (const [index, player] of players.entries()) {
+      const joined = await player.emitWithAck("player:join", {
+        roomCode: "123456",
+        joinToken: "abcdefghijklmnopqrstuvwxyz123456",
+        nickname: ["林野", "阿岚", "青禾", "南星", "石川"][index]!
+      });
+      if (!joined.ok) throw new Error("test setup failed");
+    }
+    await host.emitWithAck("host:update-role-configuration", {
+      wolf: 1,
+      whiteWolfKing: 1,
+      villager: 2,
+      seer: 1,
+      witch: 0
+    });
+    const roleUpdates = players.map((player) => waitForPlayerState(player));
+    await host.emitWithAck("host:start-game");
+    const initialViews = await Promise.all(roleUpdates);
+    for (const player of players) await player.emitWithAck("player:confirm-role");
+    while (runtime.room.getHostView().phase === "first-night") runtime.room.skipCurrentNightStage();
+    expect(runtime.room.continueFromDawn()).toMatchObject({ ok: true, data: { phase: "day-speech" } });
+
+    const currentViews = initialViews.map((view) => runtime.room.getPlayerView(view.selfId)!);
+    const whiteWolfKingIndex = currentViews.findIndex((view) => view.privateRole?.role === "white-wolf-king");
+    const villagerIndex = currentViews.findIndex((view) => view.privateRole?.role === "villager");
+    const whiteWolfKing = currentViews[whiteWolfKingIndex]!;
+    const villager = currentViews[villagerIndex]!;
+    expect(whiteWolfKing.daySkillAction).toMatchObject({ active: true, kind: "self-explode" });
+    expect(currentViews.filter((_, index) => index !== whiteWolfKingIndex).map((view) => view.daySkillAction)).toEqual([null, null, null, null]);
+    const unauthorizedIndex = currentViews.findIndex((view) => view.privateRole?.role === "seer");
+    expect(
+      await players[unauthorizedIndex]!.emitWithAck("day:skill", { kind: "self-explode", target: villager.selfId })
+    ).toMatchObject({ ok: false, code: "INVALID_DAY_ACTION" });
+    expect(runtime.room.createSnapshot().daySkillUses).toEqual([]);
+
+    const result = await players[whiteWolfKingIndex]!.emitWithAck("day:skill", { kind: "self-explode", target: villager.selfId });
+    expect(result).toMatchObject({ ok: true, data: { phase: "first-night", daySkillAction: { used: true, active: false } } });
+    const message = runtime.room.getPlayerView(villager.selfId)?.publicChat.messages.at(-1);
+    expect(message?.content).toMatchObject({ kind: "system", text: expect.stringContaining("目标为好人阵营") });
+    expect(message?.content).not.toMatchObject({ text: expect.stringContaining("村民") });
+    expect(JSON.stringify(runtime.getPublicGameState())).not.toContain("white-wolf-king");
+  });
+
+  it("submits Knight duel through the player socket and keeps the target role private", async () => {
+    const { runtime, url } = await startRuntime();
+    const host = connect(url, { hostSession: "zyxwvutsrqponmlkjihgfedcba654321" });
+    await waitForHostState(host);
+    const players = [connect(url), connect(url), connect(url), connect(url), connect(url)];
+    for (const [index, player] of players.entries()) {
+      const joined = await player.emitWithAck("player:join", {
+        roomCode: "123456",
+        joinToken: "abcdefghijklmnopqrstuvwxyz123456",
+        nickname: ["林野", "阿岚", "青禾", "南星", "石川"][index]!
+      });
+      if (!joined.ok) throw new Error("test setup failed");
+    }
+    await host.emitWithAck("host:update-role-configuration", {
+      wolf: 1,
+      wolfKing: 1,
+      villager: 2,
+      seer: 0,
+      witch: 0,
+      knight: 1
+    });
+    const roleUpdates = players.map((player) => waitForPlayerState(player));
+    await host.emitWithAck("host:start-game");
+    const initialViews = await Promise.all(roleUpdates);
+    for (const player of players) await player.emitWithAck("player:confirm-role");
+    while (runtime.room.getHostView().phase === "first-night") runtime.room.skipCurrentNightStage();
+    expect(runtime.room.continueFromDawn()).toMatchObject({ ok: true, data: { phase: "day-speech" } });
+
+    const currentViews = initialViews.map((view) => runtime.room.getPlayerView(view.selfId)!);
+    const knightIndex = currentViews.findIndex((view) => view.privateRole?.role === "knight");
+    const wolfKingIndex = currentViews.findIndex((view) => view.privateRole?.role === "wolf-king");
+    const knight = currentViews[knightIndex]!;
+    const wolfKing = currentViews[wolfKingIndex]!;
+    if (runtime.room.getHostView().dayState?.currentSpeaker?.id === knight.selfId) runtime.room.finishSpeaking(knight.selfId);
+    expect(runtime.room.getHostView().dayState?.currentSpeaker?.id).not.toBe(knight.selfId);
+
+    expect(await players[knightIndex]!.emitWithAck("day:skill", { kind: "duel", target: wolfKing.selfId })).toMatchObject({
+      ok: true,
+      data: { phase: "first-night", daySkillAction: { active: false, used: true } }
+    });
+    const message = runtime.room.getPlayerView(wolfKing.selfId)?.publicChat.messages.at(-1);
+    expect(message?.content).toMatchObject({ kind: "system", text: expect.stringContaining("为狼人并死亡") });
+    expect(message?.content).not.toMatchObject({ text: expect.stringContaining("狼王") });
+    expect(runtime.room.getPlayerView(wolfKing.selfId)?.hunterAction?.active).toBe(false);
+    expect(JSON.stringify(runtime.getPublicGameState())).not.toContain("wolf-king");
   });
 });

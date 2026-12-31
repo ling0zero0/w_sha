@@ -301,7 +301,7 @@ describe("game runtime host control framework", () => {
           interventions: [
             expect.objectContaining({
               type: "depart-player",
-              detail: "主机将 1 号玩家阿岚判定为离场"
+              detail: "主机将 1 号玩家判定为离场"
             })
           ]
         }

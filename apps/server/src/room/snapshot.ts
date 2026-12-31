@@ -1,3 +1,4 @@
+import { DEFAULT_PHASE_DURATION_SECONDS, phaseDurationsSchema } from "@werewolf/shared";
 import { chatModeSchema, roleConfigurationSchema } from "@werewolf/shared";
 import type { ChatMessage, WolfChatMessage } from "@werewolf/shared";
 import type { LobbyRoomSnapshot, GameState } from "./state.js";
@@ -15,6 +16,7 @@ export function createSnapshot(state: GameState, roomCode: string, joinToken: st
     phase: state.phase,
     nightStage: state.nightStage,
     wolfVoteLocked: state.wolfVoteLocked,
+    wolfVoteRejected: state.wolfVoteRejected,
     wolfAttackTargetId: state.wolfAttackTargetId,
     witchActionSubmitted: state.witchActionSubmitted,
     dawnDeathIds: [...state.dawnDeathIds],
@@ -25,7 +27,15 @@ export function createSnapshot(state: GameState, roomCode: string, joinToken: st
     speechOrderIds: [...state.speechOrderIds],
     currentSpeakerIndex: state.currentSpeakerIndex,
     dayVoteResult: state.dayVoteResult?.map((ballot) => ({ ...ballot })) ?? null,
+    dayVoteHistory: state.dayVoteHistory.map((record) => ({
+      dayNumber: record.dayNumber,
+      ballots: record.ballots.map((ballot) => ({ ...ballot })),
+      exiledPlayerId: record.exiledPlayerId
+    })),
     exiledPlayerId: state.exiledPlayerId,
+    lastExiledPlayerId: state.lastExiledPlayerId,
+    deathCauses: state.deathCauses.map((record) => ({ playerId: record.playerId, causes: [...record.causes] })),
+    daySkillUses: state.daySkillUses.map((use) => ({ ...use })),
     currentSpeakerFinished: state.currentSpeakerFinished,
     pendingWitchAction: state.pendingWitchAction ? { ...state.pendingWitchAction } : null,
     guardTargetId: state.guardTargetId,
@@ -34,8 +44,10 @@ export function createSnapshot(state: GameState, roomCode: string, joinToken: st
     pendingHunterResolution: state.pendingHunterResolution ? { ...state.pendingHunterResolution } : null,
     hunterShotPlayerId: state.hunterShotPlayerId,
     hunterActionSubmitted: state.hunterActionSubmitted,
+    deathSkillUsedPlayerIds: [...state.deathSkillUsedPlayerIds],
     revealedIdiotId: state.revealedIdiotId,
     chatMode: state.chatMode,
+    phaseDurations: { ...state.phaseDurations },
     dayNumber: state.dayNumber,
     gameOutcome: state.gameOutcome,
     gameRecords: state.gameRecords.map((record) => ({ ...record })),
@@ -54,11 +66,13 @@ export function restoreSnapshot(state: GameState, snapshot: LobbyRoomSnapshot): 
   state.phase = snapshot.phase;
   state.nightStage = snapshot.nightStage;
   state.wolfVoteLocked = snapshot.wolfVoteLocked;
+  state.wolfVoteRejected = snapshot.wolfVoteRejected ?? false;
   state.wolfAttackTargetId = snapshot.wolfAttackTargetId;
   state.witchActionSubmitted = snapshot.witchActionSubmitted;
   state.dawnDeathIds = [...snapshot.dawnDeathIds];
   state.roleConfiguration = roleConfigurationSchema.parse(snapshot.roleConfiguration);
   state.chatMode = chatModeSchema.parse(snapshot.chatMode);
+  state.phaseDurations = phaseDurationsSchema.parse({ ...DEFAULT_PHASE_DURATION_SECONDS, ...(snapshot.phaseDurations ?? {}) });
   const snapshotMessages: ChatMessage[] =
     snapshot.chatMessages?.map((message) => ({ ...message })) ??
     snapshot.wolfMessages?.map((message: WolfChatMessage, index) => ({
@@ -112,15 +126,31 @@ export function restoreSnapshot(state: GameState, snapshot: LobbyRoomSnapshot): 
   state.speechOrderIds = [...snapshot.speechOrderIds];
   state.currentSpeakerIndex = snapshot.currentSpeakerIndex;
   state.dayVoteResult = snapshot.dayVoteResult?.map((ballot) => ({ ...ballot })) ?? null;
+  state.dayVoteHistory = (snapshot.dayVoteHistory ?? []).map((record) => ({
+    dayNumber: record.dayNumber,
+    ballots: record.ballots.map((ballot) => ({ ...ballot })),
+    exiledPlayerId: record.exiledPlayerId
+  }));
   state.exiledPlayerId = snapshot.exiledPlayerId;
+  state.lastExiledPlayerId = snapshot.lastExiledPlayerId ?? null;
+  state.deathCauses = snapshot.deathCauses?.map((record) => ({ playerId: record.playerId, causes: [...record.causes] })) ?? [];
+  state.daySkillUses = snapshot.daySkillUses?.map((use) => ({ ...use })) ?? [];
   state.currentSpeakerFinished = snapshot.currentSpeakerFinished ?? false;
   state.pendingWitchAction = snapshot.pendingWitchAction ? { ...snapshot.pendingWitchAction } : null;
   state.guardTargetId = snapshot.guardTargetId ?? null;
   state.lastGuardTargetId = snapshot.lastGuardTargetId ?? null;
   state.guardActionSubmitted = snapshot.guardActionSubmitted ?? false;
-  state.pendingHunterResolution = snapshot.pendingHunterResolution ? { ...snapshot.pendingHunterResolution } : null;
+  state.pendingHunterResolution = snapshot.pendingHunterResolution
+    ? {
+        ...snapshot.pendingHunterResolution,
+        role:
+          snapshot.pendingHunterResolution.role ??
+          (snapshot.players.find((player) => player.id === snapshot.pendingHunterResolution?.hunterId)?.role === "wolf-king" ? "wolf-king" : "hunter")
+      }
+    : null;
   state.hunterShotPlayerId = snapshot.hunterShotPlayerId ?? null;
   state.hunterActionSubmitted = snapshot.hunterActionSubmitted ?? false;
+  state.deathSkillUsedPlayerIds = [...(snapshot.deathSkillUsedPlayerIds ?? [])];
   state.revealedIdiotId = snapshot.revealedIdiotId ?? null;
   state.dayNumber = snapshot.dayNumber;
   state.gameOutcome = snapshot.gameOutcome;

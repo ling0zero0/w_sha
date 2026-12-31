@@ -1,6 +1,7 @@
 import { findPlayer } from "./state.js";
+import { isWolfRole } from "@werewolf/shared";
 import { roomFailures as failures } from "../room-failures.js";
-import { advanceSpeaker, continueFromDawn, continueFromExile, isCurrentSpeaker } from "./day-procedure.js";
+import { advanceSpeaker, continueFromDawn, continueFromExile, reconcileUnavailableSpeaker } from "./day-procedure.js";
 import {
   advanceFromGuardStage,
   advanceFromSeerStage,
@@ -14,6 +15,8 @@ import {
   evaluateWinner,
   finishCurrentSession,
   recordGameEvent,
+  recordDeathCause,
+  clearDeathCauses,
   getTimedStage,
   publicPlayers,
   type GameState,
@@ -66,7 +69,10 @@ export function correctPlayerLife(
   if (!player) return failures.playerNotFound();
   if (player.connection === "departed") return failures.playerAlreadyDeparted();
 
+  const wasAlive = player.alive;
   player.alive = alive;
+  if (alive) clearDeathCauses(state, player.id);
+  else if (wasAlive) recordDeathCause(state, player.id, "host-correction");
   if (!alive) {
     player.wolfVoteTarget = null;
     player.wolfVoteConfirmed = false;
@@ -97,12 +103,12 @@ export function recordHostIntervention(state: GameState, detail: string): void {
 }
 
 export function reconcileUnavailablePlayer(state: GameState, playerId: PlayerId): void {
-  if (isCurrentSpeaker(state, playerId)) advanceSpeaker(state);
+  reconcileUnavailableSpeaker(state, playerId);
   if (state.phase === "first-night") {
     const unavailablePlayer = state.players.find((player) => player.id === playerId);
     if (unavailablePlayer?.role === "guard") state.guardTargetId = null;
     if (state.nightStage === "wolf") {
-      const activeWolves = state.players.filter((candidate) => candidate.role === "wolf" && candidate.alive && candidate.connection !== "departed");
+      const activeWolves = state.players.filter((candidate) => isWolfRole(candidate.role) && candidate.alive && candidate.connection !== "departed");
       if (activeWolves.length === 0 || lockWolfVoteIfComplete(state)) {
         state.wolfVoteLocked = true;
         advanceFromWolfStage(state);
@@ -130,7 +136,7 @@ export function reconcileUnavailablePlayer(state: GameState, playerId: PlayerId)
   if (state.pendingHunterResolution?.hunterId === playerId) {
     state.hunterActionSubmitted = true;
     state.hunterShotPlayerId = null;
-    recordGameEvent(state, "hunter-shot", "猎人离场，视为放弃开枪");
+    recordGameEvent(state, "hunter-shot", "待开枪角色离场，视为放弃开枪");
     completeHunterResolution(state);
   }
   if (!state.deferCompletedStages && state.phase === "day-vote" && onlineEligibleVoters(state).every((candidate) => candidate.dayVoteConfirmed)) {
@@ -160,7 +166,7 @@ export function advanceTimedStage(state: GameState, skipped: boolean, context: R
   } else if (stage === "hunter") {
     state.hunterActionSubmitted = true;
     state.hunterShotPlayerId = null;
-    recordGameEvent(state, "hunter-shot", "猎人放弃开枪");
+    recordGameEvent(state, "hunter-shot", "待开枪角色放弃开枪");
     completeHunterResolution(state);
   } else if (stage === "dawn") {
     const failure = continueFromDawn(state);

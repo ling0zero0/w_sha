@@ -3,12 +3,16 @@ import { startReadinessSchema, type RoleConfigurationInput, type StartReadiness,
 export function countConfiguredRoles(configuration: RoleConfigurationInput): number {
   return (
     configuration.wolf +
+    (configuration.wolfKing ?? 0) +
+    (configuration.whiteWolfKing ?? 0) +
     configuration.villager +
     configuration.seer +
     configuration.witch +
     (configuration.guard ?? 0) +
     (configuration.hunter ?? 0) +
-    (configuration.idiot ?? 0)
+    (configuration.idiot ?? 0) +
+    (configuration.gravekeeper ?? 0) +
+    (configuration.knight ?? 0)
   );
 }
 
@@ -16,13 +20,22 @@ export function evaluateStartReadiness(configuration: RoleConfigurationInput, pa
   const configuredRoleCount = countConfiguredRoles(configuration);
   const issues: StartReadinessIssue[] = [];
 
-  if (configuration.wolf < 1) {
+  if (configuration.wolf + (configuration.wolfKing ?? 0) + (configuration.whiteWolfKing ?? 0) < 1) {
     issues.push({ code: "WOLF_REQUIRED", message: "至少需要 1 名狼人" });
   }
   if (configuration.villager < 1) {
     issues.push({ code: "VILLAGER_REQUIRED", message: "至少需要 1 名村民" });
   }
-  if (configuration.seer + configuration.witch + (configuration.guard ?? 0) + (configuration.hunter ?? 0) + (configuration.idiot ?? 0) < 1) {
+  if (
+    configuration.seer +
+      configuration.witch +
+      (configuration.guard ?? 0) +
+      (configuration.hunter ?? 0) +
+      (configuration.idiot ?? 0) +
+      (configuration.gravekeeper ?? 0) +
+      (configuration.knight ?? 0) <
+      1
+  ) {
     issues.push({ code: "GOD_REQUIRED", message: "至少需要 1 名神职" });
   }
   if (configuredRoleCount !== participantCount) {

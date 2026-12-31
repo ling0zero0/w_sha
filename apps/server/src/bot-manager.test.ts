@@ -1,7 +1,7 @@
 import type { BotIntent, BotKind, PlayerId, PlayerLobbyView } from "@werewolf/shared";
 import { describe, expect, it, vi } from "vitest";
 import { executeBotIntent } from "./bot-executor.js";
-import { BotManager, type BotAdapter, type BotAdapterFactory, type BotTurnContext } from "./bot-manager.js";
+import { BotManager, DeterministicBotAdapter, type BotAdapter, type BotAdapterFactory, type BotTurnContext } from "./bot-manager.js";
 import { LobbyRoom } from "./room.js";
 
 function createRoom(): LobbyRoom {
@@ -129,6 +129,87 @@ describe("bot seats", () => {
 });
 
 describe("BotManager", () => {
+  it("lets a deterministic bot speak and ask a public question on each separate day", async () => {
+    const botId = "019bf178-7f24-7e40-b8dc-0c2dd948d5aa";
+    const otherId = "019bf178-7f24-7e40-b8dc-0c2dd948d5ab";
+    const adapter = new DeterministicBotAdapter();
+    const view = {
+      selfId: botId,
+      phase: "day-speech",
+      players: [
+        { id: botId, number: 1, nickname: "AI", alive: true },
+        { id: otherId, number: 2, nickname: "Player", alive: true }
+      ],
+      dayState: { dayNumber: 1, currentSpeaker: { id: botId, number: 1, nickname: "AI" } },
+      publicChat: { canSend: true, messages: [] }
+    } as unknown as PlayerLobbyView;
+    const firstSpeech = await adapter.onView(view, { playerId: botId, revision: 1, deadlineAt: new Date().toISOString(), signal: new AbortController().signal });
+    expect(firstSpeech).toMatchObject({ type: "chat-send", payload: { content: { kind: "text" } } });
+    if (firstSpeech?.type !== "chat-send" || firstSpeech.payload.content.kind !== "text") throw new Error("expected public text speech");
+    expect(firstSpeech.payload.content.text).toContain("2号");
+    expect(firstSpeech.payload.content.text).toContain("最怀疑谁");
+    const sameDayLastWordsView = {
+      ...view,
+      phase: "last-words",
+      publicChat: {
+        canSend: true,
+        messages: [
+          {
+            id: "019bf178-7f24-7e40-b8dc-0c2dd948d5ac",
+            sequence: 1,
+            channel: "day-public",
+            day: 1,
+            phase: "day-speech",
+            sender: { kind: "bot", id: botId, number: 1, nickname: "AI" },
+            content: firstSpeech.payload.content,
+            createdAt: new Date().toISOString()
+          }
+        ]
+      }
+    } as unknown as PlayerLobbyView;
+    const finalWords = await adapter.onView(sameDayLastWordsView, { playerId: botId, revision: 2, deadlineAt: new Date().toISOString(), signal: new AbortController().signal });
+    expect(finalWords).toMatchObject({ type: "chat-send", payload: { content: { kind: "text" } } });
+    if (finalWords?.type !== "chat-send" || finalWords.payload.content.kind !== "text") throw new Error("expected final public text");
+    expect(finalWords.payload.content.text).toContain("遗言");
+
+    const secondDayView = {
+      ...view,
+      revision: 3,
+      dayState: { dayNumber: 2, currentSpeaker: { id: botId, number: 1, nickname: "AI" } },
+      publicChat: {
+        canSend: true,
+        messages: [
+          {
+            id: "019bf178-7f24-7e40-b8dc-0c2dd948d5ac",
+            sequence: 1,
+            channel: "day-public",
+            day: 1,
+            phase: "day-speech",
+            sender: { kind: "bot", id: botId, number: 1, nickname: "AI" },
+            content: firstSpeech.payload.content,
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: "019bf178-7f24-7e40-b8dc-0c2dd948d5ad",
+            sequence: 2,
+            channel: "day-public",
+            day: 2,
+            phase: "day-speech",
+            sender: { kind: "player", id: otherId, number: 2, nickname: "Player" },
+            content: { kind: "text", text: "我怀疑3号，因为他的说法前后不一致。" },
+            createdAt: new Date().toISOString()
+          }
+        ]
+      }
+    } as unknown as PlayerLobbyView;
+    const nextSpeech = await adapter.onView(secondDayView, { playerId: botId, revision: 3, deadlineAt: new Date().toISOString(), signal: new AbortController().signal });
+    expect(nextSpeech).toMatchObject({ type: "chat-send", payload: { content: { kind: "text" } } });
+    if (nextSpeech?.type !== "chat-send" || nextSpeech.payload.content.kind !== "text") throw new Error("expected another public text speech");
+    expect(nextSpeech.payload.content.text).toContain("2号");
+    expect(nextSpeech.payload.content.text).toContain("判断依据");
+    await adapter.dispose();
+  });
+
   it("passes exactly the bot's private player view to its adapter", async () => {
     const room = createRoom();
     const [playerId] = addBots(room, 1);
@@ -304,8 +385,7 @@ describe("BotManager", () => {
       execute: (playerId, intent, revision) => {
         if (playerId !== targetId) return false;
         attempts();
-        if (paused) return false;
-        return executeBotIntent(room, playerId, intent, revision).accepted;
+        return executeBotIntent(room, playerId, intent, revision, paused).accepted;
       }
     });
 

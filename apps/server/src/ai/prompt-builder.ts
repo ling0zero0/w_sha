@@ -34,6 +34,17 @@ export function buildBotPrompt(input: BuildBotPromptInput): BuiltBotPrompt {
       speakingStyle: input.botProfile.speakingStyle,
       strategy: input.botProfile.strategy
     }),
+    ...(input.allowedIntentTypes.includes("chat-send")
+      ? [
+          "",
+          "Public speech instructions:",
+          "Write one concise, natural Chinese message using only public game information and the supplied profile.",
+          "During day-speech, respond to a specific public claim or ask one living player a concrete question about their public reasoning.",
+          "When no one has spoken yet, ask a living player who they suspect and what public evidence supports that view.",
+          "Do not claim a role, night action, or private knowledge that is not explicitly present in your authorized view.",
+          "During last-words, give a brief final statement based on public discussion."
+        ]
+      : []),
     "",
     "Return exactly one JSON object and no Markdown.",
     "The object must contain protocolVersion 1 and an intent matching one of the",
@@ -156,6 +167,8 @@ function intentSchema(type: BotIntentType, view: PlayerLobbyView): Record<string
       return nullableTargetIntentSchema(type, view.guardAction?.candidates.map((candidate) => candidate.id) ?? []);
     case "hunter-shoot":
       return nullableTargetIntentSchema(type, view.hunterAction?.candidates.map((candidate) => candidate.id) ?? []);
+    case "day-skill":
+      return targetIntentSchema(type, view.daySkillAction?.targetCandidates.map((candidate) => candidate.id) ?? []);
     case "witch-submit-action": {
       const choices: unknown[] = [exactObject({ action: { const: "none" } })];
       if (view.witchAction?.antidoteAvailable && view.witchAction.attackedPlayer) {

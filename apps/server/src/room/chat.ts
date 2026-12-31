@@ -4,6 +4,7 @@ import { canSendPublicChat } from "./day-procedure.js";
 import { getActiveWolf } from "./night-resolution.js";
 import { toNightCandidate, type ChatHistoryReader, type GameState } from "./state.js";
 import type { ChatMessage, ChatSendRequest, ChatChannel, PlayerId, RoomActionResult } from "@werewolf/shared";
+import { isWolfRole } from "@werewolf/shared";
 import { randomUUID } from "node:crypto";
 
 export function getChatHistory(
@@ -24,7 +25,7 @@ export function getChatHistory(
       : {
           kind: "player" as const,
           canReadWolfPrivate: state.players.some(
-            (player) => player.id === reader.playerId && player.role === "wolf" && player.alive && player.connection !== "departed"
+            (player) => player.id === reader.playerId && isWolfRole(player.role) && player.alive && player.connection !== "departed"
           )
         };
   if (reader.kind === "player" && !state.players.some((player) => player.id === reader.playerId && player.connection !== "departed"))
@@ -50,7 +51,8 @@ export function sendChat(state: GameState, playerId: PlayerId, input: ChatSendRe
   } else if (!canSendPublicChat(state, player)) {
     return failures.invalidPhaseControl();
   }
-  if (player.lastChatMessageAtMs !== null && now.getTime() - player.lastChatMessageAtMs < 1_000) {
+  const botPublicSpeech = player.controller === "bot" && input.channel === "day-public";
+  if (!botPublicSpeech && player.lastChatMessageAtMs !== null && now.getTime() - player.lastChatMessageAtMs < 1_000) {
     return failures.chatRateLimited();
   }
 
@@ -96,6 +98,24 @@ export function getChannelMessages(state: GameState, channel: ChatChannel): Chat
 
 export function getPublicChatMessages(state: GameState): ChatMessage[] {
   return state.chatMessages.filter((message) => message.channel === "day-public" || message.channel === "system").slice(-100);
+}
+
+export function appendSystemMessage(state: GameState, text: string, now = new Date()): void {
+  if (!state.gameSessionId) return;
+  const message: ChatMessage = {
+    id: randomUUID(),
+    sequence: state.chatSequence + 1,
+    channel: "system",
+    day: state.dayNumber,
+    phase: state.phase,
+    sender: { kind: "system", label: "系统" },
+    content: { kind: "system", text },
+    createdAt: now.toISOString()
+  };
+  state.chatPersistence?.appendMessage(state.gameSessionId, message);
+  state.chatSequence = message.sequence;
+  state.chatMessages.push(message);
+  state.chatMessages = state.chatMessages.slice(-300);
 }
 
 export function queryInMemoryChatHistory(

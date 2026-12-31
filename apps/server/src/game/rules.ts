@@ -1,3 +1,4 @@
+import { isGodRole, isWolfRole } from "@werewolf/shared";
 import type { PlayerId, Role, WolfVoteTarget } from "@werewolf/shared";
 
 export type GameOutcome = "good-win" | "wolf-win" | "draw";
@@ -25,9 +26,24 @@ export function resolvePlurality<T>(votes: readonly T[]): T | null {
   return winner ? winner[0] : null;
 }
 
+export type WolfVoteResolution = { kind: "target"; target: PlayerId } | { kind: "no-kill" } | { kind: "tie" };
+
+export function resolveWolfVote(votes: readonly WolfVoteTarget[]): WolfVoteResolution {
+  const validVotes = votes.filter((vote): vote is Exclude<WolfVoteTarget, null> => vote !== null);
+  if (validVotes.length === 0) return { kind: "no-kill" };
+  const counts = new Map<Exclude<WolfVoteTarget, null>, number>();
+  for (const vote of validVotes) counts.set(vote, (counts.get(vote) ?? 0) + 1);
+  let highest = 0;
+  for (const count of counts.values()) highest = Math.max(highest, count);
+  const winners = [...counts.entries()].filter(([, count]) => count === highest);
+  if (winners.length !== 1) return { kind: "tie" };
+  const winner = winners[0]?.[0];
+  return winner && winner !== "no-kill" ? { kind: "target", target: winner } : { kind: "no-kill" };
+}
+
 export function resolveWolfAttack(votes: readonly WolfVoteTarget[]): PlayerId | null {
-  const winner = resolvePlurality(votes.filter((vote): vote is Exclude<WolfVoteTarget, null> => vote !== null));
-  return winner === "no-kill" ? null : winner;
+  const resolution = resolveWolfVote(votes);
+  return resolution.kind === "target" ? resolution.target : null;
 }
 
 export function resolveNightDeaths(
@@ -49,9 +65,10 @@ export function resolveNightDeaths(
 
 export function evaluateGameOutcome(players: readonly OutcomePlayer[]): GameOutcome | null {
   const alive = players.filter((player) => player.alive && player.connection !== "departed");
-  const goodWin = !alive.some((player) => player.role === "wolf");
+  const goodWin = !alive.some((player) => isWolfRole(player.role));
   const wolfWin =
-    !alive.some((player) => player.role === "villager") || !alive.some((player) => ["seer", "witch", "guard", "hunter", "idiot"].includes(player.role ?? ""));
+    !alive.some((player) => player.role === "villager") ||
+    !alive.some((player) => isGodRole(player.role));
 
   if (!goodWin && !wolfWin) return null;
   return goodWin && wolfWin ? "draw" : goodWin ? "good-win" : "wolf-win";

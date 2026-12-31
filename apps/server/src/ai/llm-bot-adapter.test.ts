@@ -11,6 +11,7 @@ import { AesGcmSecretBox } from "./secret-box.js";
 import { ProviderRegistry } from "./provider-registry.js";
 import { LlmBotAdapter } from "./llm-bot-adapter.js";
 import { buildBotPrompt } from "./prompt-builder.js";
+import { openGameDatabase } from "../game-database.js";
 import type { PlayerLobbyView } from "@werewolf/shared";
 
 const temporaryDirectories: string[] = [];
@@ -445,6 +446,111 @@ describe("LlmBotAdapter", () => {
     const reopened = new BudgetLedger({ databasePath });
     expect(reopened.getGameUsage("game-persistent-fallback")).toEqual({ settledTokens: 0, reservedTokens: 0 });
     reopened.close();
+    h.store.close();
+  });
+
+  it.each(["success", "error", "throw"] as const)("ignores a provider completion after its game budget scope is cleared: %s", async (outcome) => {
+    const response: AiDecisionResponse = {
+      ok: true,
+      latencyMs: 5,
+      completedAt: new Date().toISOString(),
+      usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+      decision: {
+        protocolVersion: 1,
+        intent: { type: "day-select-vote", payload: { target: "22222222-2222-4222-8222-222222222222" } }
+      }
+    };
+    const h = harness(response);
+    const ledger = new BudgetLedger();
+    const gameId = "game-budget-cleared-in-flight";
+    const view = createView();
+    let finish!: () => void;
+    h.decide.mockImplementation(async () => {
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      if (outcome === "throw") throw new Error("provider failed after game end");
+      if (outcome === "error") {
+        return {
+          ok: false,
+          latencyMs: 5,
+          completedAt: new Date().toISOString(),
+          error: { code: "NETWORK_ERROR", message: "safe", retryable: false, httpStatus: null }
+        };
+      }
+      return response;
+    });
+    const adapter = new LlmBotAdapter({
+      playerId: view.selfId,
+      botProfileId: h.profile.id,
+      gameId: () => gameId,
+      store: h.store,
+      providers: h.registry,
+      budgetLedger: ledger
+    });
+    const controller = new AbortController();
+    const pending = adapter.onView(view, {
+      playerId: view.selfId,
+      revision: view.revision,
+      deadlineAt: new Date().toISOString(),
+      signal: controller.signal
+    });
+
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
+    ledger.clearGame(gameId);
+    controller.abort();
+    finish();
+
+    await expect(pending).resolves.toBeNull();
+    expect(ledger.getGameUsage(gameId)).toEqual({ settledTokens: 0, reservedTokens: 0 });
+    ledger.close();
+    h.store.close();
+  });
+
+  it("keeps a reservation active when durable settlement fails after a successful response", async () => {
+    const h = harness({
+      ok: true,
+      latencyMs: 5,
+      completedAt: new Date().toISOString(),
+      usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+      decision: {
+        protocolVersion: 1,
+        intent: { type: "day-select-vote", payload: { target: "22222222-2222-4222-8222-222222222222" } }
+      }
+    });
+    const databasePath = createBudgetDatabasePath();
+    const ledger = new BudgetLedger({ databasePath });
+    const faultDatabase = openGameDatabase(databasePath);
+    faultDatabase.exec(`
+      CREATE TRIGGER fail_budget_settlement
+      BEFORE UPDATE OF state ON ai_budget_reservations
+      WHEN NEW.state = 'settled'
+      BEGIN
+        SELECT RAISE(ABORT, 'injected budget settlement failure');
+      END;
+    `);
+    const view = createView();
+    const gameId = "game-budget-settlement-failure";
+    const adapter = new LlmBotAdapter({
+      playerId: view.selfId,
+      botProfileId: h.profile.id,
+      gameId: () => gameId,
+      store: h.store,
+      providers: h.registry,
+      budgetLedger: ledger
+    });
+
+    await expect(
+      adapter.onView(view, {
+        playerId: view.selfId,
+        revision: view.revision,
+        deadlineAt: new Date().toISOString(),
+        signal: new AbortController().signal
+      })
+    ).rejects.toThrow("injected budget settlement failure");
+    expect(ledger.getGameUsage(gameId).reservedTokens).toBeGreaterThan(0);
+    faultDatabase.close();
+    ledger.close();
     h.store.close();
   });
 

@@ -1,5 +1,6 @@
 import { resolvePlurality } from "../game/rules.js";
-import { evaluateWinner, getRoleConfirmationProgress, getTimedStage, recordGameEvent, toNightCandidate, type GameState, type InternalPlayer } from "./state.js";
+import { queueNextDeathSkill } from "./night-resolution.js";
+import { evaluateWinner, getRoleConfirmationProgress, getTimedStage, recordDeathCause, recordGameEvent, toNightCandidate, type GameState, type InternalPlayer } from "./state.js";
 
 export function prepareDayVote(state: GameState): void {
   state.phase = "day-vote";
@@ -51,7 +52,7 @@ export function settleDayVote(state: GameState): void {
   for (const ballot of state.dayVoteResult) {
     const voter = toNightCandidate(state, ballot.voterId)!;
     const target = ballot.targetId ? toNightCandidate(state, ballot.targetId) : null;
-    recordGameEvent(state, "day-vote", `${voter.number} 号${voter.nickname}投给${target ? ` ${target.number} 号${target.nickname}` : "弃票"}`);
+    recordGameEvent(state, "day-vote", `${voter.number} 号投给${target ? ` ${target.number} 号` : "弃票"}`);
   }
   state.exiledPlayerId = resolvePlurality(state.dayVoteResult.flatMap((ballot) => (ballot.targetId ? [ballot.targetId] : [])));
   if (state.exiledPlayerId) {
@@ -61,18 +62,22 @@ export function settleDayVote(state: GameState): void {
         exiled.idiotRevealed = true;
         state.revealedIdiotId = exiled.id;
         state.exiledPlayerId = null;
-        recordGameEvent(state, "idiot-reveal", `${exiled.number} 号 ${exiled.nickname} 公开白痴身份并免于放逐`);
+        recordGameEvent(state, "idiot-reveal", `${exiled.number} 号公开白痴身份并免于放逐`);
       } else {
         exiled.alive = false;
-        if (exiled.role === "hunter" && exiled.connection !== "departed") {
-          state.pendingHunterResolution = { hunterId: exiled.id, origin: "exile" };
-          state.hunterActionSubmitted = false;
-          state.hunterShotPlayerId = null;
-        }
-        recordGameEvent(state, "death", `${exiled.number} 号${exiled.nickname}被放逐`);
+        recordDeathCause(state, exiled.id, "exile");
+        recordGameEvent(state, "death", `${exiled.number} 号被放逐`);
       }
     }
   }
+  state.lastExiledPlayerId = state.exiledPlayerId;
+  state.dayVoteHistory.push({
+    dayNumber: state.dayNumber,
+    ballots: state.dayVoteResult.map((ballot) => ({ ...ballot })),
+    exiledPlayerId: state.exiledPlayerId
+  });
   state.phase = "exile-result";
-  if (!state.pendingHunterResolution && state.exiledPlayerId) evaluateWinner(state);
+  if (state.exiledPlayerId) {
+    if (!queueNextDeathSkill(state)) evaluateWinner(state);
+  }
 }

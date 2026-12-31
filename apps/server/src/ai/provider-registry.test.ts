@@ -29,12 +29,19 @@ describe("AI provider registry", () => {
     }).toThrow("model provider protocol already registered");
   });
 
-  it("registers the supported protocol by default", () => {
+  it("registers both supported OpenAI API protocols by default", () => {
     const registry = createDefaultProviderRegistry();
 
     expect(registry.has("openai-compatible-chat")).toBe(true);
+    expect(registry.has("openai-responses")).toBe(true);
     expect(
       registry.create("openai-compatible-chat", {
+        baseUrl: "http://127.0.0.1:1234/v1",
+        apiKey: null
+      })
+    ).toBeInstanceOf(Object);
+    expect(
+      registry.create("openai-responses", {
         baseUrl: "http://127.0.0.1:1234/v1",
         apiKey: null
       })

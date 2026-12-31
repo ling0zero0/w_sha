@@ -164,6 +164,8 @@ describe("AI budget ledger", () => {
     ledger.clearGame("game-old");
 
     expect(ledger.getGameUsage("game-old")).toEqual({ settledTokens: 0, reservedTokens: 0 });
+    expect(ledger.settleIfActive(reservation.id, 1)).toBe(false);
+    expect(ledger.releaseIfActive(reservation.id)).toBe(false);
     expect(() => ledger.settle(reservation.id, 1)).toThrow("budget reservation is not active");
   });
 

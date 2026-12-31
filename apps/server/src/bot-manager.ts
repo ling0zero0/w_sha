@@ -182,7 +182,6 @@ export class BotManager {
 
 export class DeterministicBotAdapter implements BotAdapter {
   readonly kind: BotKind;
-  private sentPublicMessage = false;
 
   constructor(kind: BotKind = "deterministic") {
     this.kind = kind;
@@ -228,13 +227,12 @@ export class DeterministicBotAdapter implements BotAdapter {
 
     const currentSpeakerId = view.dayState?.currentSpeaker?.id;
     if (currentSpeakerId === view.selfId && view.publicChat.canSend && (view.phase === "last-words" || view.phase === "day-speech")) {
-      if (!this.sentPublicMessage) {
-        this.sentPublicMessage = true;
+      if (!hasSpokenInCurrentTurn(view)) {
         return {
           type: "chat-send",
           payload: {
             channel: "day-public",
-            content: { kind: "text", text: "我会根据当前公开信息参与讨论。" }
+            content: { kind: "text", text: buildDeterministicPublicSpeech(view) }
           }
         };
       }
@@ -254,7 +252,43 @@ export class DeterministicBotAdapter implements BotAdapter {
     return null;
   }
 
-  async dispose(): Promise<void> {
-    this.sentPublicMessage = false;
+  async dispose(): Promise<void> {}
+}
+
+function hasSpokenInCurrentTurn(view: PlayerLobbyView): boolean {
+  const currentDayNumber = currentDay(view);
+  return view.publicChat.messages.some(
+    (message) =>
+      message.channel === "day-public" &&
+      message.day === currentDayNumber &&
+      message.phase === view.phase &&
+      message.sender.kind !== "system" &&
+      message.sender.id === view.selfId
+  );
+}
+
+function buildDeterministicPublicSpeech(view: PlayerLobbyView): string {
+  if (view.phase === "last-words") {
+    return "这是我的遗言。请大家结合白天的公开信息和投票理由，判断接下来该相信谁。";
   }
+
+  const messages = [...view.publicChat.messages]
+    .filter((message) => message.channel === "day-public" && message.phase === view.phase && message.day === currentDay(view))
+    .filter((message) => message.sender.kind !== "system" && message.sender.id !== view.selfId);
+  const latestPlayerMessage = messages.at(-1);
+  if (latestPlayerMessage && latestPlayerMessage.sender.kind !== "system") {
+    return `${latestPlayerMessage.sender.number}号，你刚才的判断依据是什么？能说说目前最怀疑谁吗？`;
+  }
+
+  const nextPlayer = view.players.find((player) => player.id !== view.selfId && player.alive);
+  if (!nextPlayer) return "目前公开信息还不充分，大家可以继续补充判断依据。";
+  return `目前公开线索还不多。${nextPlayer.number}号，你现在最怀疑谁？能结合已公开的信息说说理由吗？`;
+}
+
+function currentDay(view: PlayerLobbyView): number {
+  if (view.dayState) return view.dayState.dayNumber;
+  return [...view.publicChat.messages, ...(view.wolfAction?.messages ?? [])].reduce(
+    (latestDay, message) => Math.max(latestDay, message.day),
+    1
+  );
 }

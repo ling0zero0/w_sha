@@ -147,6 +147,12 @@ export class BudgetLedger {
     this.reservations.delete(reservationId);
   }
 
+  settleIfActive(reservationId: string, actualTokens: number): boolean {
+    if (!this.reservations.has(reservationId)) return false;
+    this.settle(reservationId, actualTokens);
+    return true;
+  }
+
   release(reservationId: string): void {
     const reservation = this.requireReservation(reservationId);
     this.persistence?.release(reservationId);
@@ -154,6 +160,12 @@ export class BudgetLedger {
       this.getUsage(key).reservedTokens -= reservation.reservedTokens;
     }
     this.reservations.delete(reservationId);
+  }
+
+  releaseIfActive(reservationId: string): boolean {
+    if (!this.reservations.has(reservationId)) return false;
+    this.release(reservationId);
+    return true;
   }
 
   getGameUsage(gameId: string): BudgetUsage {

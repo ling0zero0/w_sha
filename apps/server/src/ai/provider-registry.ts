@@ -1,6 +1,6 @@
 import type { AiProviderProtocol } from "@werewolf/shared";
 import type { ModelProvider } from "./model-provider.js";
-import { createOpenAiCompatibleProvider } from "./providers/openai-compatible.js";
+import { createOpenAiCompatibleProvider, createOpenAiResponsesProvider } from "./providers/openai-compatible.js";
 
 export interface ModelProviderConnection {
   baseUrl: string;
@@ -35,5 +35,6 @@ export class ProviderRegistry {
 export function createDefaultProviderRegistry(): ProviderRegistry {
   const registry = new ProviderRegistry();
   registry.register("openai-compatible-chat", createOpenAiCompatibleProvider);
+  registry.register("openai-responses", createOpenAiResponsesProvider);
   return registry;
 }

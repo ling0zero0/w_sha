@@ -171,7 +171,7 @@ export class LlmBotAdapter implements BotAdapter {
         try {
           response = await provider.decide({ model, messages: prompt.messages }, context.signal);
         } catch {
-          this.budgetLedger.release(reservation.id);
+          if (!this.budgetLedger.releaseIfActive(reservation.id)) return null;
           if (context.signal.aborted) return null;
           lastModelErrorCode = "PROVIDER_ERROR";
           const completedAt = new Date().toISOString();
@@ -194,7 +194,7 @@ export class LlmBotAdapter implements BotAdapter {
           const used = totalTokens === null
             ? (inputTokens ?? estimatedInputTokens) + (outputTokens ?? model.maxOutputTokens)
             : Math.max(totalTokens, (inputTokens ?? 0) + (outputTokens ?? 0));
-          this.budgetLedger.settle(reservation.id, used);
+          if (!this.budgetLedger.settleIfActive(reservation.id, used)) return null;
           if (context.signal.aborted) return null;
           const parsed = botIntentSchema.safeParse(response.decision.intent);
           const allowed = parsed.success && plan.allowedIntentTypes.includes(parsed.data.type);
@@ -220,7 +220,7 @@ export class LlmBotAdapter implements BotAdapter {
         }
 
         lastModelErrorCode = response.error.code;
-        this.budgetLedger.release(reservation.id);
+        if (!this.budgetLedger.releaseIfActive(reservation.id)) return null;
         if (context.signal.aborted) return null;
         this.recordAttempt({
           decisionKey: plan.decisionKey,

@@ -8,7 +8,8 @@ describe("role configuration readiness", () => {
     [{ wolf: 1, villager: 2, seer: 1, witch: 0 }, 4],
     [{ wolf: 1, villager: 1, seer: 0, witch: 0, guard: 1 }, 3],
     [{ wolf: 1, villager: 1, seer: 0, witch: 0, hunter: 1 }, 3],
-    [{ wolf: 1, villager: 1, seer: 0, witch: 0, idiot: 1 }, 3]
+    [{ wolf: 1, villager: 1, seer: 0, witch: 0, idiot: 1 }, 3],
+    [{ wolf: 1, villager: 1, seer: 0, witch: 0, gravekeeper: 1 }, 3]
   ])("accepts a legal composition", (configuration, participantCount) => {
     expect(evaluateStartReadiness(configuration, participantCount)).toMatchObject({
       ready: true,
@@ -50,8 +51,17 @@ describe("role configuration readiness", () => {
         witch: 0,
         guard: 1,
         hunter: 1,
-        idiot: 1
+        idiot: 1,
+        gravekeeper: 1
       })
-    ).toBe(5);
+    ).toBe(6);
+  });
+
+  it("counts wolf king as a wolf without counting it as a god role", () => {
+    expect(countConfiguredRoles({ wolf: 0, wolfKing: 1, villager: 1, seer: 0, witch: 0, guard: 1 })).toBe(3);
+    expect(evaluateStartReadiness({ wolf: 0, wolfKing: 1, villager: 1, seer: 0, witch: 0, guard: 1 }, 3)).toMatchObject({
+      ready: true,
+      configuredRoleCount: 3
+    });
   });
 });

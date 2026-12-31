@@ -10,10 +10,12 @@ export type {
 } from "./room/state.js";
 
 import {
+  isWolfRole,
   botKindSchema,
   chatModeSchema,
   hostAddBotRequestSchema,
   nicknameSchema,
+  phaseDurationsSchema,
   roleConfigurationSchema,
   roleSchema,
   roomCodeSchema,
@@ -24,11 +26,13 @@ import {
   type ChatMessage,
   type ChatMode,
   type ChatSendRequest,
+  type DaySkillRequest,
   type HostLobbyView,
   type JoinLobbyRequest,
   type LobbyPlayer,
   type PlayerId,
   type PlayerLobbyView,
+  type PhaseDurations,
   type PlayerSession,
   type ReconnectPlayerRequest,
   type RoleConfigurationInput,
@@ -43,6 +47,13 @@ import {
 } from "@werewolf/shared";
 import { randomInt, randomUUID } from "node:crypto";
 import { getChatHistory, sendChat } from "./room/chat.js";
+import {
+  applyKnightDuel,
+  applyWhiteWolfKingExplosion,
+  canWhiteWolfKingExplode,
+  submitDaySkill,
+  type DaySkillDefinition
+} from "./room/day-actions.js";
 import { advanceSpeaker, continueFromDawn, continueFromExile, isCurrentSpeaker } from "./room/day-procedure.js";
 import {
   advanceTimedStage,
@@ -60,7 +71,8 @@ import {
   completeHunterResolution,
   getActiveWolf,
   lockWolfVoteIfComplete,
-  settleFirstNight
+  settleFirstNight,
+  isDeathSkillRole,
 } from "./room/night-resolution.js";
 import { createSnapshot, restoreSnapshot } from "./room/snapshot.js";
 import {
@@ -465,6 +477,20 @@ export class LobbyRoom {
     return { ok: true, data: this.getHostView() };
   }
 
+  reorderPlayers(playerIds: PlayerId[]): RoomActionResult<HostLobbyView> {
+    if (this.state.phase !== "lobby") return failures.gameAlreadyStarted();
+    const currentIds = this.state.players.map((player) => player.id);
+    const unique = new Set(playerIds);
+    if (playerIds.length !== currentIds.length || unique.size !== currentIds.length || playerIds.some((id) => !currentIds.includes(id))) {
+      return failures.invalidPlayerOrder();
+    }
+    const byId = new Map(this.state.players.map((player) => [player.id, player]));
+    this.state.players = playerIds.map((id) => byId.get(id)!);
+    renumberPlayers(this.state);
+    this.state.revision += 1;
+    return { ok: true, data: this.getHostView() };
+  }
+
   updateRoleConfiguration(configuration: RoleConfigurationInput): RoomActionResult<HostLobbyView> {
     if (this.state.phase !== "lobby") return failures.gameAlreadyStarted();
     this.state.roleConfiguration = roleConfigurationSchema.parse(configuration);
@@ -475,6 +501,17 @@ export class LobbyRoom {
   updateChatMode(chatMode: ChatMode): RoomActionResult<HostLobbyView> {
     if (this.state.phase !== "lobby") return failures.gameAlreadyStarted();
     this.state.chatMode = chatModeSchema.parse(chatMode);
+    this.state.revision += 1;
+    return { ok: true, data: this.getHostView() };
+  }
+
+  getPhaseDurations(): PhaseDurations {
+    return { ...this.state.phaseDurations };
+  }
+
+  updatePhaseDurations(phaseDurations: PhaseDurations): RoomActionResult<HostLobbyView> {
+    if (this.state.phase === "game-over") return failures.invalidPhaseControl();
+    this.state.phaseDurations = phaseDurationsSchema.parse(phaseDurations);
     this.state.revision += 1;
     return { ok: true, data: this.getHostView() };
   }
@@ -565,7 +602,20 @@ export class LobbyRoom {
       chatMode: this.state.chatMode
     });
 
-    const roles = roleSchema.array().parse(Object.entries(this.state.roleConfiguration).flatMap(([role, count]) => Array.from({ length: count }, () => role)));
+    const configuredRoles = [
+      ["wolf", this.state.roleConfiguration.wolf],
+      ["wolf-king", this.state.roleConfiguration.wolfKing ?? 0],
+      ["white-wolf-king", this.state.roleConfiguration.whiteWolfKing ?? 0],
+      ["villager", this.state.roleConfiguration.villager],
+      ["seer", this.state.roleConfiguration.seer],
+      ["witch", this.state.roleConfiguration.witch],
+      ["guard", this.state.roleConfiguration.guard ?? 0],
+      ["hunter", this.state.roleConfiguration.hunter ?? 0],
+      ["idiot", this.state.roleConfiguration.idiot ?? 0],
+      ["gravekeeper", this.state.roleConfiguration.gravekeeper ?? 0],
+      ["knight", this.state.roleConfiguration.knight ?? 0]
+    ] as const;
+    const roles = roleSchema.array().parse(configuredRoles.flatMap(([role, count]) => Array.from({ length: count }, () => role)));
     for (let index = roles.length - 1; index > 0; index -= 1) {
       const target = randomInt(index + 1);
       [roles[index], roles[target]] = [roles[target]!, roles[index]!];
@@ -595,6 +645,7 @@ export class LobbyRoom {
 
     player.wolfVoteTarget = target;
     player.wolfVoteConfirmed = false;
+    this.state.wolfVoteRejected = false;
     return this.commitPlayerView(playerId);
   }
 
@@ -620,9 +671,43 @@ export class LobbyRoom {
     return sendChat(this.state, playerId, input, now);
   }
 
+  submitDaySkill(playerId: PlayerId, input: DaySkillRequest, definition: DaySkillDefinition): RoomActionResult<PlayerLobbyView> {
+    const result = submitDaySkill(this.state, playerId, input, definition);
+    if ("ok" in result) return result;
+    return this.commitPlayerView(playerId);
+  }
+
+  submitWhiteWolfKingExplosion(playerId: PlayerId, targetId: PlayerId): RoomActionResult<PlayerLobbyView> {
+    const player = findPlayer(this.state, playerId);
+    if (!player || player.role !== "white-wolf-king" || !canWhiteWolfKingExplode(this.state, playerId)) return failures.invalidDayAction();
+    const result = submitDaySkill(
+      this.state,
+      playerId,
+      { kind: "self-explode", target: targetId },
+      { kind: "self-explode", actorRoles: ["white-wolf-king"] }
+    );
+    if ("ok" in result) return result;
+    applyWhiteWolfKingExplosion(this.state, result);
+    return this.commitPlayerView(playerId);
+  }
+
+  submitKnightDuel(playerId: PlayerId, targetId: PlayerId): RoomActionResult<PlayerLobbyView> {
+    const player = findPlayer(this.state, playerId);
+    if (!player || player.role !== "knight") return failures.invalidDayAction();
+    const result = submitDaySkill(this.state, playerId, { kind: "duel", target: targetId }, { kind: "duel", actorRoles: ["knight"] });
+    if ("ok" in result) return result;
+    applyKnightDuel(this.state, result);
+    return this.commitPlayerView(playerId);
+  }
+
+  submitDaySkillAction(playerId: PlayerId, input: DaySkillRequest): RoomActionResult<PlayerLobbyView> {
+    if (input.kind === "self-explode") return this.submitWhiteWolfKingExplosion(playerId, input.target);
+    return this.submitKnightDuel(playerId, input.target);
+  }
+
   getChatRecipientIds(channel: ChatChannel): PlayerId[] {
     if (channel === "day-public" || channel === "system") return this.getPlayerIds();
-    return this.state.players.filter((player) => player.role === "wolf" && isLivePlayer(player)).map((player) => player.id);
+    return this.state.players.filter((player) => isWolfRole(player.role) && isLivePlayer(player)).map((player) => player.id);
   }
 
   inspectAsSeer(playerId: PlayerId, targetId: PlayerId): RoomActionResult<PlayerLobbyView> {
@@ -637,7 +722,7 @@ export class LobbyRoom {
     recordGameEvent(
       this.state,
       "seer-inspection",
-      `${player.number} 号${player.nickname}查验 ${target.number} 号${target.nickname}：${target.role === "wolf" ? "狼人" : "好人"}`
+      `${player.number} 号查验 ${target.number} 号：${isWolfRole(target.role) ? "狼人" : "好人"}`
     );
     this.advanceWhenReady(advanceFromSeerStage);
     return this.commitPlayerView(playerId);
@@ -660,7 +745,7 @@ export class LobbyRoom {
     recordGameEvent(
       this.state,
       "guard-action",
-      target ? `${player.number} 号 ${player.nickname} 守护 ${target.number} 号 ${target.nickname}` : `${player.number} 号 ${player.nickname} 选择空守`
+      target ? `${player.number} 号守护 ${target.number} 号` : `${player.number} 号选择空守`
     );
     this.advanceWhenReady(advanceFromGuardStage);
     return this.commitPlayerView(playerId);
@@ -691,10 +776,10 @@ export class LobbyRoom {
       this.state,
       "witch-action",
       input.action === "save"
-        ? `${player.number} 号${player.nickname}使用解药`
+        ? `${player.number} 号使用解药`
         : input.action === "poison"
-          ? `${player.number} 号${player.nickname}对 ${poisonTarget?.number} 号${poisonTarget?.nickname}使用毒药`
-          : `${player.number} 号${player.nickname}未使用药物`
+          ? `${player.number} 号对 ${poisonTarget?.number} 号使用毒药`
+          : `${player.number} 号未使用药物`
     );
 
     this.state.witchActionSubmitted = true;
@@ -705,7 +790,13 @@ export class LobbyRoom {
 
   shootAsHunter(playerId: PlayerId, targetId: PlayerId | null): RoomActionResult<PlayerLobbyView> {
     const player = findPlayer(this.state, playerId);
-    if (this.state.phase === "game-over" || !player || this.state.pendingHunterResolution?.hunterId !== player.id || this.state.hunterActionSubmitted) {
+    if (
+      this.state.phase === "game-over" ||
+      !player ||
+      !isDeathSkillRole(player.role) ||
+      this.state.pendingHunterResolution?.hunterId !== player.id ||
+      this.state.hunterActionSubmitted
+    ) {
       return failures.invalidNightAction();
     }
     let target: InternalPlayer | null = null;
@@ -719,7 +810,7 @@ export class LobbyRoom {
     recordGameEvent(
       this.state,
       "hunter-shot",
-      target ? `${player.number} 号 ${player.nickname} 开枪带走 ${target.number} 号 ${target.nickname}` : `${player.number} 号 ${player.nickname} 放弃开枪`
+      target ? `${player.number} 号开枪带走 ${target.number} 号` : `${player.number} 号放弃开枪`
     );
     this.advanceWhenReady(completeHunterResolution);
     return this.commitPlayerView(playerId);

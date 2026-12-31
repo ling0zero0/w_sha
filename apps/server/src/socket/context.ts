@@ -23,6 +23,7 @@ export interface TakeoverLifecycleMetadata {
   requestId: string;
   state: "pending" | "approved" | "rejected";
   session?: PlayerSession | null;
+  message?: string;
 }
 
 export interface PendingTakeover {
@@ -52,7 +53,7 @@ export interface SocketHandlerContext {
   emitChatMessage: (message: ChatMessage) => void;
   emitLobbyViews: () => void;
   emitPublicGameState: () => void;
-  nightActionPaused: () => RoomActionFailure | null;
+  phasePaused: () => RoomActionFailure | null;
   notifyBots: (force?: boolean) => void;
   schedulePhaseTimeout: () => void;
   syncPhaseClock: () => void;
@@ -158,7 +159,15 @@ export function handlePlayerActionRequest<T, P>(
   }
   try {
     const parsed = parseActionPayload(schema, rawPayload);
-    executeIdempotentAction(context, `player:${playerId}`, event, parsed, ack, () => action(playerId, parsed.payload), afterSuccess);
+    executeIdempotentAction(
+      context,
+      `player:${playerId}`,
+      event,
+      parsed,
+      ack,
+      () => context.phasePaused() ?? action(playerId, parsed.payload),
+      afterSuccess
+    );
   } catch (error) {
     ack(invalidRequest(error));
   }

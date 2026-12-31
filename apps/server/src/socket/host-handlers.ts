@@ -5,8 +5,10 @@ import {
   hostCorrectPlayerLifeRequestSchema,
   hostMovePlayerRequestSchema,
   hostPlayerRequestSchema,
+  hostReorderPlayersRequestSchema,
   hostResolveTakeoverRequestSchema,
   hostUpdateChatModeRequestSchema,
+  hostUpdatePhaseDurationsRequestSchema,
   roleConfigurationSchema
 } from "@werewolf/shared";
 import { z } from "zod";
@@ -58,6 +60,20 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       context,
       ack,
       (payload) => runtime.room.movePlayer(payload.playerId, payload.direction),
+      emitLobbyViews
+    );
+  });
+
+  socket.on("host:reorder-players", (rawPayload, ack) => {
+    if (typeof ack !== "function") return;
+    handleHostActionRequest(
+      socket.data.isHost,
+      rawPayload,
+      hostReorderPlayersRequestSchema,
+      "host:reorder-players",
+      context,
+      ack,
+      (payload) => runtime.room.reorderPlayers(payload.playerIds),
       emitLobbyViews
     );
   });
@@ -217,6 +233,20 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
     );
   });
 
+  socket.on("host:update-phase-durations", (rawPayload, ack) => {
+    if (typeof ack !== "function") return;
+    handleHostActionRequest(
+      socket.data.isHost,
+      rawPayload,
+      hostUpdatePhaseDurationsRequestSchema,
+      "host:update-phase-durations",
+      context,
+      ack,
+      (payload) => runtime.room.updatePhaseDurations(payload.phaseDurations),
+      emitHostLobbyView
+    );
+  });
+
   socket.on("host:add-bot", (rawPayload, ack) => {
     if (typeof ack !== "function") return;
     handleHostActionRequest(
@@ -256,7 +286,34 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       "host:start-game",
       context,
       ack,
-      () => runtime.room.startGame(),
+      () => {
+        const pendingTakeovers = runtime.room.getHostView().takeoverRequests.flatMap((request) => {
+          const delivery = runtime.room.getTakeoverDelivery(request.id);
+          return delivery ? [{ requestId: request.id, ...delivery }] : [];
+        });
+        const result = runtime.room.startGame();
+        if (!result.ok) return result;
+
+        for (const request of pendingTakeovers) {
+          const updateMetadata = request.actionId
+            ? actionLedger.prepareMetadataUpdate(playerLifecycleActionScope, request.actionId)
+            : null;
+          updateMetadata?.({
+            kind: "takeover",
+            requestId: request.requestId,
+            state: "rejected",
+            message: "对局已开始，设备接管申请已取消"
+          });
+          writes.afterCommit(() => {
+            const requester = io.sockets.sockets.get(request.socketId);
+            if (requester?.data.pendingTakeover?.requestId === request.requestId) {
+              delete requester.data.pendingTakeover;
+            }
+            requester?.emit("player:takeover-rejected", { message: "对局已开始，设备接管申请已取消" });
+          });
+        }
+        return result;
+      },
       (result) => {
         if (automaticPhaseProgression && result.ok) syncPhaseClock();
         emitLobbyViews();
@@ -276,7 +333,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       "host:continue-from-dawn",
       context,
       ack,
-      () => runtime.room.continueFromDawn(),
+      () => context.phasePaused() ?? runtime.room.continueFromDawn(),
       () => {
         syncPhaseClock();
         emitLobbyViews();
@@ -296,7 +353,7 @@ export function registerHostHandlers(socket: GameSocket, context: SocketHandlerC
       "host:continue-from-exile",
       context,
       ack,
-      () => runtime.room.continueFromExile(),
+      () => context.phasePaused() ?? runtime.room.continueFromExile(),
       () => {
         syncPhaseClock();
         emitLobbyViews();

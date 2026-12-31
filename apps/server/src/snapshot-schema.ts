@@ -4,6 +4,7 @@ import {
   botKindSchema,
   chatMessageSchema,
   chatModeSchema,
+  phaseDurationsSchema,
   dayVoteTargetSchema,
   gameRecordSchema,
   joinTokenSchema,
@@ -19,7 +20,8 @@ import {
   publicHostInterventionSchema,
   aiBotProfileIdSchema,
   aiModelProfileIdSchema,
-  playerControllerSchema
+  playerControllerSchema,
+  daySkillUseSchema
 } from "@werewolf/shared";
 import { z } from "zod";
 import type { GameRuntimeSnapshot } from "./runtime.js";
@@ -71,7 +73,15 @@ const pendingWitchActionSchema = z
 const pendingHunterResolutionSchema = z
   .object({
     hunterId: playerIdSchema,
-    origin: z.enum(["night", "exile"])
+    origin: z.enum(["night", "exile"]),
+    role: z.enum(["hunter", "wolf-king"]).optional()
+  })
+  .strict();
+
+const deathCauseRecordSchema = z
+  .object({
+    playerId: playerIdSchema,
+    causes: z.array(z.enum(["wolf-attack", "witch-poison", "exile", "hunter-shot", "wolf-king-shot", "host-correction", "self-explode", "duel"])).min(1)
   })
   .strict();
 
@@ -79,6 +89,14 @@ const dayVoteResultSchema = z
   .object({
     voterId: playerIdSchema,
     targetId: playerIdSchema.nullable()
+  })
+  .strict();
+
+const dayVoteHistorySchema = z
+  .object({
+    dayNumber: z.number().int().positive(),
+    ballots: z.array(dayVoteResultSchema),
+    exiledPlayerId: playerIdSchema.nullable()
   })
   .strict();
 
@@ -91,6 +109,7 @@ export const lobbyRoomSnapshotSchema = z
     phase: roomPhaseSchema,
     nightStage: z.enum(["wolf", "seer", "guard", "witch", "complete"]),
     wolfVoteLocked: z.boolean(),
+    wolfVoteRejected: z.boolean().optional(),
     wolfAttackTargetId: playerIdSchema.nullable(),
     witchActionSubmitted: z.boolean(),
     dawnDeathIds: z.array(playerIdSchema),
@@ -102,7 +121,11 @@ export const lobbyRoomSnapshotSchema = z
     speechOrderIds: z.array(playerIdSchema),
     currentSpeakerIndex: z.number().int().min(-1),
     dayVoteResult: z.array(dayVoteResultSchema).nullable(),
+    dayVoteHistory: z.array(dayVoteHistorySchema).optional(),
     exiledPlayerId: playerIdSchema.nullable(),
+    lastExiledPlayerId: playerIdSchema.nullable().optional(),
+    deathCauses: z.array(deathCauseRecordSchema).optional(),
+    daySkillUses: z.array(daySkillUseSchema).optional(),
     currentSpeakerFinished: z.boolean().optional(),
     pendingWitchAction: pendingWitchActionSchema.nullable().optional(),
     guardTargetId: playerIdSchema.nullable().optional(),
@@ -111,8 +134,10 @@ export const lobbyRoomSnapshotSchema = z
     pendingHunterResolution: pendingHunterResolutionSchema.nullable().optional(),
     hunterShotPlayerId: playerIdSchema.nullable().optional(),
     hunterActionSubmitted: z.boolean().optional(),
+    deathSkillUsedPlayerIds: z.array(playerIdSchema).optional(),
     revealedIdiotId: playerIdSchema.nullable().optional(),
     chatMode: chatModeSchema.optional(),
+    phaseDurations: phaseDurationsSchema.partial().optional(),
     dayNumber: z.number().int().positive(),
     gameOutcome: z.enum(["good-win", "wolf-win", "draw", "terminated"]).nullable(),
     gameRecords: z.array(gameRecordSchema),

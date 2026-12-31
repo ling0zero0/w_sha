@@ -1,3 +1,4 @@
+import { DEFAULT_PHASE_DURATION_SECONDS, phaseDurationsSchema } from "@werewolf/shared";
 import { evaluateGameOutcome } from "../game/rules.js";
 import { createReconnectToken, hashReconnectToken } from "./tokens.js";
 import type {
@@ -5,15 +6,18 @@ import type {
   BotKind,
   ChatMessage,
   ChatMode,
+  DaySkillUse,
   DayVoteTarget,
   GameRecord,
   HostLobbyView,
   LobbyPlayer,
+  PhaseDurations,
   PlayerId,
   PlayerSession,
   Role,
   RoleConfiguration,
   TakeoverRequest,
+  TimedStage,
   WolfChatMessage,
   WolfVoteTarget
 } from "@werewolf/shared";
@@ -52,6 +56,14 @@ export interface BotConfigurationLock {
 export interface PendingHunterResolution {
   hunterId: PlayerId;
   origin: "night" | "exile";
+  role?: "hunter" | "wolf-king";
+}
+
+export type DeathCause = "wolf-attack" | "witch-poison" | "exile" | "hunter-shot" | "wolf-king-shot" | "host-correction" | "self-explode" | "duel";
+
+export interface DeathCauseRecord {
+  playerId: PlayerId;
+  causes: DeathCause[];
 }
 
 export interface InternalTakeoverRequest extends TakeoverRequest {
@@ -96,7 +108,7 @@ export interface RoomChatPersistence {
   };
 }
 
-export type TimedStage = "role-reveal" | "wolf" | "seer" | "guard" | "witch" | "hunter" | "dawn" | "last-words" | "day-speech" | "day-vote" | "exile-result";
+export type { TimedStage };
 
 export interface LobbyRoomSnapshot {
   version: 1 | 2 | 3;
@@ -107,6 +119,7 @@ export interface LobbyRoomSnapshot {
   phase: HostLobbyView["phase"];
   nightStage: "wolf" | "seer" | "guard" | "witch" | "complete";
   wolfVoteLocked: boolean;
+  wolfVoteRejected?: boolean;
   wolfAttackTargetId: PlayerId | null;
   witchActionSubmitted: boolean;
   dawnDeathIds: PlayerId[];
@@ -118,7 +131,11 @@ export interface LobbyRoomSnapshot {
   speechOrderIds: PlayerId[];
   currentSpeakerIndex: number;
   dayVoteResult: Array<{ voterId: PlayerId; targetId: PlayerId | null }> | null;
+  dayVoteHistory?: Array<{ dayNumber: number; ballots: Array<{ voterId: PlayerId; targetId: PlayerId | null }>; exiledPlayerId: PlayerId | null }>;
   exiledPlayerId: PlayerId | null;
+  lastExiledPlayerId?: PlayerId | null;
+  deathCauses?: DeathCauseRecord[];
+  daySkillUses?: DaySkillUse[];
   currentSpeakerFinished?: boolean;
   pendingWitchAction?: { saved: boolean; poisonTargetId: PlayerId | null } | null;
   guardTargetId?: PlayerId | null;
@@ -127,8 +144,10 @@ export interface LobbyRoomSnapshot {
   pendingHunterResolution?: PendingHunterResolution | null;
   hunterShotPlayerId?: PlayerId | null;
   hunterActionSubmitted?: boolean;
+  deathSkillUsedPlayerIds?: PlayerId[];
   revealedIdiotId?: PlayerId | null;
   chatMode?: ChatMode;
+  phaseDurations?: Partial<PhaseDurations>;
   dayNumber: number;
   gameOutcome: "good-win" | "wolf-win" | "draw" | "terminated" | null;
   gameRecords: GameRecord[];
@@ -168,6 +187,7 @@ export interface GameState {
   phase: RoomPhase;
   nightStage: NightStage;
   wolfVoteLocked: boolean;
+  wolfVoteRejected: boolean;
   wolfAttackTargetId: PlayerId | null;
   witchActionSubmitted: boolean;
   dawnDeathIds: PlayerId[];
@@ -178,7 +198,11 @@ export interface GameState {
   speechOrderIds: PlayerId[];
   currentSpeakerIndex: number;
   dayVoteResult: Array<{ voterId: PlayerId; targetId: PlayerId | null }> | null;
+  dayVoteHistory: Array<{ dayNumber: number; ballots: Array<{ voterId: PlayerId; targetId: PlayerId | null }>; exiledPlayerId: PlayerId | null }>;
   exiledPlayerId: PlayerId | null;
+  lastExiledPlayerId: PlayerId | null;
+  deathCauses: DeathCauseRecord[];
+  daySkillUses: DaySkillUse[];
   currentSpeakerFinished: boolean;
   pendingWitchAction: { saved: boolean; poisonTargetId: PlayerId | null } | null;
   guardTargetId: PlayerId | null;
@@ -187,8 +211,10 @@ export interface GameState {
   pendingHunterResolution: PendingHunterResolution | null;
   hunterShotPlayerId: PlayerId | null;
   hunterActionSubmitted: boolean;
+  deathSkillUsedPlayerIds: PlayerId[];
   revealedIdiotId: PlayerId | null;
   chatMode: ChatMode;
+  phaseDurations: PhaseDurations;
   dayNumber: number;
   gameOutcome: "good-win" | "wolf-win" | "draw" | "terminated" | null;
   gameRecords: GameRecord[];
@@ -231,6 +257,7 @@ export function createGameState(options: { deferCompletedStages: boolean; chatPe
     phase: "lobby",
     nightStage: "wolf",
     wolfVoteLocked: false,
+    wolfVoteRejected: false,
     wolfAttackTargetId: null,
     witchActionSubmitted: false,
     dawnDeathIds: [],
@@ -241,7 +268,11 @@ export function createGameState(options: { deferCompletedStages: boolean; chatPe
     speechOrderIds: [],
     currentSpeakerIndex: -1,
     dayVoteResult: null,
+    dayVoteHistory: [],
     exiledPlayerId: null,
+    lastExiledPlayerId: null,
+    deathCauses: [],
+    daySkillUses: [],
     currentSpeakerFinished: false,
     pendingWitchAction: null,
     guardTargetId: null,
@@ -250,8 +281,10 @@ export function createGameState(options: { deferCompletedStages: boolean; chatPe
     pendingHunterResolution: null,
     hunterShotPlayerId: null,
     hunterActionSubmitted: false,
+    deathSkillUsedPlayerIds: [],
     revealedIdiotId: null,
     chatMode: "ordered",
+    phaseDurations: phaseDurationsSchema.parse({ ...DEFAULT_PHASE_DURATION_SECONDS }),
     dayNumber: 1,
     gameOutcome: null,
     gameRecords: [],
@@ -264,7 +297,8 @@ export function createGameState(options: { deferCompletedStages: boolean; chatPe
       witch: 0,
       guard: 0,
       hunter: 0,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     }
   };
 }
@@ -335,6 +369,19 @@ export function recordGameEvent(state: GameState, type: GameRecord["type"], deta
   state.gameRecords.push({ type, day: state.dayNumber, detail });
 }
 
+export function recordDeathCause(state: GameState, playerId: PlayerId, cause: DeathCause): void {
+  const record = state.deathCauses.find((candidate) => candidate.playerId === playerId);
+  if (record) {
+    if (!record.causes.includes(cause)) record.causes.push(cause);
+    return;
+  }
+  state.deathCauses.push({ playerId, causes: [cause] });
+}
+
+export function clearDeathCauses(state: GameState, playerId: PlayerId): void {
+  state.deathCauses = state.deathCauses.filter((record) => record.playerId !== playerId);
+}
+
 export function finishCurrentSession(state: GameState, outcome: "good-win" | "wolf-win" | "draw" | "terminated", now: Date): void {
   if (!state.gameSessionId) return;
   state.chatPersistence?.finishSession(state.gameSessionId, {
@@ -364,6 +411,7 @@ export function startNextNight(state: GameState): void {
   state.phase = "first-night";
   state.nightStage = "wolf";
   state.wolfVoteLocked = false;
+  state.wolfVoteRejected = false;
   state.wolfAttackTargetId = null;
   state.witchActionSubmitted = false;
   state.dawnDeathIds = [];
@@ -393,6 +441,7 @@ export function resetGameState(state: GameState): void {
   state.dayNumber = 1;
   state.nightStage = "wolf";
   state.wolfVoteLocked = false;
+  state.wolfVoteRejected = false;
   state.wolfAttackTargetId = null;
   state.witchActionSubmitted = false;
   state.dawnDeathIds = [];
@@ -403,7 +452,11 @@ export function resetGameState(state: GameState): void {
   state.speechOrderIds = [];
   state.currentSpeakerIndex = -1;
   state.dayVoteResult = null;
+  state.dayVoteHistory = [];
   state.exiledPlayerId = null;
+  state.lastExiledPlayerId = null;
+  state.deathCauses = [];
+  state.daySkillUses = [];
   state.currentSpeakerFinished = false;
   state.pendingWitchAction = null;
   state.guardTargetId = null;
@@ -412,6 +465,7 @@ export function resetGameState(state: GameState): void {
   state.pendingHunterResolution = null;
   state.hunterShotPlayerId = null;
   state.hunterActionSubmitted = false;
+  state.deathSkillUsedPlayerIds = [];
   state.revealedIdiotId = null;
   state.gameOutcome = null;
   state.gameRecords = [];
@@ -445,6 +499,7 @@ export function beginGameState(state: GameState, participants: InternalPlayer[],
   state.phase = "role-reveal";
   state.nightStage = "wolf";
   state.wolfVoteLocked = false;
+  state.wolfVoteRejected = false;
   state.wolfAttackTargetId = null;
   state.witchActionSubmitted = false;
   state.dawnDeathIds = [];
@@ -455,7 +510,11 @@ export function beginGameState(state: GameState, participants: InternalPlayer[],
   state.speechOrderIds = [];
   state.currentSpeakerIndex = -1;
   state.dayVoteResult = null;
+  state.dayVoteHistory = [];
   state.exiledPlayerId = null;
+  state.lastExiledPlayerId = null;
+  state.deathCauses = [];
+  state.daySkillUses = [];
   state.currentSpeakerFinished = false;
   state.pendingWitchAction = null;
   state.guardTargetId = null;
@@ -464,6 +523,7 @@ export function beginGameState(state: GameState, participants: InternalPlayer[],
   state.pendingHunterResolution = null;
   state.hunterShotPlayerId = null;
   state.hunterActionSubmitted = false;
+  state.deathSkillUsedPlayerIds = [];
   state.revealedIdiotId = null;
   state.gameRecords = [];
 }

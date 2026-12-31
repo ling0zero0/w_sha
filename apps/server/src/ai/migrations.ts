@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 interface Migration {
   version: number;
   sql: string;
+  disableForeignKeys?: boolean;
 }
 
 const migrations: readonly Migration[] = [
@@ -105,6 +106,28 @@ const migrations: readonly Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_ai_budget_reservations_game
         ON ai_budget_reservations(game_id, created_at);
     `
+  },
+  {
+    version: 4,
+    disableForeignKeys: true,
+    sql: `
+      CREATE TABLE ai_providers_next (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        protocol TEXT NOT NULL CHECK (protocol IN ('openai-compatible-chat', 'openai-responses')),
+        base_url TEXT NOT NULL,
+        enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      INSERT INTO ai_providers_next (id, name, protocol, base_url, enabled, created_at, updated_at)
+      SELECT id, name, protocol, base_url, enabled, created_at, updated_at
+      FROM ai_providers;
+
+      DROP TABLE ai_providers;
+      ALTER TABLE ai_providers_next RENAME TO ai_providers;
+    `
   }
 ];
 
@@ -128,8 +151,11 @@ export function runAiConfigMigrations(database: DatabaseSync): void {
 
   for (const migration of migrations) {
     if (appliedVersions.has(migration.version)) continue;
-    database.exec("BEGIN IMMEDIATE");
+    if (migration.disableForeignKeys) database.exec("PRAGMA foreign_keys = OFF");
+    let transactionStarted = false;
     try {
+      database.exec("BEGIN IMMEDIATE");
+      transactionStarted = true;
       database.exec(migration.sql);
       database
         .prepare(`
@@ -138,9 +164,12 @@ export function runAiConfigMigrations(database: DatabaseSync): void {
       `)
         .run(migration.version, new Date().toISOString());
       database.exec("COMMIT");
+      transactionStarted = false;
     } catch (error) {
-      database.exec("ROLLBACK");
+      if (transactionStarted) database.exec("ROLLBACK");
       throw error;
+    } finally {
+      if (migration.disableForeignKeys) database.exec("PRAGMA foreign_keys = ON");
     }
   }
 }

@@ -21,6 +21,11 @@ export const roomFailures = {
     code: "PLAYER_NOT_FOUND",
     message: "玩家不存在"
   }),
+  invalidPlayerOrder: (): RoomActionFailure => ({
+    ok: false,
+    code: "INVALID_PLAYER_ORDER",
+    message: "玩家座位顺序无效"
+  }),
   invalidReconnectCredentials: (): RoomActionFailure => ({
     ok: false,
     code: "INVALID_RECONNECT_CREDENTIALS",
@@ -65,6 +70,16 @@ export const roomFailures = {
     ok: false,
     code: "NIGHT_ACTION_LOCKED",
     message: "狼人行动已经锁定"
+  }),
+  invalidDayAction: (): RoomActionFailure => ({
+    ok: false,
+    code: "INVALID_DAY_ACTION",
+    message: "当前身份、阶段或目标不允许此白天技能"
+  }),
+  dayActionLocked: (): RoomActionFailure => ({
+    ok: false,
+    code: "DAY_ACTION_LOCKED",
+    message: "该白天技能本局已经使用"
   }),
   chatRateLimited: (): RoomActionFailure => ({
     ok: false,

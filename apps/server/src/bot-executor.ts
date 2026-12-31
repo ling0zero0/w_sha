@@ -1,6 +1,7 @@
 import {
   botIntentSchema,
   chatSendRequestSchema,
+  daySkillRequestSchema,
   dayConfirmVoteRequestSchema,
   daySelectVoteRequestSchema,
   guardProtectRequestSchema,
@@ -26,7 +27,7 @@ export function executeBotIntent(room: LobbyRoom, playerId: PlayerId, rawIntent:
     return { accepted: false, chatMessage: null };
 
   const intent = botIntentSchema.parse(rawIntent);
-  if (paused && intent.type !== "confirm-role") {
+  if (paused) {
     return { accepted: false, chatMessage: null };
   }
 
@@ -61,6 +62,10 @@ export function executeBotIntent(room: LobbyRoom, playerId: PlayerId, rawIntent:
     case "hunter-shoot": {
       const payload = hunterShootRequestSchema.parse(intent.payload);
       return result(room.shootAsHunter(playerId, payload.target));
+    }
+    case "day-skill": {
+      const payload = daySkillRequestSchema.parse(intent.payload);
+      return result(room.submitDaySkillAction(playerId, payload));
     }
     case "finish-speaking":
       return result(room.finishSpeaking(playerId));

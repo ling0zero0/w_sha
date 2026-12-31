@@ -33,6 +33,8 @@ export type AiProviderErrorCode =
   | "PROVIDER_ERROR"
   | "REQUEST_REJECTED"
   | "NETWORK_ERROR"
+  | "DNS_ERROR"
+  | "CONNECTION_REFUSED"
   | "TIMEOUT"
   | "CANCELLED"
   | "INVALID_RESPONSE";

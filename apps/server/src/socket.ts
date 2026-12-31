@@ -23,6 +23,7 @@ import { BudgetLedger } from "./ai/budget-ledger.js";
 import { LlmBotAdapter } from "./ai/llm-bot-adapter.js";
 import { DeterministicBotAdapter } from "./bot-manager.js";
 import type { TimedStage } from "./room.js";
+import { resolveStageTiming as computeStageTiming } from "./phase-timing.js";
 import { invalidRequest, type GameSocketServer, type SocketData, type SocketHandlerContext } from "./socket/context.js";
 import { registerHostHandlers } from "./socket/host-handlers.js";
 import { registerPlayerHandlers } from "./socket/player-handlers.js";
@@ -31,19 +32,6 @@ import { createSocketOriginPolicy } from "./socket-origin.js";
 
 const reconnectGraceMs = 15_000;
 
-const stageTiming: Record<TimedStage, { minimumMs: number; maximumMs: number }> = {
-  "role-reveal": { minimumMs: 5_000, maximumMs: 120_000 },
-  wolf: { minimumMs: 10_000, maximumMs: 90_000 },
-  seer: { minimumMs: 5_000, maximumMs: 30_000 },
-  guard: { minimumMs: 5_000, maximumMs: 30_000 },
-  witch: { minimumMs: 5_000, maximumMs: 30_000 },
-  hunter: { minimumMs: 5_000, maximumMs: 30_000 },
-  dawn: { minimumMs: 8_000, maximumMs: 8_000 },
-  "last-words": { minimumMs: 10_000, maximumMs: 60_000 },
-  "day-speech": { minimumMs: 10_000, maximumMs: 60_000 },
-  "day-vote": { minimumMs: 8_000, maximumMs: 30_000 },
-  "exile-result": { minimumMs: 8_000, maximumMs: 8_000 }
-};
 
 export interface AttachSocketServerOptions {
   server: HttpServer;
@@ -77,7 +65,18 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     actionLedger: providedActionLedger
   } = options;
   if (automaticPhaseProgression) runtime.room.enableDeferredStageAdvancement();
-  const activeStageTiming = { ...stageTiming, ...stageTimingOverrides };
+  function resolveStageTiming(stage: TimedStage): { minimumMs: number; maximumMs: number } {
+    const exileArrowCount =
+      stage === "exile-result"
+        ? (runtime.room.getHostView().dayState?.voteResult?.ballots ?? []).filter((ballot) => ballot.target).length
+        : 0;
+    return computeStageTiming({
+      stage,
+      configuredMs: runtime.room.getPhaseDurations()[stage] * 1_000,
+      exileArrowCount,
+      override: stageTimingOverrides[stage]
+    });
+  }
   const socketOriginPolicy = createSocketOriginPolicy({
     publicAddress: runtime.room.localAddress,
     publicPort: runtime.room.webPort,
@@ -152,7 +151,7 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     const stageKey = runtime.room.getTimedStageKey();
     const clock = runtime.phaseClock.view();
     if (!stage || !stageKey || clock.status !== "running") return;
-    const timing = activeStageTiming[stage];
+    const timing = resolveStageTiming(stage);
     const minimumRemainingThreshold = timing.maximumMs - timing.minimumMs;
     const completed = runtime.room.isTimedStageComplete();
     const delayMs = completed ? Math.max(0, clock.remainingMs - minimumRemainingThreshold) : clock.remainingMs;
@@ -191,12 +190,12 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     }
     if (stageKey !== scheduledStageKey) {
       scheduledStageKey = stageKey;
-      runtime.phaseClock.start(activeStageTiming[stage].maximumMs);
+      runtime.phaseClock.start(resolveStageTiming(stage).maximumMs);
     }
     schedulePhaseTimeout();
   }
 
-  function nightActionPaused(): RoomActionFailure | null {
+  function phasePaused(): RoomActionFailure | null {
     return runtime.isPhasePaused()
       ? {
           ok: false,
@@ -271,7 +270,7 @@ export function attachSocketServer(options: AttachSocketServerOptions) {
     emitHostLobbyView,
     emitLobbyViews,
     emitPublicGameState,
-    nightActionPaused,
+    phasePaused,
     notifyBots: (force = false) => writes.afterCommit(() => botManager?.notify(force)),
     schedulePhaseTimeout,
     syncPhaseClock

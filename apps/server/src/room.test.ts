@@ -35,6 +35,32 @@ function startConfiguredRoom(configuration: RoleConfigurationInput, nicknames: s
 }
 
 describe("lobby room", () => {
+  it("reorders seats from the host drag order and rejects invalid permutations", () => {
+    const room = createRoom();
+    const sessions = ["林野", "阿岚", "青禾"].map((nickname, index) =>
+      room.join({ roomCode: "123456", joinToken: token, nickname }, `socket-reorder-${index}`)
+    );
+    const ids = sessions.map((session) => {
+      if (!session.ok) throw new Error("test setup failed");
+      return session.data.lobby.selfId;
+    });
+    expect(room.reorderPlayers([ids[2]!, ids[0]!, ids[1]!])).toMatchObject({ ok: true });
+    expect(room.getHostView().players.map((player) => player.id)).toEqual([ids[2], ids[0], ids[1]]);
+    expect(room.getHostView().players.map((player) => player.number)).toEqual([1, 2, 3]);
+    expect(room.reorderPlayers([ids[0]!, ids[0]!])).toMatchObject({ ok: false, code: "INVALID_PLAYER_ORDER" });
+    expect(room.getHostView().players.map((player) => player.id)).toEqual([ids[2], ids[0], ids[1]]);
+  });
+
+  it("stores host-customized phase durations and rejects out-of-range values", () => {
+    const room = createRoom();
+    expect(room.getHostView().phaseDurations).toMatchObject({ "day-speech": 60, wolf: 90 });
+    const updated = room.updatePhaseDurations({ ...room.getPhaseDurations(), "day-speech": 45 });
+    expect(updated).toMatchObject({ ok: true });
+    expect(room.getHostView().phaseDurations["day-speech"]).toBe(45);
+    expect(() => room.updatePhaseDurations({ ...room.getPhaseDurations(), wolf: 1 })).toThrow();
+    expect(room.getHostView().phaseDurations.wolf).toBe(90);
+  });
+
   it("joins players, assigns stable numbers, and exposes public fields only", () => {
     const room = createRoom();
     const first = room.join({ roomCode: "123456", joinToken: token, nickname: "林野" }, "socket-a");
@@ -364,7 +390,20 @@ describe("lobby room", () => {
     room.selectWolfTarget(wolves[1]!.selfId, wolves[0]!.selfId);
     expect(room.confirmWolfVote(wolves[1]!.selfId, true)).toMatchObject({
       ok: true,
-      data: { wolfAction: { locked: true } }
+      data: { wolfAction: { locked: false, rejected: true, target: null, confirmed: false } }
+    });
+    expect(room.getPlayerView(wolves[0]!.selfId)?.wolfAction).toMatchObject({
+      locked: false,
+      rejected: true,
+      target: null,
+      confirmed: false
+    });
+    room.selectWolfTarget(wolves[0]!.selfId, "no-kill");
+    room.confirmWolfVote(wolves[0]!.selfId, true);
+    room.selectWolfTarget(wolves[1]!.selfId, "no-kill");
+    expect(room.confirmWolfVote(wolves[1]!.selfId, true)).toMatchObject({
+      ok: true,
+      data: { wolfAction: { locked: true, rejected: false } }
     });
     expect(room.getHostView().nightProgress).toEqual({
       stage: "night-action",
@@ -420,6 +459,11 @@ describe("lobby room", () => {
       data: { phase: "dawn", dawnResult: { deaths: [] } }
     });
     expect(room.getHostView()).toMatchObject({ phase: "dawn", dawnResult: { deaths: [] } });
+    expect(room.getPlayerView(seer.selfId)?.seerInsight).toMatchObject({
+      inspectedPlayer: { id: wolf.selfId },
+      result: "wolf"
+    });
+    expect(room.getPlayerView(witch.selfId)?.seerInsight).toBeNull();
     expect(JSON.stringify(room.getHostView())).not.toMatch(/attackedPlayer|antidote|poison|inspectedPlayer|result.*wolf/);
   });
 
@@ -462,7 +506,27 @@ describe("lobby room", () => {
         .map((player) => player.id)
         .sort()
     ).toEqual([villagers[0]!.selfId, villagers[1]!.selfId].sort());
+    expect(room.createSnapshot().deathCauses).toEqual([
+      { playerId: villagers[0]!.selfId, causes: ["wolf-attack"] },
+      { playerId: villagers[1]!.selfId, causes: ["witch-poison"] }
+    ]);
     expect(JSON.stringify(dawn)).not.toMatch(/wolfAttack|poisonTarget|deathCause/);
+  });
+
+  it("defaults death causes when restoring a legacy snapshot", () => {
+    const { room } = startConfiguredRoom({ wolf: 1, villager: 1, seer: 1, witch: 0 }, ["林野", "阿岚", "青禾"]);
+    const snapshot = room.createSnapshot();
+    delete snapshot.deathCauses;
+    delete snapshot.daySkillUses;
+
+    const restored = new LobbyRoom({
+      localAddress: "192.168.1.20",
+      webPort: 5173,
+      snapshot
+    });
+
+    expect(restored.createSnapshot().deathCauses).toEqual([]);
+    expect(restored.createSnapshot().daySkillUses).toEqual([]);
   });
 
   it("lets the guard block a wolf attack, empty-protect, and not protect the same player consecutively", () => {
@@ -517,6 +581,10 @@ describe("lobby room", () => {
       ok: true,
       data: { phase: "game-over", gameResult: { outcome: "draw" } }
     });
+    expect(room.createSnapshot().deathCauses).toEqual([
+      { playerId: hunter.selfId, causes: ["wolf-attack"] },
+      { playerId: wolf.selfId, causes: ["hunter-shot"] }
+    ]);
   });
 
   it("clears a pending hunter shot on termination and preserves the final result", () => {
@@ -566,6 +634,151 @@ describe("lobby room", () => {
     });
   });
 
+  it("gives wolf king the shared wolf action and a pending shot after wolf attack", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 0, wolfKing: 1, villager: 2, seer: 0, witch: 0, guard: 1 },
+      ["林野", "阿岚", "青禾", "南星"]
+    );
+    const wolfKing = views.find((view) => view.privateRole?.role === "wolf-king")!;
+    const guard = views.find((view) => view.privateRole?.role === "guard")!;
+    const villager = views.find((view) => view.privateRole?.role === "villager")!;
+
+    expect(wolfKing.wolfAction).not.toBeNull();
+    expect(wolfKing.privateRole?.wolfTeammates).toEqual([]);
+    room.selectWolfTarget(wolfKing.selfId, wolfKing.selfId);
+    room.confirmWolfVote(wolfKing.selfId, true);
+    room.protectAsGuard(guard.selfId, null);
+
+    expect(room.getHostView()).toMatchObject({
+      phase: "dawn",
+      dayState: { hunterPending: true },
+      gameResult: null
+    });
+    expect(room.getPlayerView(wolfKing.selfId)?.hunterAction).toMatchObject({ active: true, submitted: false });
+    const snapshot = room.createSnapshot();
+    const { role: _role, ...legacyPendingResolution } = snapshot.pendingHunterResolution!;
+    const restored = new LobbyRoom({
+      localAddress: "192.168.1.20",
+      webPort: 5173,
+      snapshot: { ...snapshot, pendingHunterResolution: legacyPendingResolution }
+    });
+    expect(restored.getPlayerView(wolfKing.selfId)?.hunterAction).toMatchObject({ active: true, submitted: false });
+    expect(restored.shootAsHunter(wolfKing.selfId, villager.selfId)).toMatchObject({
+      ok: true,
+      data: { phase: "game-over", gameResult: { outcome: "good-win" } }
+    });
+    expect(restored.createSnapshot().deathCauses).toEqual([
+      { playerId: wolfKing.selfId, causes: ["wolf-attack"] },
+      { playerId: villager.selfId, causes: ["wolf-king-shot"] }
+    ]);
+  });
+
+  it("does not give wolf king a shot when witch poison is part of the death", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 0, wolfKing: 1, villager: 2, seer: 0, witch: 1 },
+      ["林野", "阿岚", "青禾", "南星"]
+    );
+    const wolfKing = views.find((view) => view.privateRole?.role === "wolf-king")!;
+    const witch = views.find((view) => view.privateRole?.role === "witch")!;
+
+    room.selectWolfTarget(wolfKing.selfId, wolfKing.selfId);
+    room.confirmWolfVote(wolfKing.selfId, true);
+    room.submitWitchAction(witch.selfId, { action: "poison", target: wolfKing.selfId });
+
+    expect(room.getHostView()).toMatchObject({ phase: "game-over", gameResult: { outcome: "good-win" } });
+    expect(room.getPlayerView(wolfKing.selfId)?.hunterAction?.active).toBe(false);
+    expect(room.createSnapshot().deathCauses).toEqual([
+      { playerId: wolfKing.selfId, causes: ["witch-poison", "wolf-attack"] }
+    ]);
+  });
+
+  it("allows each wolf king to use the death shot only once across nights", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 1, wolfKing: 1, villager: 4, seer: 0, witch: 0, guard: 1 },
+      ["林野", "阿岚", "青禾", "南星", "石川", "顾遥", "周岑"]
+    );
+    const wolf = views.find((view) => view.privateRole?.role === "wolf")!;
+    const wolfKing = views.find((view) => view.privateRole?.role === "wolf-king")!;
+    const guard = views.find((view) => view.privateRole?.role === "guard")!;
+    const villagers = views.filter((view) => view.privateRole?.role === "villager");
+
+    room.selectWolfTarget(wolf.selfId, wolfKing.selfId);
+    room.confirmWolfVote(wolf.selfId, true);
+    room.selectWolfTarget(wolfKing.selfId, wolfKing.selfId);
+    room.confirmWolfVote(wolfKing.selfId, true);
+    room.protectAsGuard(guard.selfId, null);
+    expect(room.getHostView().dayState).toMatchObject({ hunterPending: true });
+    expect(room.shootAsHunter(wolfKing.selfId, villagers[0]!.selfId)).toMatchObject({ ok: true, data: { phase: "dawn" } });
+
+    expect(room.continueFromDawn()).toMatchObject({ ok: true });
+    while (["last-words", "day-speech"].includes(room.getHostView().phase)) room.skipCurrentDayStage();
+    for (const voterId of room.getHostView().dayState!.alivePlayerIds) {
+      room.selectDayVote(voterId, "abstain");
+      room.confirmDayVote(voterId, true);
+    }
+    expect(room.continueFromExile()).toMatchObject({ ok: true });
+
+    room.selectWolfTarget(wolf.selfId, villagers[1]!.selfId);
+    room.confirmWolfVote(wolf.selfId, true);
+    room.protectAsGuard(guard.selfId, null);
+    expect(room.getHostView()).toMatchObject({ phase: "dawn", dayState: { hunterPending: false }, gameResult: null });
+  });
+
+  it("chains a wolf king response after a hunter shoots the wolf king", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 1, wolfKing: 1, villager: 1, seer: 0, witch: 0, hunter: 1 },
+      ["林野", "阿岚", "青禾", "南星"]
+    );
+    const wolf = views.find((view) => view.privateRole?.role === "wolf")!;
+    const wolfKing = views.find((view) => view.privateRole?.role === "wolf-king")!;
+    const hunter = views.find((view) => view.privateRole?.role === "hunter")!;
+
+    room.selectWolfTarget(wolf.selfId, hunter.selfId);
+    room.confirmWolfVote(wolf.selfId, true);
+    room.selectWolfTarget(wolfKing.selfId, hunter.selfId);
+    room.confirmWolfVote(wolfKing.selfId, true);
+
+    expect(room.shootAsHunter(hunter.selfId, wolfKing.selfId)).toMatchObject({
+      ok: true,
+      data: { phase: "dawn", gameResult: null }
+    });
+    expect(room.getPlayerView(wolfKing.selfId)?.hunterAction).toMatchObject({ active: true, submitted: false });
+    expect(room.shootAsHunter(wolfKing.selfId, wolf.selfId)).toMatchObject({
+      ok: true,
+      data: { phase: "game-over", gameResult: { outcome: "draw" } }
+    });
+  });
+
+  it("lets an exiled wolf king shoot before resolving the winner", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 0, wolfKing: 1, villager: 2, seer: 0, witch: 0, guard: 1 },
+      ["林野", "阿岚", "青禾", "南星"]
+    );
+    const wolfKing = views.find((view) => view.privateRole?.role === "wolf-king")!;
+    const guard = views.find((view) => view.privateRole?.role === "guard")!;
+    const villager = views.find((view) => view.privateRole?.role === "villager")!;
+
+    room.selectWolfTarget(wolfKing.selfId, "no-kill");
+    room.confirmWolfVote(wolfKing.selfId, true);
+    room.protectAsGuard(guard.selfId, null);
+    room.continueFromDawn();
+    while (room.getHostView().phase === "day-speech") room.skipCurrentDayStage();
+    for (const voterId of room.getHostView().dayState!.alivePlayerIds) {
+      room.selectDayVote(voterId, voterId === wolfKing.selfId ? "abstain" : wolfKing.selfId);
+      room.confirmDayVote(voterId, true);
+    }
+
+    expect(room.getHostView()).toMatchObject({
+      phase: "exile-result",
+      dayState: { hunterPending: true, voteResult: { exiledPlayer: { id: wolfKing.selfId } } },
+      gameResult: null
+    });
+    expect(room.shootAsHunter(wolfKing.selfId, villager.selfId)).toMatchObject({
+      ok: true,
+      data: { phase: "game-over", gameResult: { outcome: "good-win" } }
+    });
+  });
+
   it("lets an exiled hunter shoot before resolving the winner", () => {
     const { room, views } = startConfiguredRoom({ wolf: 1, villager: 2, seer: 0, witch: 0, guard: 1, hunter: 1 }, ["林野", "阿岚", "青禾", "南星", "石川"]);
     const wolf = views.find((view) => view.privateRole?.role === "wolf")!;
@@ -592,6 +805,10 @@ describe("lobby room", () => {
       ok: true,
       data: { phase: "game-over", gameResult: { outcome: "good-win" } }
     });
+    expect(room.createSnapshot().deathCauses).toEqual([
+      { playerId: hunter.selfId, causes: ["exile"] },
+      { playerId: wolf.selfId, causes: ["hunter-shot"] }
+    ]);
   });
 
   it("reveals an exiled idiot, preserves the reveal, and removes their vote", () => {
@@ -617,6 +834,7 @@ describe("lobby room", () => {
       }
     });
     expect(room.getHostView().players.find((player) => player.id === idiot.selfId)?.alive).toBe(true);
+    expect(room.createSnapshot().deathCauses).toEqual([]);
     const idiotNickname = room.getHostView().players.find((player) => player.id === idiot.selfId)!.nickname;
     expect(room.createSnapshot().gameRecords).not.toContainEqual(
       expect.objectContaining({
@@ -646,7 +864,7 @@ describe("lobby room", () => {
     expect(restored.getPlayerView(idiot.selfId)?.dayVote).toMatchObject({ eligible: false, candidates: [] });
   });
 
-  it("treats tied wolf votes as no attack before witch action", () => {
+  it("sends tied wolf votes back for another round and advances after agreement", () => {
     const room = createRoom();
     const sessions = ["林野", "阿岚", "青禾", "南星", "石川"].map((nickname, index) =>
       room.join({ roomCode: "123456", joinToken: token, nickname }, `socket-${index}`)
@@ -670,7 +888,24 @@ describe("lobby room", () => {
     room.selectWolfTarget(wolves[0]!.selfId, villager.selfId);
     room.confirmWolfVote(wolves[0]!.selfId, true);
     room.selectWolfTarget(wolves[1]!.selfId, "no-kill");
-    room.confirmWolfVote(wolves[1]!.selfId, true);
+    expect(room.confirmWolfVote(wolves[1]!.selfId, true)).toMatchObject({
+      ok: true,
+      data: { wolfAction: { locked: false, rejected: true, target: null, confirmed: false } }
+    });
+    expect(room.getPlayerView(wolves[0]!.selfId)?.wolfAction).toMatchObject({
+      locked: false,
+      rejected: true,
+      target: null,
+      confirmed: false
+    });
+    expect(room.getPlayerView(seer.selfId)?.seerAction?.active).toBe(false);
+    room.selectWolfTarget(wolves[0]!.selfId, "no-kill");
+    room.confirmWolfVote(wolves[0]!.selfId, true);
+    room.selectWolfTarget(wolves[1]!.selfId, "no-kill");
+    expect(room.confirmWolfVote(wolves[1]!.selfId, true)).toMatchObject({
+      ok: true,
+      data: { wolfAction: { locked: true, rejected: false } }
+    });
     room.inspectAsSeer(seer.selfId, wolves[0]!.selfId);
     expect(room.getPlayerView(witch.selfId)?.witchAction?.attackedPlayer).toBeNull();
     expect(room.submitWitchAction(witch.selfId, { action: "save" })).toMatchObject({
@@ -1002,12 +1237,44 @@ describe("lobby room", () => {
       const privateView = room.getPlayerView(voterId)!;
       expect(privateView.dayVote?.target).toBe(choice);
       expect(JSON.stringify(room.getHostView())).not.toContain(`"target":"${target}"`);
+      expect(privateView.dayState?.voteProgress?.votes).toBeUndefined();
       room.confirmDayVote(voterId, true);
+      if (room.getHostView().phase === "day-vote") {
+        const liveRow = room.getHostView().dayState?.voteProgress?.votes?.find((row) => row.voter.id === voterId);
+        expect(liveRow).toMatchObject({ eligible: true, confirmed: true });
+        expect(liveRow?.target?.id ?? null).toBe(choice === "abstain" ? null : choice);
+      }
     }
     const result = room.getHostView();
     expect(result.phase).toBe("exile-result");
     expect(result.dayState?.voteResult?.exiledPlayer?.id).toBe(target);
     expect(result.dayState?.voteResult?.ballots).toHaveLength(aliveIds.length);
+    expect(result.dayState?.voteResult?.turnout).toEqual({ confirmed: aliveIds.length, total: aliveIds.length });
+  });
+
+  it("allows exile last words and skips night victims' last words from the second dawn", () => {
+    const { room, views } = startConfiguredRoom({ wolf: 1, villager: 3, seer: 1, witch: 0 }, ["林野", "阿岚", "青禾", "南星", "石川"]);
+    const wolf = views.find((view) => view.privateRole?.role === "wolf")!;
+    const [exiled, victim] = views.filter((view) => view.privateRole?.role === "villager");
+    room.skipCurrentNightStage();
+    room.skipCurrentNightStage();
+    expect(room.continueFromDawn()).toMatchObject({ ok: true, data: { phase: "day-speech" } });
+    for (const speaker of room.getHostView().dayState!.speechOrder) room.finishSpeaking(speaker.id);
+    for (const { selfId } of views) {
+      room.selectDayVote(selfId, selfId === exiled!.selfId ? "abstain" : exiled!.selfId);
+      room.confirmDayVote(selfId, true);
+    }
+    expect(room.continueFromExile()).toMatchObject({
+      ok: true,
+      data: { phase: "last-words", dayState: { currentSpeaker: { id: exiled!.selfId }, voteResult: { exiledPlayer: { id: exiled!.selfId } } } }
+    });
+    room.finishSpeaking(exiled!.selfId);
+    room.selectWolfTarget(wolf.selfId, victim!.selfId);
+    room.confirmWolfVote(wolf.selfId, true);
+    expect(room.skipCurrentNightStage()).toMatchObject({ ok: true, data: { phase: "dawn", dawnResult: { deaths: [{ id: victim!.selfId }] } } });
+    expect(room.skipCurrentTimedStage()).toMatchObject({ ok: true, data: { phase: "day-speech" } });
+    expect(room.getPlayerView(victim!.selfId)?.publicChat.canSend).toBe(false);
+    expect(room.getHostView().dayState!.speechOrder.map((speaker) => speaker.id)).not.toContain(victim!.selfId);
   });
 
   it("advances immediately when the current speaker finishes in deferred mode", () => {
@@ -1073,6 +1340,75 @@ describe("lobby room", () => {
       phase: "exile-result",
       dayState: { voteResult: { exiledPlayer: null } }
     });
+  });
+
+  it("shares the previous exile's alignment only with the living gravekeeper and restores it from a snapshot", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 2, villager: 2, seer: 0, witch: 0, gravekeeper: 1 },
+      ["林野", "阿岚", "青禾", "南星", "石川"]
+    );
+    const gravekeeper = views.find((view) => view.privateRole?.role === "gravekeeper")!;
+    const wolves = views.filter((view) => view.privateRole?.role === "wolf");
+    const villagers = views.filter((view) => view.privateRole?.role === "villager");
+
+    expect(gravekeeper.gravekeeperInsight).toBe("not-yet");
+    expect(views.filter((view) => view.selfId !== gravekeeper.selfId).every((view) => view.gravekeeperInsight === null)).toBe(true);
+    expect(JSON.stringify(room.getHostView())).not.toContain("gravekeeperInsight");
+
+    for (const wolf of wolves) {
+      room.selectWolfTarget(wolf.selfId, "no-kill");
+      room.confirmWolfVote(wolf.selfId, true);
+    }
+    room.continueFromDawn();
+    while (room.getHostView().phase === "day-speech") room.skipCurrentDayStage();
+    const firstDayVoters = room.getHostView().dayState!.alivePlayerIds;
+    firstDayVoters.forEach((voterId, index) => {
+      const target = index === 0 ? firstDayVoters[1]! : index === 1 ? firstDayVoters[0]! : "abstain";
+      room.selectDayVote(voterId, target);
+      room.confirmDayVote(voterId, true);
+    });
+
+    expect(room.getHostView().dayState?.voteResult?.exiledPlayer).toBeNull();
+    room.continueFromExile();
+    expect(room.getPlayerView(gravekeeper.selfId)?.gravekeeperInsight).toBe("no-exile");
+
+    const livingWolf = wolves[0]!;
+    const nextLivingWolf = wolves[1]!;
+    for (const wolf of wolves) {
+      room.selectWolfTarget(wolf.selfId, "no-kill");
+      room.confirmWolfVote(wolf.selfId, true);
+    }
+    room.continueFromDawn();
+    while (room.getHostView().phase === "day-speech") room.skipCurrentDayStage();
+    for (const voterId of room.getHostView().dayState!.alivePlayerIds) {
+      room.selectDayVote(voterId, voterId === livingWolf.selfId ? "abstain" : livingWolf.selfId);
+      room.confirmDayVote(voterId, true);
+    }
+
+    expect(room.getHostView().dayState?.voteResult?.exiledPlayer?.id).toBe(livingWolf.selfId);
+    room.continueFromExile();
+    room.finishSpeaking(livingWolf.selfId);
+    expect(room.getPlayerView(gravekeeper.selfId)?.gravekeeperInsight).toBe("wolf");
+
+    const restored = new LobbyRoom({
+      localAddress: "192.168.1.20",
+      webPort: 5173,
+      snapshot: room.createSnapshot()
+    });
+    expect(restored.getPlayerView(gravekeeper.selfId)?.gravekeeperInsight).toBe("wolf");
+    expect(restored.getPlayerView(nextLivingWolf.selfId)?.gravekeeperInsight).toBeNull();
+
+    room.selectWolfTarget(nextLivingWolf.selfId, "no-kill");
+    room.confirmWolfVote(nextLivingWolf.selfId, true);
+    room.continueFromDawn();
+    while (room.getHostView().phase === "day-speech") room.skipCurrentDayStage();
+    for (const voterId of room.getHostView().dayState!.alivePlayerIds) {
+      room.selectDayVote(voterId, voterId === villagers[0]!.selfId ? "abstain" : villagers[0]!.selfId);
+      room.confirmDayVote(voterId, true);
+    }
+    room.continueFromExile();
+    room.finishSpeaking(villagers[0]!.selfId);
+    expect(room.getPlayerView(gravekeeper.selfId)?.gravekeeperInsight).toBe("good");
   });
 
   it("treats unconfirmed timeout ballots as abstentions and starts the next night", () => {
@@ -1360,5 +1696,140 @@ describe("lobby room", () => {
       ok: true,
       data: { view: { phase: "game-over", gameResult: { outcome: "good-win" } } }
     });
+  });
+
+  it("lets a white wolf king explode once, take a live target, skip the day, and persist the use", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 1, whiteWolfKing: 1, villager: 2, seer: 0, witch: 0, hunter: 1 },
+      ["林野", "阿岚", "青禾", "南星", "石川"]
+    );
+    const whiteWolfKing = views.find((view) => view.privateRole?.role === "white-wolf-king")!;
+    const wolves = views.filter((view) => view.privateRole && ["wolf", "white-wolf-king"].includes(view.privateRole.role));
+    const target = views.find((view) => view.privateRole?.role === "villager")!;
+
+    for (const wolf of wolves) {
+      room.selectWolfTarget(wolf.selfId, "no-kill");
+      room.confirmWolfVote(wolf.selfId, true);
+    }
+    if (room.getHostView().phase === "first-night") room.skipCurrentNightStage();
+    room.continueFromDawn();
+
+    expect(room.getPlayerView(whiteWolfKing.selfId)?.daySkillAction).toMatchObject({ active: true, kind: "self-explode", used: false });
+    expect(room.submitWhiteWolfKingExplosion(whiteWolfKing.selfId, target.selfId)).toMatchObject({
+      ok: true,
+      data: { phase: "first-night", daySkillAction: { active: false, used: true } }
+    });
+    expect(room.createSnapshot().deathCauses).toEqual([
+      { playerId: whiteWolfKing.selfId, causes: ["self-explode"] },
+      { playerId: target.selfId, causes: ["self-explode"] }
+    ]);
+    expect(room.getPlayerView(whiteWolfKing.selfId)?.publicChat.messages.at(-1)?.content).toMatchObject({
+      kind: "system",
+      text: expect.stringContaining("目标为好人阵营")
+    });
+    expect(room.getHostView().dayState).toBeNull();
+
+    const restored = new LobbyRoom({ localAddress: "192.168.1.20", webPort: 5173, snapshot: room.createSnapshot() });
+    expect(restored.getPlayerView(whiteWolfKing.selfId)?.daySkillAction).toMatchObject({ active: false, used: true });
+  });
+
+  it("does not let a hunter shoot after the White Wolf King takes them", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 1, whiteWolfKing: 1, villager: 2, seer: 1, witch: 0, hunter: 1 },
+      ["林野", "阿岚", "青禾", "南星", "石川", "顾遥"]
+    );
+    const whiteWolfKing = views.find((view) => view.privateRole?.role === "white-wolf-king")!;
+    const wolves = views.filter((view) => view.privateRole && ["wolf", "white-wolf-king"].includes(view.privateRole.role));
+    const hunter = views.find((view) => view.privateRole?.role === "hunter")!;
+
+    for (const wolf of wolves) {
+      room.selectWolfTarget(wolf.selfId, "no-kill");
+      room.confirmWolfVote(wolf.selfId, true);
+    }
+    if (room.getHostView().phase === "first-night") room.skipCurrentNightStage();
+    room.continueFromDawn();
+
+    if (room.getHostView().dayState?.currentSpeaker?.id === whiteWolfKing.selfId) room.finishSpeaking(whiteWolfKing.selfId);
+    expect(room.getHostView().dayState?.currentSpeaker?.id).not.toBe(whiteWolfKing.selfId);
+    expect(room.submitWhiteWolfKingExplosion(whiteWolfKing.selfId, hunter.selfId)).toMatchObject({
+      ok: true,
+      data: { phase: "first-night", daySkillAction: { used: true } }
+    });
+    expect(room.getPlayerView(hunter.selfId)?.hunterAction?.active).toBe(false);
+    expect(room.createSnapshot().pendingHunterResolution).toBeNull();
+    expect(room.createSnapshot().deathCauses).toEqual([
+      { playerId: whiteWolfKing.selfId, causes: ["self-explode"] },
+      { playerId: hunter.selfId, causes: ["self-explode"] }
+    ]);
+  });
+
+  it("rejects a white wolf king explosion when they are the last wolf", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 0, whiteWolfKing: 1, villager: 2, seer: 1, witch: 0 },
+      ["林野", "阿岚", "青禾", "南星"]
+    );
+    const whiteWolfKing = views.find((view) => view.privateRole?.role === "white-wolf-king")!;
+    const wolves = views.filter((view) => view.privateRole && ["wolf", "white-wolf-king"].includes(view.privateRole.role));
+    const target = views.find((view) => view.privateRole?.role === "villager")!;
+    for (const wolf of wolves) {
+      room.selectWolfTarget(wolf.selfId, "no-kill");
+      room.confirmWolfVote(wolf.selfId, true);
+    }
+    if (room.getHostView().phase === "first-night") room.skipCurrentNightStage();
+    room.continueFromDawn();
+
+    expect(room.getPlayerView(whiteWolfKing.selfId)?.daySkillAction).toMatchObject({ active: false, kind: "self-explode", used: false });
+    expect(room.submitWhiteWolfKingExplosion(whiteWolfKing.selfId, target.selfId)).toMatchObject({ ok: false, code: "INVALID_DAY_ACTION" });
+    expect(room.getHostView().phase).toBe("day-speech");
+  });
+
+  it("lets the knight duel a wolf king at any point in day speech without granting a death shot", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 1, wolfKing: 1, villager: 2, seer: 0, witch: 0, knight: 1 },
+      ["林野", "阿岚", "青禾", "南星", "石川"]
+    );
+    const wolfKing = views.find((view) => view.privateRole?.role === "wolf-king")!;
+    const knight = views.find((view) => view.privateRole?.role === "knight")!;
+    const wolves = views.filter((view) => view.privateRole && ["wolf", "wolf-king"].includes(view.privateRole.role));
+    for (const wolf of wolves) {
+      room.selectWolfTarget(wolf.selfId, "no-kill");
+      room.confirmWolfVote(wolf.selfId, true);
+    }
+    if (room.getHostView().phase === "first-night") room.skipCurrentNightStage();
+    room.continueFromDawn();
+
+    if (room.getHostView().dayState?.currentSpeaker?.id === knight.selfId) room.finishSpeaking(knight.selfId);
+    expect(room.getHostView().dayState?.currentSpeaker?.id).not.toBe(knight.selfId);
+
+    expect(room.submitKnightDuel(knight.selfId, wolfKing.selfId)).toMatchObject({
+      ok: true,
+      data: { phase: "first-night", daySkillAction: { active: false, used: true } }
+    });
+    expect(room.getPlayerView(wolfKing.selfId)?.hunterAction?.active).toBe(false);
+    expect(room.getHostView().dayState).toBeNull();
+    expect(room.createSnapshot().deathCauses).toEqual([{ playerId: wolfKing.selfId, causes: ["duel"] }]);
+
+    const restored = new LobbyRoom({ localAddress: "192.168.1.20", webPort: 5173, snapshot: room.createSnapshot() });
+    expect(restored.getPlayerView(knight.selfId)?.daySkillAction).toMatchObject({ active: false, used: true });
+  });
+
+  it("kills the knight when the duel target is good and keeps the day moving", () => {
+    const { room, views } = startConfiguredRoom(
+      { wolf: 1, villager: 2, seer: 1, witch: 0, knight: 1 },
+      ["林野", "阿岚", "青禾", "南星", "石川"]
+    );
+    const wolf = views.find((view) => view.privateRole?.role === "wolf")!;
+    const knight = views.find((view) => view.privateRole?.role === "knight")!;
+    const villager = views.find((view) => view.privateRole?.role === "villager")!;
+    room.selectWolfTarget(wolf.selfId, "no-kill");
+    room.confirmWolfVote(wolf.selfId, true);
+    if (room.getHostView().phase === "first-night") room.skipCurrentNightStage();
+    room.continueFromDawn();
+
+    expect(room.submitKnightDuel(knight.selfId, villager.selfId)).toMatchObject({
+      ok: true,
+      data: { phase: "day-speech", daySkillAction: { active: false, used: true } }
+    });
+    expect(room.createSnapshot().deathCauses).toEqual([{ playerId: knight.selfId, causes: ["duel"] }]);
   });
 });

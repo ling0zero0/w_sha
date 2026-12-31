@@ -3,7 +3,8 @@ import { getChannelMessages, getPublicChatMessages } from "./chat.js";
 import { canSendPublicChat, getPublicDayState } from "./day-procedure.js";
 import { getRoleConfirmationProgress, publicPlayers, toNightCandidate, type GameState, type RoomViewContext } from "./state.js";
 import { evaluateStartReadiness } from "../role-configuration.js";
-import { hostLobbyViewSchema, playerLobbyViewSchema, playerSessionSchema } from "@werewolf/shared";
+import { canWhiteWolfKingExplode } from "./day-actions.js";
+import { hostLobbyViewSchema, isWolfRole, playerLobbyViewSchema, playerSessionSchema } from "@werewolf/shared";
 import type { HostLobbyView, PlayerId, PlayerLobbyView, PlayerSession } from "@werewolf/shared";
 
 export function createSession(state: GameState, playerId: PlayerId, reconnectToken: string, context: RoomViewContext): PlayerSession {
@@ -20,6 +21,7 @@ export function getHostView(state: GameState, context: RoomViewContext): HostLob
     revision: state.revision,
     players: publicPlayers(state),
     chatMode: state.chatMode,
+    phaseDurations: { ...state.phaseDurations },
     revealedIdiotId: state.revealedIdiotId,
     joinUrl: context.joinUrl,
     localAddress: context.localAddress,
@@ -37,7 +39,7 @@ export function getHostView(state: GameState, context: RoomViewContext): HostLob
             })
           }
         : null,
-    dayState: getPublicDayState(state),
+    dayState: getPublicDayState(state, { includeVoteVotes: true }),
     gameResult: getGameResult(state),
     publicChat: {
       canSend: false,
@@ -62,9 +64,9 @@ export function getPlayerView(state: GameState, playerId: PlayerId, context: Roo
           role: player.role,
           confirmed: player.roleConfirmed,
           wolfTeammates:
-            player.role === "wolf"
+            isWolfRole(player.role)
               ? state.players
-                  .filter((candidate) => candidate.id !== player.id && candidate.role === "wolf" && candidate.alive)
+                  .filter((candidate) => candidate.id !== player.id && isWolfRole(candidate.role) && candidate.alive)
                   .map(({ id, number, nickname }) => ({ id, number, nickname }))
               : []
         }
@@ -72,7 +74,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId, context: Roo
     roleConfirmation: getRoleConfirmationProgress(state),
     nightProgress: getNightProgress(state),
     wolfAction:
-      state.phase === "first-night" && player.role === "wolf" && player.alive
+      state.phase === "first-night" && isWolfRole(player.role) && player.alive
         ? {
             candidates: state.players
               .filter((candidate) => candidate.alive && candidate.connection !== "departed")
@@ -80,8 +82,16 @@ export function getPlayerView(state: GameState, playerId: PlayerId, context: Roo
             target: player.wolfVoteTarget,
             confirmed: player.wolfVoteConfirmed,
             locked: state.wolfVoteLocked,
+            rejected: state.wolfVoteRejected,
             chatEnabled: state.nightStage === "wolf" && !state.wolfVoteLocked,
             messages: getChannelMessages(state, "wolf-private")
+          }
+        : null,
+    seerInsight:
+      player.role === "seer" && player.seerInspectedPlayerId
+        ? {
+            inspectedPlayer: toNightCandidate(state, player.seerInspectedPlayerId)!,
+            result: isWolfRole(findPlayer(state, player.seerInspectedPlayerId)?.role) ? "wolf" : "good"
           }
         : null,
     seerAction:
@@ -93,7 +103,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId, context: Roo
               .map(({ id, number, nickname }) => ({ id, number, nickname })),
             inspectedPlayer: player.seerInspectedPlayerId ? toNightCandidate(state, player.seerInspectedPlayerId) : null,
             result: player.seerInspectedPlayerId
-              ? findPlayer(state, player.seerInspectedPlayerId)?.role === "wolf"
+              ? isWolfRole(findPlayer(state, player.seerInspectedPlayerId)?.role)
                 ? "wolf"
                 : "good"
               : null
@@ -124,7 +134,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId, context: Roo
           }
         : null,
     hunterAction:
-      player.role === "hunter"
+      player.role === "hunter" || player.role === "wolf-king"
         ? {
             active: state.pendingHunterResolution?.hunterId === player.id && !state.hunterActionSubmitted,
             candidates:
@@ -136,6 +146,39 @@ export function getPlayerView(state: GameState, playerId: PlayerId, context: Roo
             shotPlayer: state.hunterShotPlayerId ? toNightCandidate(state, state.hunterShotPlayerId) : null,
             submitted: state.hunterActionSubmitted
           }
+        : null,
+    daySkillAction:
+      player.role === "white-wolf-king" || player.role === "knight"
+        ? (() => {
+            const kind = player.role === "white-wolf-king" ? "self-explode" as const : "duel" as const;
+            const used = state.daySkillUses.some((use) => use.playerId === player.id && use.kind === kind);
+            const active =
+              state.phase === "day-speech" &&
+              player.alive &&
+              player.connection !== "departed" &&
+              !used &&
+              (player.role !== "white-wolf-king" || canWhiteWolfKingExplode(state, player.id));
+            return {
+              active,
+              kind,
+              targetCandidates: active
+                ? state.players
+                    .filter((candidate) => candidate.alive && candidate.connection !== "departed" && candidate.id !== player.id)
+                    .map(({ id, number, nickname }) => ({ id, number, nickname }))
+                : [],
+              used
+            };
+          })()
+        : null,
+    gravekeeperInsight:
+      state.phase === "first-night" && player.role === "gravekeeper" && player.alive
+        ? state.dayNumber === 1
+          ? "not-yet"
+          : state.lastExiledPlayerId
+            ? isWolfRole(findPlayer(state, state.lastExiledPlayerId)?.role)
+              ? "wolf"
+              : "good"
+            : "no-exile"
         : null,
     dawnResult:
       state.phase === "dawn"
@@ -190,7 +233,8 @@ export function getGameResult(state: GameState) {
               number: player.number,
               nickname: player.nickname,
               role: player.role,
-              alive: player.alive
+              alive: player.alive,
+              departed: player.connection === "departed"
             }
           ]
         : []

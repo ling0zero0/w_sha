@@ -90,6 +90,15 @@ export function planBotDecision(input: BotDecisionGateInput): BotDecisionPlan {
     });
   }
 
+  if (view.daySkillAction?.active && view.daySkillAction.kind) {
+    if (view.daySkillAction.targetCandidates.length === 0) return { kind: "skip" };
+    return finalizeLlmPlan(input, {
+      action: view.daySkillAction.kind === "self-explode" ? "white-wolf-king-explode" : "knight-duel",
+      candidateIds: ids(view.daySkillAction.targetCandidates),
+      allowedIntentTypes: ["day-skill"]
+    });
+  }
+
   if (isCurrentSpeaker(view) && view.publicChat.canSend) {
     if (hasSpokenThisTurn(view)) {
       return deterministic({ type: "finish-speaking" });
@@ -189,6 +198,7 @@ function hasSpokenThisTurn(view: PlayerLobbyView): boolean {
 }
 
 function currentDay(view: PlayerLobbyView): number {
+  if (view.dayState) return view.dayState.dayNumber;
   const messages = [...view.publicChat.messages, ...(view.wolfAction?.messages ?? [])];
   return messages.reduce((latest, message) => Math.max(latest, message.day), 1);
 }

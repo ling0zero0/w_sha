@@ -11,8 +11,7 @@ import { AiAuditStore } from "./ai/ai-audit-store.js";
 import { BudgetLedger } from "./ai/budget-ledger.js";
 import { AiConfigStore } from "./ai/ai-config-store.js";
 import { loadOrCreateSecretBox } from "./ai/master-key.js";
-import { ProviderRegistry } from "./ai/provider-registry.js";
-import { createOpenAiCompatibleProvider } from "./ai/providers/openai-compatible.js";
+import { createDefaultProviderRegistry } from "./ai/provider-registry.js";
 import { ActionLedger } from "./socket/action-ledger.js";
 
 let actionLedger: ActionLedger | undefined;
@@ -37,8 +36,7 @@ const chatStore = new ChatStore(gameDatabase);
 const secretBox = loadOrCreateSecretBox(config.DATABASE_PATH, config.AI_MASTER_KEY);
 const aiConfigStore = new AiConfigStore(config.DATABASE_PATH, secretBox);
 const aiAuditStore = new AiAuditStore(config.DATABASE_PATH);
-const providerRegistry = new ProviderRegistry();
-providerRegistry.register("openai-compatible-chat", createOpenAiCompatibleProvider);
+const providerRegistry = createDefaultProviderRegistry();
 let snapshot = null;
 try {
   if (!snapshotStore.checkIntegrity()) throw new Error("runtime database integrity check failed");

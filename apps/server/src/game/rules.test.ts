@@ -46,7 +46,7 @@ describe("game rules", () => {
     expect(evaluateGameOutcome([player("wolf", false), player("villager", false)])).toBe("draw");
   });
 
-  it.each(["guard", "hunter", "idiot"] as const)("counts %s as a god role", (role) => {
+  it.each(["guard", "hunter", "idiot", "gravekeeper"] as const)("counts %s as a god role", (role) => {
     const player = (candidateRole: Role, alive = true) => ({
       role: candidateRole,
       alive,

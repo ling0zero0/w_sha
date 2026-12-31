@@ -145,4 +145,31 @@ describe("discussion chat modes", () => {
       room.sendChat(playerIds[1]!, { channel: "day-public", content: { kind: "text", text: "interruption" } }, new Date("2026-07-19T08:00:02.000Z"))
     ).toMatchObject({ ok: false, code: "INVALID_PHASE_CONTROL" });
   });
+
+  it("allows a bot's last words after its daytime speech within the chat cooldown window", () => {
+    const { snapshot, playerIds } = createStartedSnapshot("ordered");
+    const botId = playerIds[0]!;
+    snapshot.players[0]!.controller = "bot";
+    snapshot.players[0]!.botKind = "deterministic";
+    snapshot.phase = "day-speech";
+    snapshot.speechOrderIds = [botId];
+    snapshot.currentSpeakerIndex = 0;
+    snapshot.currentSpeakerFinished = false;
+    const daytimeRoom = new LobbyRoom({ localAddress: "192.168.1.20", webPort: 5173, snapshot });
+    const sentAt = new Date("2026-07-19T08:00:00.000Z");
+
+    expect(daytimeRoom.sendChat(botId, { channel: "day-public", content: { kind: "text", text: "白天公开发言" } }, sentAt)).toMatchObject({ ok: true });
+
+    const lastWordsSnapshot = daytimeRoom.createSnapshot();
+    lastWordsSnapshot.phase = "last-words";
+    lastWordsSnapshot.players[0]!.alive = false;
+    lastWordsSnapshot.speechOrderIds = [botId];
+    lastWordsSnapshot.currentSpeakerIndex = 0;
+    lastWordsSnapshot.currentSpeakerFinished = false;
+    const lastWordsRoom = new LobbyRoom({ localAddress: "192.168.1.20", webPort: 5173, snapshot: lastWordsSnapshot });
+
+    expect(
+      lastWordsRoom.sendChat(botId, { channel: "day-public", content: { kind: "text", text: "这是我的遗言" } }, new Date(sentAt.getTime() + 100))
+    ).toMatchObject({ ok: true });
+  });
 });

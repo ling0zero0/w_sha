@@ -1,5 +1,6 @@
 import {
   chatSendRequestSchema,
+  daySkillRequestSchema,
   dayConfirmVoteRequestSchema,
   daySelectVoteRequestSchema,
   guardProtectRequestSchema,
@@ -36,7 +37,6 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
     emitLobbyViews,
     emitPublicGameState,
     io,
-    nightActionPaused,
     runtime,
     syncPhaseClock
   } = context;
@@ -178,7 +178,9 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
             if (socket.data.pendingTakeover?.requestId && socket.data.pendingTakeover?.requestId !== takeoverMetadata.requestId) return alreadyJoined();
             writes.afterCommit(() => {
               delete socket.data.pendingTakeover;
-              socket.emit("player:takeover-rejected", { message: "主机拒绝了设备接管申请" });
+              socket.emit("player:takeover-rejected", {
+                message: takeoverMetadata.message ?? "主机拒绝了设备接管申请"
+              });
             });
             return null;
           }
@@ -237,10 +239,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "wolf:select-target",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.selectWolfTarget(playerId, payload.target);
-      },
+      (playerId, payload) => runtime.room.selectWolfTarget(playerId, payload.target),
       emitLobbyViews
     );
   });
@@ -254,10 +253,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "wolf:confirm-vote",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.confirmWolfVote(playerId, payload.confirmed);
-      },
+      (playerId, payload) => runtime.room.confirmWolfVote(playerId, payload.confirmed),
       () => {
         syncPhaseClock();
         emitLobbyViews();
@@ -275,10 +271,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "wolf:send-message",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.sendWolfMessage(playerId, payload);
-      },
+      (playerId, payload) => runtime.room.sendWolfMessage(playerId, payload),
       emitLobbyViews
     );
   });
@@ -292,10 +285,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "chat:send",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.sendChat(playerId, payload);
-      },
+      (playerId, payload) => runtime.room.sendChat(playerId, payload),
       (result) => {
         // The result is replayed without entering this callback, so a retry
         // cannot broadcast a second copy of the same chat message.
@@ -313,10 +303,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "seer:inspect",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.inspectAsSeer(playerId, payload.target);
-      },
+      (playerId, payload) => runtime.room.inspectAsSeer(playerId, payload.target),
       () => {
         syncPhaseClock();
         emitLobbyViews();
@@ -334,10 +321,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "witch:submit-action",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.submitWitchAction(playerId, payload);
-      },
+      (playerId, payload) => runtime.room.submitWitchAction(playerId, payload),
       () => {
         syncPhaseClock();
         emitLobbyViews();
@@ -355,10 +339,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "guard:protect",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.protectAsGuard(playerId, payload.target);
-      },
+      (playerId, payload) => runtime.room.protectAsGuard(playerId, payload.target),
       () => {
         syncPhaseClock();
         emitLobbyViews();
@@ -376,10 +357,25 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "hunter:shoot",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.shootAsHunter(playerId, payload.target);
-      },
+      (playerId, payload) => runtime.room.shootAsHunter(playerId, payload.target),
+      () => {
+        syncPhaseClock();
+        emitLobbyViews();
+        emitPublicGameState();
+      }
+    );
+  });
+
+  socket.on("day:skill", (rawPayload, ack) => {
+    if (typeof ack !== "function") return;
+    handlePlayerActionRequest(
+      socket.data.playerId,
+      rawPayload,
+      daySkillRequestSchema,
+      "day:skill",
+      context,
+      ack,
+      (playerId, payload) => runtime.room.submitDaySkillAction(playerId, payload),
       () => {
         syncPhaseClock();
         emitLobbyViews();
@@ -399,10 +395,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "player:finish-speaking",
       context,
       ack,
-      (playerId) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.finishSpeaking(playerId);
-      },
+      (playerId) => runtime.room.finishSpeaking(playerId),
       () => {
         syncPhaseClock();
         emitLobbyViews();
@@ -420,10 +413,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "day:select-vote",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.selectDayVote(playerId, payload.target);
-      },
+      (playerId, payload) => runtime.room.selectDayVote(playerId, payload.target),
       () => {
         syncPhaseClock();
         emitLobbyViews();
@@ -441,10 +431,7 @@ export function registerPlayerHandlers(socket: GameSocket, context: SocketHandle
       "day:confirm-vote",
       context,
       ack,
-      (playerId, payload) => {
-        const paused = nightActionPaused();
-        return paused ?? runtime.room.confirmDayVote(playerId, payload.confirmed);
-      },
+      (playerId, payload) => runtime.room.confirmDayVote(playerId, payload.confirmed),
       () => {
         syncPhaseClock();
         emitLobbyViews();

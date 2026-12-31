@@ -27,31 +27,30 @@ afterEach(async () => {
   }
 });
 
-function createHarness(provider?: ModelProvider) {
+function createHarness(provider?: ModelProvider, includeResponses = true) {
   const store = new AiConfigStore(":memory:", new AesGcmSecretBox(randomBytes(32)));
   const providers = new ProviderRegistry();
-  providers.register(
-    "openai-compatible-chat",
-    () =>
-      provider ?? {
-        decide: async () => ({
-          ok: false,
-          error: {
-            code: "PROVIDER_ERROR",
-            message: "Provider unavailable.",
-            retryable: true,
-            httpStatus: 503
-          },
-          latencyMs: 1,
-          completedAt: new Date(0).toISOString()
-        }),
-        testConnection: async () => ({
-          ok: true,
-          latencyMs: 1,
-          completedAt: new Date(0).toISOString()
-        })
-      }
-  );
+  const factory = () =>
+    provider ?? {
+      decide: async () => ({
+        ok: false,
+        error: {
+          code: "PROVIDER_ERROR",
+          message: "Provider unavailable.",
+          retryable: true,
+          httpStatus: 503
+        },
+        latencyMs: 1,
+        completedAt: new Date(0).toISOString()
+      }),
+      testConnection: async () => ({
+        ok: true,
+        latencyMs: 1,
+        completedAt: new Date(0).toISOString()
+      })
+    };
+  providers.register("openai-compatible-chat", factory);
+  if (includeResponses) providers.register("openai-responses", factory);
   const runtime = new GameRuntime({
     localAddress: "192.168.1.20",
     webPort: 5173,
@@ -72,6 +71,94 @@ function headers() {
 }
 
 describe("AI admin REST routes", () => {
+  it("persists and tests a provider configured for the Responses protocol", async () => {
+    const { app } = createHarness();
+    const providerResponse = await app.inject({
+      method: "POST",
+      url: "/api/admin/ai/providers",
+      headers: headers(),
+      payload: {
+        name: "Responses service",
+        protocol: "openai-responses",
+        baseUrl: "https://api.example/v1",
+        enabled: true
+      }
+    });
+    expect(providerResponse.statusCode).toBe(201);
+    expect(providerResponse.json().protocol).toBe("openai-responses");
+
+    const modelResponse = await app.inject({
+      method: "POST",
+      url: "/api/admin/ai/models",
+      headers: headers(),
+      payload: {
+        providerId: providerResponse.json().id,
+        name: "Responses model",
+        model: "responses-test-model",
+        enabled: true,
+        temperature: 0.4,
+        maxOutputTokens: 256,
+        requestTimeoutMs: 10_000,
+        maxAttemptsPerTurn: 1,
+        gameTokenBudget: 20_000,
+        fallbackModelProfileId: null
+      }
+    });
+    expect(modelResponse.statusCode).toBe(201);
+
+    const testResponse = await app.inject({
+      method: "POST",
+      url: `/api/admin/ai/models/${modelResponse.json().id}/test`,
+      headers: headers()
+    });
+    expect(testResponse.statusCode).toBe(200);
+    expect(testResponse.json()).toMatchObject({ ok: true });
+  });
+
+  it("explains when the running server does not support the saved provider protocol", async () => {
+    const { app } = createHarness(undefined, false);
+    const providerResponse = await app.inject({
+      method: "POST",
+      url: "/api/admin/ai/providers",
+      headers: headers(),
+      payload: {
+        name: "Responses service on older server",
+        protocol: "openai-responses",
+        baseUrl: "http://127.0.0.1:3425/v1",
+        enabled: true
+      }
+    });
+    const modelResponse = await app.inject({
+      method: "POST",
+      url: "/api/admin/ai/models",
+      headers: headers(),
+      payload: {
+        providerId: providerResponse.json().id,
+        name: "Responses model",
+        model: "test-model",
+        enabled: true,
+        temperature: null,
+        maxOutputTokens: 256,
+        requestTimeoutMs: 10_000,
+        maxAttemptsPerTurn: 1,
+        gameTokenBudget: 20_000,
+        fallbackModelProfileId: null
+      }
+    });
+
+    const testResponse = await app.inject({
+      method: "POST",
+      url: `/api/admin/ai/models/${modelResponse.json().id}/test`,
+      headers: headers()
+    });
+
+    expect(testResponse.statusCode).toBe(400);
+    expect(testResponse.json()).toMatchObject({
+      code: "AI_PROVIDER_PROTOCOL_UNSUPPORTED",
+      message: "当前游戏服务不支持此接口格式，请更新并重启游戏服务后重试。"
+    });
+  });
+
   it("rejects remote, missing-token and spoofed proxy requests", async () => {
     const { app } = createHarness();
 
@@ -193,7 +280,7 @@ describe("AI admin REST routes", () => {
         ok: false,
         error: {
           code: "AUTHENTICATION_FAILED",
-          message: "The model provider rejected the credential.",
+          message: "模型服务拒绝了 API 密钥，请检查密钥和账号权限。",
           retryable: false,
           httpStatus: 401
         },
@@ -231,8 +318,30 @@ describe("AI admin REST routes", () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toMatchObject({
       code: "AUTHENTICATION_FAILED",
-      message: "The model provider rejected the credential."
+      message: "模型服务拒绝了 API 密钥，请检查密钥和账号权限。"
     });
     expect(response.body).not.toContain("do-not-leak");
+  });
+
+  it("returns a safe, actionable validation error for an unusable provider address", async () => {
+    const { app } = createHarness();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/admin/ai/providers",
+      headers: headers(),
+      payload: {
+        name: "Unavailable endpoint",
+        protocol: "openai-compatible-chat",
+        baseUrl: "http://169.254.169.254/latest/meta-data",
+        enabled: true
+      }
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      code: "AI_CONFIGURATION_INVALID",
+      message: "服务地址无法使用，请检查地址格式和访问范围。"
+    });
+    expect(response.body).not.toContain("169.254.169.254");
   });
 });
