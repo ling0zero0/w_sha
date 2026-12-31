@@ -14,16 +14,16 @@ export type TargetPlayerCountStorage = Pick<Storage, "getItem" | "setItem">;
 const godRoleOrder = ["seer", "witch", "hunter", "guard", "idiot"] as const;
 
 const recommendedPresets: Record<number, RoleConfiguration> = {
-  3: { wolf: 1, villager: 1, seer: 1, witch: 0, guard: 0, hunter: 0, idiot: 0 },
-  4: { wolf: 1, villager: 2, seer: 1, witch: 0, guard: 0, hunter: 0, idiot: 0 },
-  5: { wolf: 1, villager: 2, seer: 1, witch: 1, guard: 0, hunter: 0, idiot: 0 },
-  6: { wolf: 2, villager: 2, seer: 1, witch: 1, guard: 0, hunter: 0, idiot: 0 },
-  7: { wolf: 2, villager: 3, seer: 1, witch: 1, guard: 0, hunter: 0, idiot: 0 },
-  8: { wolf: 2, villager: 3, seer: 1, witch: 1, guard: 0, hunter: 1, idiot: 0 },
-  9: { wolf: 3, villager: 3, seer: 1, witch: 1, guard: 0, hunter: 1, idiot: 0 },
-  10: { wolf: 3, villager: 4, seer: 1, witch: 1, guard: 0, hunter: 1, idiot: 0 },
-  11: { wolf: 3, villager: 4, seer: 1, witch: 1, guard: 1, hunter: 1, idiot: 0 },
-  12: { wolf: 4, villager: 4, seer: 1, witch: 1, guard: 1, hunter: 1, idiot: 0 }
+  3: { wolf: 1, villager: 1, seer: 1, witch: 0, guard: 0, hunter: 0, idiot: 0, gravekeeper: 0 },
+  4: { wolf: 1, villager: 2, seer: 1, witch: 0, guard: 0, hunter: 0, idiot: 0, gravekeeper: 0 },
+  5: { wolf: 1, villager: 2, seer: 1, witch: 1, guard: 0, hunter: 0, idiot: 0, gravekeeper: 0 },
+  6: { wolf: 2, villager: 2, seer: 1, witch: 1, guard: 0, hunter: 0, idiot: 0, gravekeeper: 0 },
+  7: { wolf: 2, villager: 3, seer: 1, witch: 1, guard: 0, hunter: 0, idiot: 0, gravekeeper: 0 },
+  8: { wolf: 2, villager: 3, seer: 1, witch: 1, guard: 0, hunter: 1, idiot: 0, gravekeeper: 0 },
+  9: { wolf: 3, villager: 3, seer: 1, witch: 1, guard: 0, hunter: 1, idiot: 0, gravekeeper: 0 },
+  10: { wolf: 3, villager: 4, seer: 1, witch: 1, guard: 0, hunter: 1, idiot: 0, gravekeeper: 0 },
+  11: { wolf: 3, villager: 4, seer: 1, witch: 1, guard: 1, hunter: 1, idiot: 0, gravekeeper: 0 },
+  12: { wolf: 4, villager: 4, seer: 1, witch: 1, guard: 1, hunter: 1, idiot: 0, gravekeeper: 0 }
 };
 
 export function normalizeTargetPlayerCount(value: number): number {
@@ -97,7 +97,8 @@ export function recommendedRoleConfiguration(targetPlayerCount: number): RoleCon
     witch: 0,
     guard: 0,
     hunter: 0,
-    idiot: 0
+    idiot: 0,
+    gravekeeper: 0
   };
 
   for (const role of godRoleOrder.slice(0, godCount)) {

@@ -44,7 +44,7 @@ describe("PublicPlayerRoster", () => {
 
     expect(html).toContain('data-controller="bot"');
     expect(html).toContain("机器人");
-    expect(html).toContain("自动控制");
+    expect(html).not.toContain("自动控制");
     expect(html).not.toContain("重连中");
     expect(html).not.toContain("在线");
     expect(html).not.toContain("离线");
@@ -57,6 +57,36 @@ describe("PublicPlayerRoster", () => {
     expect(html).toContain("小灰");
     expect(html).toContain("存活");
     expect(html).not.toContain("村民");
+    expect(html).not.toContain("狼人");
+  });
+
+  it("renders private role hints only for the relevant seats on the table layout", () => {
+    const html = renderToStaticMarkup(
+      <PublicPlayerRoster
+        players={[human, bot, otherHuman]}
+        selfId={humanId}
+        phase="day-speech"
+        layout="table"
+        selfRoleLabel="预言家"
+        roleHints={{ [otherHuman.id]: { label: "好人", tone: "good" } }}
+      />
+    );
+
+    expect(html).toContain("预言家");
+    expect(html).toContain("好人");
+    expect(html).toContain("player-table-role-tag is-good");
+    expect(html).not.toContain("Alice");
+    expect(html).not.toContain("小灰");
+    expect(html).not.toContain("Bob");
+  });
+
+  it("keeps dead players in the two-column roster with a visible death marker", () => {
+    const deadPlayer = { ...human, alive: false };
+    const html = renderToStaticMarkup(<PublicPlayerRoster players={[human, deadPlayer]} selfId={humanId} phase="day-speech" />);
+
+    expect(html.match(/class="[^"]*mobile-roster-avatar/g)).toHaveLength(2);
+    expect(html).toContain("is-dead");
+    expect(html).toContain("死亡");
     expect(html).not.toContain("狼人");
   });
 });

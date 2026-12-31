@@ -1,0 +1,226 @@
+/* 每日晨报：天亮阶段由整版报纸直接展示昨夜结果与人数统计，不再挤在左侧信息栏。 */
+
+.host-shell[data-phase="dawn"] .host-stage-meta,
+.host-shell[data-phase="dawn"] .host-stage-side,
+.host-shell[data-phase="dawn"] .host-info-column,
+.host-shell[data-phase="dawn"] .host-public-seats {
+  display: none;
+}
+
+.host-dawn-news {
+  grid-column: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.dawn-news-paper {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: clamp(20px, 5vh, 52px) clamp(20px, 4vw, 64px);
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  gap: clamp(12px, 2.4vh, 26px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: var(--text-on-paper);
+  border: 1px solid rgba(255, 253, 247, 0.6);
+  border-radius: var(--shape-panel-radius);
+  background:
+    radial-gradient(120% 85% at 50% 0%, rgba(255, 253, 247, 0.7), transparent 58%),
+    linear-gradient(180deg, rgba(243, 241, 235, 0.82) 0%, rgba(240, 233, 221, 0.92) 100%),
+    repeating-linear-gradient(0deg, rgba(27, 39, 51, 0.024) 0 1px, transparent 1px 4px),
+    url("/assets/scenes/dawn-village-1280.webp") center / cover no-repeat,
+    var(--paper);
+  box-shadow: var(--elevation-2), inset 0 0 0 1px var(--paper-surface), inset 0 0 0 2px rgba(117, 90, 31, 0.14);
+}
+
+.dawn-news-topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.dawn-news-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--type-dawn-masthead-size);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.dawn-news-clock {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dawn-news-clock .phase-clock {
+  --clock-color: var(--accent-on-paper);
+  width: auto;
+  gap: 0;
+  justify-items: end;
+  align-content: start;
+}
+
+.dawn-news-clock .phase-clock-head {
+  display: none;
+}
+
+.dawn-news-clock .phase-clock-status {
+  color: var(--text-muted-on-paper);
+  font-size: var(--type-label-size);
+}
+
+.dawn-news-clock .phase-clock strong {
+  color: var(--clock-color);
+  font-size: var(--type-title-size);
+}
+
+.dawn-news-clock .phase-clock-urgent {
+  --clock-color: var(--signal-urgent-ink);
+}
+
+.dawn-news-clock .phase-clock-urgent .phase-clock-status {
+  color: var(--signal-urgent-ink);
+}
+
+.dawn-news-headline {
+  padding: clamp(2px, 0.6vh, 6px) 0;
+  text-align: center;
+}
+
+.dawn-news-headline h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--type-dawn-headline-size);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: 0.03em;
+  text-wrap: balance;
+}
+
+.dawn-news-body {
+  width: min(820px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.dawn-news-seats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(8px, 1.2vw, 16px);
+}
+
+.dawn-news-seat {
+  position: relative;
+  width: clamp(44px, 4.6vw, 64px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid #d9b46a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #7a1f1f, #4a0e0e 72%, #340808);
+  color: #f4e3b8;
+  font-family: var(--font-number);
+  font-size: clamp(18px, 2.2vw, 28px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 18px rgba(60, 12, 12, 0.35), inset 0 0 0 2px rgba(255, 235, 190, 0.08);
+}
+
+.dawn-news-seat.is-dead {
+  border-color: #8e9498;
+  background: radial-gradient(circle at 35% 28%, #5a6064, #3a3f42 72%);
+  color: #d3d7d9;
+  box-shadow: none;
+}
+
+.dawn-news-seat.is-dead > span {
+  opacity: 0.55;
+}
+
+.dawn-news-seat-paw {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  height: auto;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  color: #e3e6e8;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+
+@media (min-width: 851px) {
+  .dawn-news-topline {
+    position: absolute;
+    top: clamp(20px, 5vh, 52px);
+    left: clamp(20px, 4vw, 64px);
+    right: clamp(20px, 4vw, 64px);
+  }
+
+  .host-shell.is-live-game[data-phase="dawn"] .host-stage,
+  .host-shell[data-phase="dawn"] .host-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "news"
+      "controls";
+    align-items: stretch;
+  }
+
+  .host-dawn-news {
+    grid-area: news;
+    height: 100%;
+  }
+
+  .host-shell[data-phase="dawn"] .host-stage > .host-controls-drawer {
+    grid-area: controls;
+  }
+}
+
+@media (max-width: 850px) {
+  .host-dawn-news {
+    display: block;
+  }
+
+  .dawn-news-paper {
+    width: 100%;
+    height: auto;
+    grid-template-rows: none;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    overflow: visible;
+  }
+
+  .dawn-news-topline {
+    position: static;
+  }
+
+  .dawn-news-body {
+    grid-template-columns: 1fr;
+  }
+
+}

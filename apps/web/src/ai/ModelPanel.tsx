@@ -85,12 +85,19 @@ function ModelForm({
   onChanged(): Promise<void>;
   onDeleted(): void;
 }) {
+  const initialProviderId = model?.providerId ?? providers[0]?.id ?? "";
+  const initialProvider = providers.find((provider) => provider.id === initialProviderId);
+  const initialTemperature = model
+    ? model.temperature
+    : initialProvider?.protocol === "openai-responses"
+      ? null
+      : defaults.temperature;
   const form = useAiForm({
-    providerId: model?.providerId ?? providers[0]?.id ?? "",
+    providerId: initialProviderId,
     name: model?.name ?? defaults.name,
     modelName: model?.model ?? defaults.model,
     enabled: model?.enabled ?? defaults.enabled,
-    temperature: (model?.temperature ?? defaults.temperature) as number | null,
+    temperature: initialTemperature,
     maxOutputTokens: model?.maxOutputTokens ?? defaults.maxOutputTokens,
     requestTimeoutMs: model?.requestTimeoutMs ?? defaults.requestTimeoutMs,
     maxAttemptsPerTurn: model?.maxAttemptsPerTurn ?? defaults.maxAttemptsPerTurn,
@@ -98,6 +105,7 @@ function ModelForm({
     fallbackModelProfileId: model?.fallbackModelProfileId ?? ""
   });
   const { values, saving, testing, status } = form;
+  const selectedProvider = providers.find((provider) => provider.id === values.providerId);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -173,7 +181,13 @@ function ModelForm({
             required
             value={values.providerId}
             disabled={saving || providers.length === 0}
-            onChange={(event) => form.setField("providerId", event.target.value)}
+            onChange={(event) => {
+              const providerId = event.target.value;
+              form.setField("providerId", providerId);
+              if (providers.find((provider) => provider.id === providerId)?.protocol === "openai-responses") {
+                form.setField("temperature", null);
+              }
+            }}
           >
             <option value="">选择服务连接</option>
             {providers.map((provider) => (
@@ -188,10 +202,12 @@ function ModelForm({
           <input
             required
             maxLength={200}
+            placeholder="填写服务商提供的模型 ID"
             value={values.modelName}
             disabled={saving}
             onChange={(event) => form.setField("modelName", event.target.value)}
           />
+          <small className="ai-form-help">请按服务商显示的名称填写，通常需要与 API 返回的模型 ID 完全一致。</small>
         </label>
         <label>
           <span>温度</span>
@@ -205,6 +221,9 @@ function ModelForm({
             placeholder="使用服务默认值"
             onChange={(event) => form.setField("temperature", event.target.value === "" ? null : Number(event.target.value))}
           />
+          {selectedProvider?.protocol === "openai-responses" ? (
+            <small className="ai-form-help">Responses 模型可留空，使用服务默认温度。</small>
+          ) : null}
         </label>
         <label>
           <span>单次最大输出 Token</span>
@@ -292,6 +311,7 @@ function ModelForm({
           {saving ? "正在保存…" : "保存模型"}
         </button>
       </footer>
+      {!model ? <small className="ai-form-help">保存模型配置后，才能测试它是否可以连接。</small> : null}
     </form>
   );
 }

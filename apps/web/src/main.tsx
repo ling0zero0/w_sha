@@ -10,6 +10,11 @@ import "./styles/ai.css";
 import "./styles/motion.css";
 import "./styles/visuals.css";
 import "./styles/immersion.css";
+import "./styles/stage.css";
+import "./styles/dawn-news.css";
+import "./styles/effects.css";
+import "./styles/vote-ceremony.css";
+import "./styles/icons.css";
 
 const root = document.getElementById("root");
 

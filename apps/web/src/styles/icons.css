@@ -1,0 +1,60 @@
+.game-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+  background: currentColor;
+  -webkit-mask: var(--icon-url) center / contain no-repeat;
+  mask: var(--icon-url) center / contain no-repeat;
+}
+
+.night-role-panel h2,
+.wolf-action-panel h2,
+.hunter-action-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.night-role-panel h2 .game-icon,
+.wolf-action-panel h2 .game-icon,
+.hunter-action-panel h2 .game-icon {
+  width: 1.35em;
+  height: 1.35em;
+  color: var(--amber);
+  opacity: 0.92;
+}
+
+.witch-tools button,
+.hunter-action-buttons button,
+.confirm-role-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.poison-choice > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.poison-choice > span .game-icon {
+  width: 1.35em;
+  height: 1.35em;
+  color: #e48779;
+}
+
+.wolf-chat > header span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wolf-chat > header .game-icon {
+  width: 1.15em;
+  height: 1.15em;
+  color: #f0c0b9;
+}

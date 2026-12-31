@@ -36,4 +36,24 @@ describe("RoleArtwork", () => {
     expect(html).not.toContain("role-card-plate");
     expect(html).toContain('alt="守卫身份牌"');
   });
+
+  it("gives every role its own artwork without placeholders", () => {
+    for (const role of [
+      "wolf",
+      "wolf-king",
+      "white-wolf-king",
+      "villager",
+      "seer",
+      "witch",
+      "guard",
+      "hunter",
+      "idiot",
+      "gravekeeper",
+      "knight"
+    ] as const) {
+      const html = renderCard({ role });
+      expect(html).toContain(`/assets/roles/${role}-320.webp`);
+      expect(html).not.toContain("role-artwork-placeholder");
+    }
+  });
 });

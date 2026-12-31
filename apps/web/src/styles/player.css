@@ -30,7 +30,7 @@
 .connection-pill > span {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--shape-pill-radius);
   background: #9ca3a1;
 }
 .connection-pill.status-connected > span {
@@ -54,7 +54,7 @@
   line-height: 1.1;
   color: #151919;
 }
-.join-intro > p:last-child,
+.join-intro > p:not(.eyebrow),
 .mobile-state > p {
   margin: 13px 0 0;
   color: #68716e;
@@ -74,7 +74,7 @@
   width: 100%;
   min-height: 52px;
   border: 1px solid #c4c5bf;
-  border-radius: 4px;
+  border-radius: var(--shape-input-radius);
   padding: 0 14px;
   background: #fff;
   color: #151919;
@@ -89,7 +89,7 @@
   min-height: 50px;
   margin-top: 17px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--shape-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -124,26 +124,6 @@
   color: #963f35;
   font-size: 14px;
   text-align: center;
-}
-.player-security {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  margin-top: 33px;
-  padding-top: 21px;
-  border-top: 1px solid #d6d4cc;
-  color: #59625f;
-}
-.player-security span {
-  display: grid;
-  gap: 5px;
-}
-.player-security strong {
-  font-size: 14px;
-}
-.player-security small {
-  color: #7a827f;
-  line-height: 1.4;
 }
 .secondary-link {
   min-height: 46px;
@@ -288,9 +268,6 @@
   gap: 9px;
   color: #68716e;
   font-size: 13px;
-}
-.slow-spin {
-  animation: spin 4s linear infinite;
 }
 .role-screen {
   background: #171b1a;
@@ -719,7 +696,7 @@
   height: 100%;
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.45s ease;
+  transition: transform var(--motion-flip) var(--scene-ease);
 }
 .day-role-card.is-revealed .day-role-card-inner {
   transform: rotateY(180deg);
@@ -783,18 +760,48 @@
   display: grid;
 }
 .speech-order span {
-  min-height: 48px;
-  padding: 0 12px;
+  min-height: 56px;
+  padding: 7px 12px;
   border-bottom: 1px solid #d3d2cb;
-  display: flex;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
   align-items: center;
+  gap: 8px;
   color: #626b68;
+}
+.speech-order span small {
+  color: #7b8380;
+  font-size: 10px;
+}
+.speech-order span strong {
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.speech-order span em {
+  color: #7b8380;
+  font-size: 10px;
+  font-style: normal;
+  text-align: right;
 }
 .speech-order span.is-current {
   border-left: 4px solid #b99143;
   background: #eee6d3;
   color: #4f3c18;
   font-weight: 800;
+}
+.speech-order span.is-current em,
+.speech-order span.is-current strong {
+  color: #4f3c18;
+}
+.speech-order span.is-next {
+  background: rgba(238, 230, 211, 0.48);
+}
+.player-speech-position {
+  margin: 0 0 12px;
+  color: #7a602e;
+  font-size: 12px;
+  font-weight: 750;
 }
 .chat-timeline {
   min-height: 0;
@@ -828,6 +835,7 @@
 .day-chat {
   margin-top: 24px;
   border: 1px solid #c9c8c1;
+  border-radius: var(--shape-panel-radius);
   background: rgba(255, 255, 255, 0.58);
 }
 .day-chat > header {
@@ -854,7 +862,7 @@
 }
 .day-chat .chat-message {
   padding: 9px 11px;
-  border-left: 3px solid #b99143;
+  border-radius: var(--shape-tag-radius);
   background: #fff;
 }
 .day-chat .chat-message span {
@@ -877,6 +885,7 @@
   max-height: 160px;
   padding: 10px;
   border: 1px solid #bfc1bb;
+  border-radius: var(--shape-input-radius);
   background: #fff;
   color: #303735;
   font: inherit;
@@ -1149,9 +1158,12 @@
   color: #f0cf88;
 }
 .game-over-actions {
-  margin-top: 20px;
+  margin-top: 0;
   display: flex;
-  gap: 9px;
+  gap: var(--space-2);
+}
+.game-over-sections > .game-over-actions {
+  grid-column: 1 / -1;
 }
 .game-over-actions button {
   min-height: 46px;
@@ -1167,3 +1179,14 @@
   color: #e4e6e2;
 }
 
+
+.night-revote-alert {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(239, 155, 145, 0.5);
+  border-radius: var(--shape-control-radius);
+  background: rgba(239, 155, 145, 0.12);
+  color: #f3c4bc;
+  font-size: var(--type-caption-size);
+  line-height: 1.5;
+}

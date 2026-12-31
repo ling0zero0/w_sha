@@ -5,6 +5,7 @@ import {
   type ClientToServerEvents,
   type HostAddBotRequest,
   type HostLobbyView,
+  type PhaseDurations,
   type PlayerId,
   type PublicGameState,
   type RoleConfiguration,
@@ -39,11 +40,13 @@ type HostLobbyActionEvent =
   | "host:refresh-join"
   | "host:add-bot"
   | "host:move-player"
+  | "host:reorder-players"
   | "host:remove-player"
   | "host:correct-player-life"
   | "host:resolve-takeover"
   | "host:update-role-configuration"
   | "host:update-chat-mode"
+  | "host:update-phase-durations"
   | "host:start-game"
   | "host:continue-from-dawn"
   | "host:continue-from-exile"
@@ -415,6 +418,13 @@ export function useHostLobby() {
     [emitLobbyAction]
   );
 
+  const reorderPlayers = useCallback(
+    (playerIds: PlayerId[]) => {
+      emitLobbyAction("host:reorder-players", { playerIds });
+    },
+    [emitLobbyAction]
+  );
+
   const removePlayer = useCallback(
     (playerId: PlayerId) => {
       emitLobbyAction("host:remove-player", { playerId });
@@ -487,6 +497,13 @@ export function useHostLobby() {
     [emitLobbyAction]
   );
 
+  const updatePhaseDurations = useCallback(
+    (phaseDurations: PhaseDurations) => {
+      emitLobbyAction("host:update-phase-durations", { phaseDurations });
+    },
+    [emitLobbyAction]
+  );
+
   const startGame = useCallback(() => {
     emitLobbyAction("host:start-game");
   }, [emitLobbyAction]);
@@ -515,6 +532,7 @@ export function useHostLobby() {
     ...state,
     refreshJoin,
     movePlayer,
+    reorderPlayers,
     removePlayer,
     addBot,
     fillBots,
@@ -527,6 +545,7 @@ export function useHostLobby() {
     skipNightPhase,
     updateRoleConfiguration,
     updateChatMode,
+    updatePhaseDurations,
     startGame,
     continueFromDawn,
     continueFromExile,

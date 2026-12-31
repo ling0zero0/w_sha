@@ -33,7 +33,7 @@
   min-height: 44px;
   margin-top: 8px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--shape-input-radius);
   padding: 8px;
   background: #101416;
   color: var(--paper);
@@ -55,10 +55,9 @@
 button {
   min-width: 44px;
   min-height: 44px;
-  border-radius: 4px;
+  border-radius: var(--shape-control-radius);
   touch-action: manipulation;
   transition:
-    transform var(--motion-quick) var(--motion-ease),
     background-color var(--motion-quick) ease,
     border-color var(--motion-quick) ease,
     color var(--motion-quick) ease,
@@ -84,6 +83,10 @@ a:focus-visible {
 }
 .chat-mode-segments label:focus-within {
   outline-color: #fff1cc;
+}
+/* 指针点击不显示焦点框，仅键盘/辅助技术聚焦时显示，避免切换时多出一层延迟白框。 */
+.chat-mode-segments label:not(:has(input:focus-visible)) {
+  outline: none;
 }
 .ai-secret-control:focus-within {
   border-color: #98752d;
@@ -129,9 +132,6 @@ a:focus-visible {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  button:enabled:hover {
-    transform: translateY(-1px);
-  }
   .start-game-button:enabled:hover,
   .host-continue-button:enabled:hover,
   .join-form button:not(.takeover-button):enabled:hover,
@@ -145,8 +145,12 @@ a:focus-visible {
     border-color: var(--target-accent);
   }
 }
+button:enabled:active,
+button[aria-pressed="true"],
+button.is-selected {
+  border-color: var(--candle-300);
+}
 button:enabled:active {
-  transform: translateY(1px);
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.24);
 }
 :is(.night-targets, .hunter-targets, .day-vote-options) button.is-selected:enabled:active {
@@ -174,12 +178,19 @@ button:enabled:active {
 @keyframes content-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(var(--motion-lift));
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+
+/* 不绑定发言卡和倒计时等持续复用的界面。 */
+.player-task-card,
+.game-over-hero {
+  animation: content-enter var(--motion-enter) var(--motion-ease);
 }
 
 /* 补足桌面图标控件与窄屏控件的实际点击区域。 */
@@ -277,6 +288,10 @@ button:enabled:active {
   a {
     transform: none !important;
   }
+  .player-orbit .player-orbit-seat {
+    /* 这是绝对定位偏移，不是交互动效。 */
+    transform: translate(-50%, -50%) !important;
+  }
   /* 无翻转动画时直接切换可见面，隐藏的身份牌仍不可见。 */
   .day-role-card {
     perspective: none;
@@ -293,4 +308,73 @@ button:enabled:active {
   .day-role-card.is-revealed .day-role-card-front {
     visibility: visible;
   }
+}
+
+/* 包 D 新增仪式动效：全部只使用 opacity / transform。 */
+@keyframes stage-veil {
+  0% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  18% {
+    opacity: 0.92;
+  }
+  70% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes tally-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes moon-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+}
+@keyframes reveal-flip {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotateY(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotateY(0);
+  }
+}
+
+@keyframes motion-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes seat-speaking-pulse {
+  0%,
+  100% {
+    opacity: 0.38;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.88;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes seat-focus {
+  from { opacity: 0.7; }
+  to { opacity: 0; }
 }

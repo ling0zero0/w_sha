@@ -1,0 +1,205 @@
+/* Host-only viewport overlays. Keep celestial scenes above the other cues. */
+.host-ceremony {
+  --cue-duration: 2000ms;
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 30);
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--moon-100);
+  animation: host-ceremony-presence var(--cue-duration) linear both;
+}
+.host-ceremony-backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, #342b29, #111821 56%, #090d15 88%);
+}
+.host-ceremony-kicker {
+  margin: 0 0 var(--space-2);
+  color: var(--candle-300);
+  font-size: var(--type-stage-speaker-size);
+  font-family: var(--type-display-family);
+  letter-spacing: 0.22em;
+}
+.host-ceremony-title {
+  display: block;
+  font-family: var(--type-display-family);
+  font-size: var(--type-stage-title-size);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 30px var(--vote-result-gold-tint);
+}
+.host-vote-opening::before,
+.host-vote-opening::after {
+  content: "";
+  position: absolute;
+  inset: clamp(12px, 3vmin, 32px);
+  border: 1px solid var(--edge-gold);
+}
+.host-vote-opening::after {
+  inset: clamp(19px, 4vmin, 44px);
+  opacity: 0.38;
+}
+.host-vote-opening-content {
+  text-align: center;
+}
+.host-ballot {
+  display: block;
+  width: clamp(160px, 48vmin, 390px);
+  margin: 0 auto var(--space-3);
+  overflow: visible;
+}
+.host-ballot-paper { animation: host-ballot-drop var(--cue-duration) var(--scene-ease) both; }
+.host-vote-opening .host-ceremony-title { animation: host-vote-opening-title var(--cue-duration) var(--scene-ease) both; }
+
+.host-wolf-action { --cue-duration: 1650ms; }
+.host-wolf-action .host-ceremony-backdrop {
+  background: radial-gradient(ellipse at 50% 43%, #1e344c, #0d1828 51%, #070e18 84%);
+}
+.host-wolf-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(80vw, 700px);
+  height: clamp(145px, 52vmin, 410px);
+  margin-bottom: clamp(78px, 19vmin, 180px);
+}
+.host-wolf-moon {
+  position: absolute;
+  width: clamp(140px, 48vmin, 370px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #dce9f5, #859fb9 72%, #6e8bac 95%);
+  box-shadow: 0 0 48px #aac6ed50;
+}
+.host-wolf-silhouette {
+  position: absolute;
+  width: clamp(140px, 52vmin, 410px);
+  aspect-ratio: 1;
+  background: linear-gradient(145deg, #243b54, #080f1c 62%);
+  mask: url("/assets/icons/ui/wolf-head.svg") center / contain no-repeat;
+  animation: host-wolf-crossing var(--cue-duration) var(--scene-ease) both;
+}
+.host-wolf-caption {
+  position: absolute;
+  top: 72%;
+  text-align: center;
+}
+.host-wolf-caption .host-ceremony-kicker { color: var(--vote-route-blue); }
+.host-wolf-caption .host-ceremony-title { font-size: var(--type-stage-size); }
+
+.host-vote-verdict { --cue-duration: 2500ms; }
+.host-verdict-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(180px, 60vmin, 480px);
+  aspect-ratio: 1.25;
+}
+.host-verdict-impact {
+  position: absolute;
+  inset: 0;
+  animation: host-verdict-tools var(--cue-duration) linear both;
+}
+.host-verdict-gavel {
+  position: absolute;
+  left: 26%;
+  top: 12%;
+  width: 71%;
+  overflow: visible;
+  transform-origin: 90% 58%;
+  animation: host-verdict-strike var(--cue-duration) linear both;
+}
+.host-verdict-block,
+.host-verdict-ripple {
+  position: absolute;
+  left: 44%;
+  top: 63%;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+.host-verdict-block {
+  width: 35%;
+  height: 12%;
+  border: 1px solid var(--candle-300);
+  background: linear-gradient(#6e5438 48%, #30261f 52%);
+}
+.host-verdict-ripple {
+  top: 57%;
+  width: 42%;
+  height: 15%;
+  border: 2px solid var(--vote-route-top);
+  box-shadow: 0 0 16px var(--vote-result-gold-tint), inset 0 0 16px var(--vote-result-gold-tint);
+  animation: host-verdict-ripple var(--cue-duration) linear both;
+}
+.host-verdict-number,
+.host-verdict-no-exile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.host-verdict-number {
+  animation: host-verdict-reveal var(--cue-duration) linear both;
+}
+.host-verdict-number strong {
+  color: var(--vote-route-top);
+  font-family: var(--type-number-family);
+  font-size: var(--type-stage-seat-size);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.host-verdict-number span {
+  margin-top: var(--space-2);
+  font-family: var(--type-display-family);
+  font-size: var(--type-stage-speaker-size);
+  letter-spacing: 0.18em;
+}
+
+@keyframes host-ceremony-presence {
+  0%, 3% { opacity: 0; }
+  14%, 81% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes host-ballot-drop {
+  0%, 24% { transform: translateY(-38px); }
+  49%, 100% { transform: translateY(84px); }
+}
+@keyframes host-vote-opening-title {
+  0%, 19% { opacity: 0; transform: translateY(12px); }
+  36%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes host-wolf-crossing {
+  0% { opacity: 0; transform: translateX(-78%); }
+  24% { opacity: 0.96; }
+  47%, 63% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(74%); }
+}
+@keyframes host-verdict-tools {
+  0%, 32% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+@keyframes host-verdict-strike {
+  0%, 12% { transform: translateY(-9%) rotate(28deg); }
+  25% { transform: translateY(-12%) rotate(34deg); animation-timing-function: cubic-bezier(0.72, 0.03, 0.95, 1); }
+  32% { transform: none; }
+  38%, 100% { transform: translateY(-3%) rotate(5deg); }
+}
+@keyframes host-verdict-ripple {
+  0%, 31.9% { opacity: 0; transform: scale(0.3); }
+  32% { opacity: 1; transform: scale(0.48); animation-timing-function: cubic-bezier(0.15, 0.65, 0.25, 1); }
+  62%, 100% { opacity: 0; transform: scale(3.4); }
+}
+@keyframes host-verdict-reveal {
+  0%, 43% { opacity: 0; transform: translateY(12px) scale(0.92); }
+  54%, 100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .host-ceremony { display: none; }
+}

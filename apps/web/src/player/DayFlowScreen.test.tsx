@@ -107,7 +107,8 @@ function renderDayFlow(lobby: PlayerLobbyView, onSendChat = vi.fn()): ReactEleme
     onSendChat,
     onSelectVote: vi.fn(),
     onConfirmVote: vi.fn(),
-    onHunterShoot: vi.fn()
+    onHunterShoot: vi.fn(),
+    onDaySkill: vi.fn()
   });
 }
 
@@ -144,10 +145,30 @@ describe("DayFlowScreen public chat", () => {
     hookHarness.states.length = 0;
   });
 
+  it("does not expose the generic death-cause explanation on the dawn card", () => {
+    const lobby = lobbyWithChat(false);
+    lobby.phase = "dawn";
+    lobby.dawnResult = { deaths: [otherPlayer] };
+    const screen = renderDayFlow(lobby);
+    expect(textContent(screen)).not.toContain("以上玩家昨夜死亡");
+    expect(textContent(screen)).not.toContain("死亡原因不会公开");
+  });
+
+
   it("does not expose the composer when canSend is false", () => {
     const screen = renderDayFlow(lobbyWithChat(false));
 
     expect(findElement(screen, (element) => (element.props as { className?: string }).className === "day-chat-form")).toBeUndefined();
+  });
+
+  it("does not render a separate speech-order list during speaking", () => {
+    const screen = renderDayFlow(lobbyWithChat(false));
+
+    expect(textContent(screen)).not.toContain("第 1 位");
+    expect(textContent(screen)).not.toContain("下一位");
+    expect(
+      findElement(screen, (element) => (element.props as { className?: string }).className === "speech-order")
+    ).toBeUndefined();
   });
 
   it("trims the sent message and clears the input after submission", () => {
@@ -186,13 +207,17 @@ describe("DayFlowScreen public chat", () => {
     expect(
       findElement(screen, (element) => element.type === "button" && (element.props as { children?: ReactNode }).children === "结束我的发言")
     ).toBeUndefined();
-    expect(
-      findElement(
-        screen,
-        (element) =>
-          typeof element.type === "function" && element.type.name === "ChatModeStatus" && (element.props as { chatMode?: string }).chatMode === "open"
-      )
-    ).toBeDefined();
+  });
+
+  it("distinguishes exile from first-night last words and explains the chat restriction in open mode", () => {
+    const lobby = lobbyWithChat(false, "open", otherPlayer);
+    lobby.phase = "last-words";
+    expect(textContent(renderDayFlow(lobby))).toContain("第一夜遗言");
+    lobby.dayState!.voteResult = { ballots: [], exiledPlayer: otherPlayer };
+    const screen = renderDayFlow(lobby);
+    expect(textContent(screen)).toContain("放逐遗言");
+    expect(textContent(screen)).toContain("仅当前遗言者可发送");
+    expect(findElement(screen, (element) => element.type === "textarea")).toBeUndefined();
   });
 
   it("keeps the public player roster visible during the game", () => {
@@ -203,24 +228,11 @@ describe("DayFlowScreen public chat", () => {
     expect((roster?.props as { players?: unknown[] } | undefined)?.players).toHaveLength(2);
   });
 
-  it("keeps a pending hunter action unmounted until the player reveals their identity", () => {
-    const lobby = lobbyWithHunterAction();
-    let screen = renderDayFlow(lobby);
+  it("shows a pending hunter action directly during the day", () => {
+    const screen = renderDayFlow(lobbyWithHunterAction());
+    const heading = findElement(screen, (element) => element.type === "h1") as ReactElement<{ children?: ReactNode }> | undefined;
 
-    expect(findElement(screen, (element) => typeof element.type === "function" && element.type.name === "HunterActionPanel")).toBeUndefined();
-    const hiddenHeading = findElement(screen, (element) => element.type === "h1") as ReactElement<{ children?: ReactNode }> | undefined;
-    expect(textContent(hiddenHeading?.props.children)).not.toContain("开枪");
-
-    const reveal = findElement(
-      screen,
-      (element) => element.type === "button" && textContent((element.props as { children?: ReactNode }).children).includes("查看身份")
-    );
-    expect(reveal).toBeDefined();
-    (reveal?.props as { onClick: () => void }).onClick();
-
-    screen = renderDayFlow(lobby);
     expect(findElement(screen, (element) => typeof element.type === "function" && element.type.name === "HunterActionPanel")).toBeDefined();
-    const revealedHeading = findElement(screen, (element) => element.type === "h1") as ReactElement<{ children?: ReactNode }> | undefined;
-    expect(textContent(revealedHeading?.props.children)).toBe("选择是否开枪");
+    expect(textContent(heading?.props.children)).toBe("选择是否开枪");
   });
 });

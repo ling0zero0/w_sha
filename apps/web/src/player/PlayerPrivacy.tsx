@@ -63,17 +63,29 @@ export function PrivacyCardBack() {
   );
 }
 
-export function PrivateIdentityGate({ onReveal, className = "" }: { onReveal: () => void; className?: string }) {
+export function PrivateIdentityGate({
+  onReveal,
+  className = "",
+  showCard = true,
+  showAction = true
+}: {
+  onReveal: () => void;
+  className?: string;
+  showCard?: boolean;
+  showAction?: boolean;
+}) {
   return (
     <section className={`private-identity-gate ${className}`.trim()} aria-label="私密身份">
-      <PrivacyCardBack />
+      {showCard ? <PrivacyCardBack /> : null}
       <p className="eyebrow">私密身份</p>
       <h1>身份已遮挡</h1>
       <p>确认周围无人后再查看。切到后台、锁屏或阶段变化后会立即收起。</p>
-      <button className="confirm-role-button" type="button" onClick={onReveal}>
-        <Eye size={19} aria-hidden="true" />
-        查看身份
-      </button>
+      {showAction ? (
+        <button className="confirm-role-button" type="button" onClick={onReveal}>
+          <Eye size={19} aria-hidden="true" />
+          查看身份
+        </button>
+      ) : null}
     </section>
   );
 }

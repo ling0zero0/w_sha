@@ -1,6 +1,6 @@
 import { ImageOff } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { Role } from "@werewolf/shared";
+import { getRoleFaction, type Role } from "@werewolf/shared";
 import { roleImages, roleLabels } from "./role-meta";
 
 export function RoleArtwork({
@@ -28,7 +28,7 @@ export function RoleArtwork({
 
   const unavailable = hidden || !image || failed;
   const frameClass = hidden ? "" : unavailable ? "is-placeholder" : "has-card-frame";
-  const faction = role === "wolf" ? "狼人阵营" : "好人阵营";
+  const faction = getRoleFaction(role) === "wolf" ? "狼人阵营" : "好人阵营";
 
   return (
     <div className={["role-artwork-frame", frameClass, className].filter(Boolean).join(" ")}>

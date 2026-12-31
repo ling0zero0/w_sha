@@ -20,12 +20,13 @@ function configuredCount(configuration: ReturnType<typeof recommendedRoleConfigu
     configuration.witch +
     configuration.guard +
     configuration.hunter +
-    configuration.idiot
+    configuration.idiot +
+    configuration.gravekeeper
   );
 }
 
 function godCount(configuration: ReturnType<typeof recommendedRoleConfiguration>): number {
-  return configuration.seer + configuration.witch + configuration.guard + configuration.hunter + configuration.idiot;
+  return configuration.seer + configuration.witch + configuration.guard + configuration.hunter + configuration.idiot + configuration.gravekeeper;
 }
 
 describe("recommendedRoleConfiguration", () => {
@@ -37,7 +38,8 @@ describe("recommendedRoleConfiguration", () => {
       witch: 1,
       guard: 0,
       hunter: 0,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
     expect(recommendedRoleConfiguration(9)).toEqual({
       wolf: 3,
@@ -46,7 +48,8 @@ describe("recommendedRoleConfiguration", () => {
       witch: 1,
       guard: 0,
       hunter: 1,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
     expect(recommendedRoleConfiguration(12)).toEqual({
       wolf: 4,
@@ -55,7 +58,8 @@ describe("recommendedRoleConfiguration", () => {
       witch: 1,
       guard: 1,
       hunter: 1,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
   });
 
@@ -66,7 +70,9 @@ describe("recommendedRoleConfiguration", () => {
       expect(configuration.wolf).toBeGreaterThanOrEqual(1);
       expect(configuration.villager).toBeGreaterThanOrEqual(1);
       expect(godCount(configuration)).toBeGreaterThanOrEqual(1);
-      expect(Math.max(configuration.seer, configuration.witch, configuration.guard, configuration.hunter, configuration.idiot)).toBeLessThanOrEqual(1);
+      expect(
+        Math.max(configuration.seer, configuration.witch, configuration.guard, configuration.hunter, configuration.idiot, configuration.gravekeeper)
+      ).toBeLessThanOrEqual(1);
     }
   });
 

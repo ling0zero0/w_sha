@@ -19,10 +19,10 @@ describe("sceneForPhase", () => {
     }
   });
 
-  it("gives every phase an in-world narration line", () => {
-    expect(sceneNarration("first-night")).toBe("天黑请闭眼");
-    expect(sceneNarration("dawn")).toBe("天亮了，村庄重新苏醒");
-    expect(sceneNarration(null)).toBe("夜色将至，静候村民入座");
+  it("gives every phase a clear player instruction", () => {
+    expect(sceneNarration("first-night")).toBe("请闭眼，等待主持人提示。");
+    expect(sceneNarration("dawn")).toBe("请查看昨夜结果，再开始讨论。");
+    expect(sceneNarration(null)).toBe("玩家加入后，主持人可以配置并开始游戏。");
   });
 
   it("shows the matching ending artwork for each outcome", () => {

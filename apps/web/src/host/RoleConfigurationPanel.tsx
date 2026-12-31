@@ -1,8 +1,7 @@
-import { ListOrdered, MessagesSquare, Play, Sparkles } from "lucide-react";
-import type { ChatMode, NormalizedRoleConfiguration, Role, RoleConfiguration, StartReadiness } from "@werewolf/shared";
+import { Play, Sparkles } from "lucide-react";
+import type { NormalizedRoleConfiguration, RoleConfiguration, StartReadiness } from "@werewolf/shared";
 import { useEffect, useState } from "react";
 import {
-  COMMON_QUICK_START_SIZES,
   MIN_RECOMMENDED_PLAYER_COUNT,
   normalizeTargetPlayerCount,
   QUICK_START_TARGET_OPTIONS,
@@ -10,47 +9,52 @@ import {
 } from "./quick-start";
 import "./quick-start.css";
 
-const roleFields: Array<{ key: Role; label: string; max?: number }> = [
+
+const roleFields: Array<{ key: keyof RoleConfiguration; label: string; max?: number }> = [
   { key: "wolf", label: "狼人" },
+  { key: "wolfKing", label: "狼王", max: 1 },
+  { key: "whiteWolfKing", label: "白狼王", max: 1 },
   { key: "villager", label: "村民" },
   { key: "seer", label: "预言家", max: 1 },
   { key: "witch", label: "女巫", max: 1 },
   { key: "guard", label: "守卫", max: 1 },
   { key: "hunter", label: "猎人", max: 1 },
-  { key: "idiot", label: "白痴", max: 1 }
+  { key: "idiot", label: "白痴", max: 1 },
+  { key: "gravekeeper", label: "守墓人", max: 1 },
+  { key: "knight", label: "骑士", max: 1 }
 ];
 
 function normalizeConfiguration(configuration: RoleConfiguration): NormalizedRoleConfiguration {
   return {
     wolf: configuration.wolf,
+    ...(configuration.wolfKing === undefined ? {} : { wolfKing: configuration.wolfKing }),
+    ...(configuration.whiteWolfKing === undefined ? {} : { whiteWolfKing: configuration.whiteWolfKing }),
     villager: configuration.villager,
     seer: configuration.seer,
     witch: configuration.witch,
     guard: configuration.guard ?? 0,
     hunter: configuration.hunter ?? 0,
-    idiot: configuration.idiot ?? 0
+    idiot: configuration.idiot ?? 0,
+    gravekeeper: configuration.gravekeeper ?? 0,
+    ...(configuration.knight === undefined ? {} : { knight: configuration.knight })
   };
 }
 
 export function RoleConfigurationPanel({
   configuration,
-  chatMode,
   readiness,
   connected,
   targetPlayerCount,
   onTargetPlayerCountChange,
   onChange,
-  onChatModeChange,
   onStart
 }: {
   configuration: RoleConfiguration;
-  chatMode: ChatMode;
   readiness: StartReadiness;
   connected: boolean;
   targetPlayerCount: number;
   onTargetPlayerCountChange: (targetPlayerCount: number) => void;
   onChange: (configuration: RoleConfiguration) => void;
-  onChatModeChange: (chatMode: ChatMode) => void;
   onStart: () => void;
 }) {
   const [draft, setDraft] = useState(() => normalizeConfiguration(configuration));
@@ -75,69 +79,22 @@ export function RoleConfigurationPanel({
     <section id="game-setup" className="role-configuration" aria-labelledby="role-configuration-title" tabIndex={-1}>
       <div className="role-configuration-heading">
         <div>
-          <p className="eyebrow">开局准备</p>
+          <p className="eyebrow">第 3 步 · 开始游戏</p>
           <h2 id="role-configuration-title">身份配置</h2>
         </div>
         <span className={readiness.ready ? "readiness-ready" : "readiness-blocked"} data-testid="start-readiness">
           {readiness.ready ? "配置就绪" : "暂不可开始"}
         </span>
       </div>
-      <div className="role-fields">
-        {roleFields.map((field) => (
-          <label key={field.key}>
-            <span>{field.label}</span>
-            <input
-              aria-label={`${field.label}数量`}
-              type="number"
-              min={0}
-              max={field.max}
-              step={1}
-              value={draft[field.key]}
-              disabled={!connected}
-              onChange={(event) => {
-                const value = Math.max(0, Math.trunc(Number(event.target.value) || 0));
-                const nextConfiguration = {
-                  ...draft,
-                  [field.key]: field.max === undefined ? value : Math.min(field.max, value)
-                };
-                setDraft(nextConfiguration);
-                onChange(nextConfiguration);
-              }}
-            />
-          </label>
-        ))}
-      </div>
-      <div className="readiness-summary">
-        <span>
-          参赛人数 <strong data-testid="participant-count">{readiness.participantCount}</strong>
-        </span>
-        <span>
-          身份总数 <strong data-testid="configured-role-count">{readiness.configuredRoleCount}</strong>
-        </span>
-      </div>
-      <div className="chat-mode-setting quick-start-setting" role="group" aria-label="快速开局">
+
+      <div className="quick-start-primary">
         <div>
           <strong>
-            <Sparkles size={14} aria-hidden="true" /> 快速开局
+            <Sparkles size={15} aria-hidden="true" /> 一键推荐配置
           </strong>
-          <small>
-            目标 {targetPlayerCount} 人 · 已入座 {readiness.participantCount} 人 · 应用后仍可手动微调
-          </small>
+          <small>选择目标人数，自动填好平衡阵容；也可在下方微调。</small>
         </div>
-        <div className="quick-start-actions">
-          {COMMON_QUICK_START_SIZES.map((size) => (
-            <button
-              key={size}
-              className="icon-command"
-              type="button"
-              data-testid={`quick-role-preset-${size}`}
-              aria-label={`应用 ${size} 人推荐身份`}
-              disabled={!connected}
-              onClick={() => applyRecommended(size)}
-            >
-              {size} 人
-            </button>
-          ))}
+        <div className="quick-start-primary-controls">
           <label className="quick-start-target">
             目标
             <select
@@ -155,7 +112,7 @@ export function RoleConfigurationPanel({
             </select>
           </label>
           <button
-            className="icon-command"
+            className="icon-command quick-start-apply"
             type="button"
             data-testid="apply-recommended"
             aria-label={`应用 ${targetPlayerCount} 人目标推荐身份`}
@@ -164,50 +121,50 @@ export function RoleConfigurationPanel({
           >
             应用推荐身份
           </button>
-          <button
-            className="icon-command"
-            type="button"
-            data-testid="apply-seated-recommended"
-            aria-label="按已入座人数应用推荐身份"
-            disabled={!connected || readiness.participantCount < MIN_RECOMMENDED_PLAYER_COUNT}
-            onClick={() => applyRecommended(readiness.participantCount)}
-          >
-            按已入座 {readiness.participantCount} 人
-          </button>
         </div>
       </div>
-      <div className="chat-mode-setting">
-        <div>
-          <strong id="chat-mode-label">白天发言模式</strong>
-          <small>{connected ? "开局前可调整" : "连接恢复后可调整"}</small>
+
+      <div className="role-fields-block">
+        <div className="role-fields-label">
+          <strong>手动微调（可选）</strong>
+          <small>不确定时直接用上方推荐配置即可。</small>
         </div>
-        <div className="chat-mode-segments" role="radiogroup" aria-labelledby="chat-mode-label">
-          <label className={chatMode === "ordered" ? "is-selected" : ""}>
-            <input
-              type="radio"
-              name="chat-mode"
-              value="ordered"
-              checked={chatMode === "ordered"}
-              disabled={!connected}
-              onChange={() => onChatModeChange("ordered")}
-            />
-            <ListOrdered size={17} aria-hidden="true" />
-            <span>有序发言</span>
-          </label>
-          <label className={chatMode === "open" ? "is-selected" : ""}>
-            <input
-              type="radio"
-              name="chat-mode"
-              value="open"
-              checked={chatMode === "open"}
-              disabled={!connected}
-              onChange={() => onChatModeChange("open")}
-            />
-            <MessagesSquare size={17} aria-hidden="true" />
-            <span>自由讨论</span>
-          </label>
+        <div className="role-fields">
+          {roleFields.map((field) => (
+            <label key={field.key}>
+              <span>{field.label}</span>
+              <input
+                aria-label={`${field.label}数量`}
+                type="number"
+                min={0}
+                max={field.max}
+                step={1}
+                value={draft[field.key] ?? 0}
+                disabled={!connected}
+                onChange={(event) => {
+                  const value = Math.max(0, Math.trunc(Number(event.target.value) || 0));
+                  const nextConfiguration = {
+                    ...draft,
+                    [field.key]: field.max === undefined ? value : Math.min(field.max, value)
+                  };
+                  setDraft(nextConfiguration);
+                  onChange(nextConfiguration);
+                }}
+              />
+            </label>
+          ))}
         </div>
       </div>
+
+      <div className="readiness-summary">
+        <span>
+          参赛人数 <strong data-testid="participant-count">{readiness.participantCount}</strong>
+        </span>
+        <span>
+          身份总数 <strong data-testid="configured-role-count">{readiness.configuredRoleCount}</strong>
+        </span>
+      </div>
+
       {readiness.issues.length > 0 ? (
         <ul className="readiness-issues" aria-label="开局阻塞原因">
           {readiness.issues.map((issue) => (
@@ -215,7 +172,7 @@ export function RoleConfigurationPanel({
           ))}
         </ul>
       ) : (
-        <p className="readiness-success">身份数量和最低阵营要求均已满足</p>
+        <p className="readiness-success">配置符合要求，可以开始游戏</p>
       )}
       <button
         className="start-game-button"

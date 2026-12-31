@@ -23,7 +23,7 @@ export function AiManagementScreen() {
       <header className="ai-topbar">
         <a className="brand" href="/" aria-label="返回主持人大厅">
           <ShieldCheck size={23} aria-hidden="true" />
-          <span>局域网狼人杀</span>
+          <span>狼人杀</span>
         </a>
         <nav className="ai-host-nav" aria-label="主机管理">
           <a href="/">主持人大厅</a>
@@ -38,13 +38,19 @@ export function AiManagementScreen() {
           <div>
             <p className="eyebrow">本地主机管理</p>
             <h1>AI 玩家配置</h1>
-            <p>管理模型服务、调用参数与机器人行为档案。</p>
+            <p>完成服务连接、模型测试和机器人档案后，即可在大厅添加 AI 玩家。</p>
           </div>
           <button type="button" className="ai-refresh-button" disabled={loadState === "loading"} onClick={() => void reload()}>
             <RefreshCw className={loadState === "loading" ? "ai-spin" : ""} size={17} aria-hidden="true" />
             刷新
           </button>
         </header>
+
+        <ol className="ai-setup-guide" aria-label="AI 玩家配置步骤">
+          <li><strong>1. 服务连接</strong><span>填写模型服务地址和 API 密钥并保存。</span></li>
+          <li><strong>2. 模型</strong><span>填写服务商提供的模型 ID，保存后测试。</span></li>
+          <li><strong>3. 机器人档案</strong><span>选择已启用的模型，保存后回大厅添加。</span></li>
+        </ol>
 
         <div className="ai-tab-list" role="tablist" aria-label="AI 配置类别">
           {tabs.map(({ id, label, icon: Icon }) => (
@@ -97,7 +103,7 @@ export function AiManagementScreen() {
         ) : (
           <>
             {tab === "providers" ? (
-              <ProviderPanel providers={configuration.providers} client={client} onChanged={reload} />
+              <ProviderPanel providers={configuration.providers} models={configuration.models} client={client} onChanged={reload} />
             ) : tab === "models" ? (
               <ModelPanel models={configuration.models} providers={configuration.providers} client={client} onChanged={reload} />
             ) : (

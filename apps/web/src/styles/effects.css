@@ -1,0 +1,450 @@
+/* 阶段氛围动画：全屏提示只做视觉过渡，不拦截触控；动效仅使用 opacity / transform。 */
+.stage-effect {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 35);
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  isolation: isolate;
+  animation: stage-effect-presence var(--effect-duration, 1100ms) linear both;
+}
+
+.stage-effect-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* 夜晚降临（手机端轻量呼应） */
+.stage-effect.is-nightfall {
+  --effect-duration: 1200ms;
+}
+.stage-effect.is-nightfall .stage-effect-layer {
+  background: radial-gradient(circle at 50% 16%, rgba(20, 44, 78, 0.5), rgba(4, 8, 14, 0.94) 76%);
+  animation: stage-effect-nightfall 1200ms var(--scene-ease) both;
+}
+
+/* 天明（手机端晨光扫过） */
+.stage-effect.is-dawn {
+  --effect-duration: 1300ms;
+}
+.stage-effect.is-dawn .stage-effect-layer {
+  background: radial-gradient(circle at 50% 10%, rgba(255, 239, 199, 0.92), rgba(244, 225, 190, 0.52) 44%, rgba(240, 233, 221, 0) 78%);
+  animation: stage-effect-dawn 1300ms var(--scene-ease) both;
+}
+.stage-effect-seam {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--candle-300) 22%, var(--paper) 50%, var(--candle-300) 78%, transparent);
+  box-shadow: 0 0 28px rgba(255, 232, 188, 0.8);
+  transform: scaleX(0.08);
+  opacity: 0;
+  animation: stage-effect-seam 1200ms var(--scene-ease) both;
+}
+
+/* 投票开始：法槌落印与金色涟漪 */
+.stage-effect.is-vote-start {
+  --effect-duration: 1000ms;
+}
+.stage-effect.is-vote-start .stage-effect-layer {
+  background: radial-gradient(circle at 50% 46%, rgba(227, 184, 95, 0.32), transparent 62%);
+  animation: stage-effect-vote-flash 1000ms var(--scene-ease) both;
+}
+.stage-effect-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: clamp(130px, 22vw, 290px);
+  aspect-ratio: 1;
+  border: 2px solid rgba(237, 198, 136, 0.72);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.35);
+  opacity: 0;
+  animation: stage-effect-ring 900ms var(--scene-ease) both;
+}
+.stage-effect-gavel {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: clamp(52px, 6vw, 88px);
+  aspect-ratio: 1;
+  background: var(--candle-300);
+  -webkit-mask: url("/assets/icons/ui/gavel.svg") center / contain no-repeat;
+  mask: url("/assets/icons/ui/gavel.svg") center / contain no-repeat;
+  transform: translate(-50%, -58%) scale(0.72) rotate(-14deg);
+  opacity: 0;
+  animation: stage-effect-gavel 900ms var(--scene-ease) both;
+}
+
+/* 放逐结果：红光闪过后爪痕划过；平票只有红色涟漪 */
+.stage-effect.is-exile {
+  --effect-duration: 1150ms;
+}
+.stage-effect.is-exile .stage-effect-layer {
+  background: radial-gradient(circle at 50% 45%, rgba(220, 90, 74, 0.5), transparent 66%);
+  animation: stage-effect-exile-flash 1000ms var(--scene-ease) both;
+}
+.stage-effect.is-exile.is-tie .stage-effect-layer {
+  background: radial-gradient(circle at 50% 45%, rgba(227, 184, 95, 0.32), rgba(220, 90, 74, 0.16) 42%, transparent 68%);
+}
+.stage-effect-tie-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: clamp(130px, 20vw, 240px);
+  aspect-ratio: 1;
+  border: 2px solid rgba(255, 206, 156, 0.55);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.5);
+  opacity: 0;
+  animation: stage-effect-tie-ring 1000ms var(--scene-ease) both;
+}
+.stage-effect-claws {
+  position: absolute;
+  inset: 0;
+}
+.stage-effect-claws i {
+  position: absolute;
+  height: clamp(5px, 0.55vw, 9px);
+  width: clamp(210px, 46vw, 620px);
+  border-radius: var(--shape-pill-radius);
+  background: linear-gradient(90deg, transparent, rgba(255, 196, 178, 0.25) 10%, rgba(255, 126, 106, 0.95) 46%, rgba(142, 59, 59, 0.9) 74%, transparent);
+  opacity: 0;
+  transform-origin: left center;
+  animation: stage-effect-claw 620ms var(--scene-ease) both;
+}
+.stage-effect-claws i:nth-child(1) {
+  left: 22%;
+  top: 35%;
+  animation-delay: 80ms;
+}
+.stage-effect-claws i:nth-child(2) {
+  left: 28%;
+  top: 50%;
+  animation-delay: 200ms;
+}
+.stage-effect-claws i:nth-child(3) {
+  left: 20%;
+  top: 65%;
+  animation-delay: 320ms;
+}
+.stage-effect.is-player .stage-effect-claws i {
+  width: clamp(170px, 64vw, 420px);
+}
+
+/* 狼人夜袭：公共屏只给狼影与爪风，不暴露目标 */
+.stage-effect.is-wolf-kill {
+  --effect-duration: 1250ms;
+}
+.stage-effect.is-wolf-kill .stage-effect-layer {
+  background: radial-gradient(circle at 50% 44%, rgba(112, 30, 30, 0.46), rgba(6, 8, 13, 0.88) 76%);
+  animation: stage-effect-wolf-veil 1200ms linear both;
+}
+.stage-effect-wolf {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: clamp(190px, 26vw, 380px);
+  aspect-ratio: 1;
+  background: var(--blood-400);
+  -webkit-mask: url("/assets/icons/ui/wolf-head.svg") center / contain no-repeat;
+  mask: url("/assets/icons/ui/wolf-head.svg") center / contain no-repeat;
+  opacity: 0;
+  animation: stage-effect-wolf 1200ms var(--scene-ease) both;
+}
+.stage-effect.is-wolf-kill .stage-effect-claws i {
+  width: clamp(220px, 52vw, 700px);
+  background: linear-gradient(90deg, transparent, rgba(255, 180, 158, 0.2) 10%, rgba(220, 84, 70, 0.92) 48%, rgba(110, 30, 30, 0.85) 76%, transparent);
+  animation-delay: 280ms;
+}
+.stage-effect.is-wolf-kill .stage-effect-claws i:nth-child(2) {
+  animation-delay: 380ms;
+}
+.stage-effect.is-wolf-kill .stage-effect-claws i:nth-child(3) {
+  animation-delay: 480ms;
+}
+
+/* 狼人手机确认后的锁定爪痕反馈 */
+.wolf-action-panel {
+  position: relative;
+}
+.wolf-lock-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  animation: stage-effect-lock-fade 720ms linear both;
+}
+.wolf-lock-flash i {
+  position: absolute;
+  left: 8%;
+  width: 84%;
+  height: 3px;
+  border-radius: var(--shape-pill-radius);
+  background: linear-gradient(90deg, transparent, rgba(255, 150, 132, 0.9), transparent);
+  opacity: 0;
+  animation: stage-effect-claw 520ms var(--scene-ease) both;
+}
+.wolf-lock-flash i:nth-child(1) {
+  top: 30%;
+}
+.wolf-lock-flash i:nth-child(2) {
+  top: 48%;
+  animation-delay: 90ms;
+}
+.wolf-lock-flash i:nth-child(3) {
+  top: 66%;
+  animation-delay: 180ms;
+}
+
+/* 主持端开票席位与放逐高亮由 vote-ceremony.css 的焦点动画接管。 */
+
+@keyframes stage-effect-presence {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes stage-effect-nightfall {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  68% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes stage-effect-dawn {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.88;
+  }
+  55% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes stage-effect-seam {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.08);
+  }
+  22% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.8;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+@keyframes stage-effect-vote-flash {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes stage-effect-ring {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.7);
+  }
+}
+@keyframes stage-effect-gavel {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -58%) scale(0.72) rotate(-14deg);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -44%) scale(0.96) rotate(4deg);
+  }
+}
+@keyframes stage-effect-exile-flash {
+  0% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  48% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes stage-effect-tie-ring {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.55);
+  }
+}
+@keyframes stage-effect-claw {
+  0% {
+    opacity: 0;
+    transform: translateX(-8%) rotate(-28deg) scaleX(0.06);
+  }
+  32% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 1;
+    transform: translateX(0) rotate(-28deg) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(4%) rotate(-28deg) scaleX(1);
+  }
+}
+@keyframes stage-effect-wolf-veil {
+  0% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes stage-effect-wolf {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  26% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+  68% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+@keyframes stage-effect-lock-fade {
+  0% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes host-seat-vote-ready {
+  0% {
+    opacity: 0.35;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes host-exile-seat-flash {
+  0% {
+    opacity: 0.4;
+    transform: scale(1.04);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes host-exile-claws {
+  0% {
+    opacity: 0;
+    transform: scale(1.22) translateY(-4px);
+  }
+  100% {
+    opacity: 0.86;
+    transform: none;
+  }
+}
+@keyframes host-exile-chip {
+  0% {
+    opacity: 0.2;
+    transform: scale(1.28);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-effect {
+    display: none !important;
+  }
+}

@@ -89,7 +89,7 @@ export function HostBotControls({
           </strong>
           <small className="bot-quick-fill-summary">
             目标 {targetPlayerCount} 人 · 已入座 {seatedCount} 人 ·{" "}
-            {seatedCount > targetPlayerCount ? "已超过目标" : shortfall === 0 ? "已满足目标" : `还差 ${shortfall} 人`}
+            {seatedCount > targetPlayerCount ? "已超出" : shortfall === 0 ? "已满" : `还差 ${shortfall} 人`}
           </small>
         </div>
         <button
@@ -105,15 +105,17 @@ export function HostBotControls({
         </button>
         <p className="bot-quick-fill-status" role="status" aria-live="polite" data-testid="quick-fill-status">
           {!connected
-            ? "连接已断开；恢复连接后即可由服务端一次补位。"
+            ? "连接已断开，恢复后可补位。"
             : shortfall === 0
               ? seatedCount > targetPlayerCount
-                ? "实际席位已超过目标人数，既不会减少也不会继续补位。"
-                : "实际席位已满足目标人数，无需补位。"
-              : `服务端将按当前非离场席位一次补 ${shortfall} 个确定性规则机器人，不调用付费 AI。`}
+                ? "席位已超过目标人数。"
+                : "席位已满足目标人数。"
+              : `将一次补入 ${shortfall} 个规则机器人（不调用 AI）。`}
         </p>
       </section>
-      <form className="bot-add-form" onSubmit={submit}>
+      <details className="bot-add-details">
+        <summary>添加单个机器人 / 选择 AI 档案（可选）</summary>
+        <form className="bot-add-form" onSubmit={submit}>
         <label htmlFor="bot-profile-choice">
           <Bot size={16} aria-hidden="true" />
           机器人类型
@@ -149,7 +151,8 @@ export function HostBotControls({
             管理 AI 档案
           </a>
         </p>
-      </form>
+        </form>
+      </details>
     </>
   );
 }

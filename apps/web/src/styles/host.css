@@ -156,7 +156,6 @@
   max-width: 100%;
   min-height: 26px;
   padding: 0 9px;
-  border-left: 3px solid var(--amber);
   display: inline-flex;
   align-items: center;
   background: rgba(227, 184, 95, 0.08);
@@ -165,35 +164,126 @@
   font-weight: 800;
 }
 .chat-mode-status.mode-open {
-  border-left-color: var(--green);
   background: rgba(102, 189, 142, 0.09);
   color: #a8daba;
 }
 .phase-clock {
+  --clock-color: var(--amber);
   min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  gap: var(--space-1);
+  justify-items: end;
+  align-content: center;
+  color: var(--clock-color);
 }
-.phase-clock > span {
+.phase-clock-head {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.phase-clock-status {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption-size);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.phase-clock-body {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
 }
 .phase-clock strong {
-  color: var(--amber);
-  font-size: 25px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  color: var(--clock-color);
+  font-family: var(--type-number-family);
+  font-size: var(--type-clock-size);
+  font-weight: var(--type-number-weight);
+  line-height: var(--type-number-leading);
+  letter-spacing: 0;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
 }
-.phase-clock-paused strong {
-  color: #f0cf88;
+/* 每个数字占固定宽度，倒计时变化时不会左右跳动。 */
+.phase-clock-digit {
+  display: inline-block;
+  width: 0.62em;
+  text-align: center;
 }
-.phase-clock-ended strong {
-  color: var(--red);
+.phase-clock-sep {
+  display: inline-block;
+  width: 0.3em;
+  text-align: center;
+}
+.phase-clock-meter {
+  width: 100%;
+  min-width: 84px;
+  height: 4px;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--shape-pill-radius);
+  background: rgba(255, 255, 255, 0.12);
+}
+.phase-clock-meter i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: currentColor;
+  transition: transform var(--motion-progress) linear;
+}
+.phase-clock-paused {
+  --clock-color: var(--signal-paused);
+}
+.phase-clock-ended {
+  --clock-color: var(--red);
+}
+.phase-clock-urgent {
+  --clock-color: var(--signal-urgent);
+}
+.phase-clock-urgent .phase-clock-status,
+.phase-clock-urgent .phase-clock-urgent-tag {
+  color: var(--signal-urgent);
+}
+.phase-clock-urgent-tag {
+  padding: 2px 7px;
+  border: 1px solid var(--signal-urgent-border);
+  background: var(--signal-urgent-soft);
+  font-size: var(--type-caption-size);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.phase-clock-size-host {
+  justify-items: center;
+  width: 100%;
+}
+.phase-clock-size-host .phase-clock-head {
+  justify-content: center;
+}
+.phase-clock-size-host strong {
+  font-size: var(--type-clock-size-host);
+}
+.phase-clock-size-host .phase-clock-status {
+  font-size: var(--type-label-size);
+}
+.phase-clock-size-host .phase-clock-meter {
+  max-width: 420px;
+  height: 6px;
+}
+.phase-clock-size-player strong {
+  font-size: var(--type-clock-size-player);
+}
+.phase-clock-size-inline strong {
+  font-size: var(--type-clock-size);
 }
 .phase-controls {
   display: flex;
@@ -292,23 +382,36 @@
 }
 .role-fields {
   display: grid;
-  grid-template-columns: repeat(7, minmax(62px, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fill, 72px);
+  justify-content: start;
+  gap: var(--space-2) var(--space-3);
 }
 .role-fields label {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
+  justify-items: stretch;
+  text-align: center;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-label-size);
+  font-weight: 500;
 }
 .role-fields input {
   width: 100%;
-  min-height: 44px;
-  padding: 0 9px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.035);
   color: #f3f1ea;
+  font-size: var(--type-label-size);
+  text-align: center;
   font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.role-fields input::-webkit-inner-spin-button,
+.role-fields input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
 .role-fields input:disabled {
   opacity: 0.45;
@@ -349,39 +452,48 @@
   font-size: 10px;
 }
 .chat-mode-segments {
+  --segments-pad: 3px;
+  position: relative;
   width: min(100%, 330px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  overflow: hidden;
+  padding: var(--segments-pad);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--shape-control-radius);
+  background: rgba(255, 255, 255, 0.035);
+}
+.chat-mode-segments:has(input:disabled) {
+  opacity: 0.5;
 }
 .chat-mode-segments label {
+  position: relative;
   min-width: 0;
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--shape-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(255, 255, 255, 0.025);
-  color: #aeb7b3;
+  background: transparent;
+  color: #9aa3a0;
   cursor: pointer;
   font-size: 12px;
-  font-weight: 750;
-}
-.chat-mode-segments label:last-child {
-  border-right: 0;
+  font-weight: 600;
+  transition: color var(--motion-quick) var(--motion-ease);
 }
 .chat-mode-segments label.is-selected {
-  background: var(--amber);
-  color: #161a19;
+  color: var(--amber);
+  font-weight: 850;
 }
 .chat-mode-segments label:has(input:disabled) {
-  opacity: 0.42;
   cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .chat-mode-segments label:not(.is-selected):hover {
+    color: var(--moon-100);
+  }
 }
 .chat-mode-segments input[type="radio"] {
   position: absolute;
@@ -427,6 +539,7 @@
   margin: 0 0 20px;
   padding: 20px 24px;
   border: 1px solid rgba(227, 184, 95, 0.38);
+  border-radius: var(--shape-panel-radius);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -456,10 +569,15 @@
   font-weight: 800;
   cursor: pointer;
 }
+.host-continue-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .host-day-panel {
   margin-bottom: 20px;
   padding: 22px 24px;
   border: 1px solid var(--line);
+  border-radius: var(--shape-panel-radius);
   background: rgba(16, 21, 22, 0.92);
 }
 .host-day-panel h2 {
@@ -473,6 +591,7 @@
 .host-chat-log {
   margin-top: 18px;
   border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--shape-panel-radius);
 }
 .host-chat-log > header {
   min-height: 42px;
@@ -497,6 +616,7 @@
 }
 .host-chat-log .chat-message {
   padding: 8px 10px;
+  border-radius: var(--shape-tag-radius);
   background: rgba(255, 255, 255, 0.045);
 }
 .host-chat-log .chat-message span {
@@ -516,6 +636,7 @@
 .host-ballots span {
   padding: 7px 10px;
   border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--shape-tag-radius);
   color: #c6cbc7;
   font-size: 12px;
 }
@@ -556,7 +677,7 @@
   border: 1px solid rgba(227, 184, 95, 0.31);
   color: var(--amber);
 }
-.section-title h2 {
+.section-title :is(h1, h2) {
   margin: 0;
   font-size: 17px;
   line-height: 1.2;
@@ -615,6 +736,7 @@
 .icon-command {
   min-height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: var(--shape-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -741,23 +863,30 @@
 .bot-add-form select {
   min-width: 0;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--shape-input-radius);
   background: rgba(255, 255, 255, 0.035);
   color: #f3f1ea;
   color-scheme: dark;
 }
+.bot-add-form select option {
+  background: #101b27;
+  color: #f3f1ea;
+}
 .bot-add-form input {
   min-width: 0;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--shape-input-radius);
   background: rgba(255, 255, 255, 0.035);
   color: #f3f1ea;
 }
 .bot-add-form button {
   min-height: 44px;
   border: 1px solid rgba(102, 189, 142, 0.45);
+  border-radius: var(--shape-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -812,6 +941,19 @@
     background: rgba(255, 255, 255, 0.025);
   }
 }
+.roster-row[draggable="true"] {
+  cursor: grab;
+}
+.roster-row[draggable="true"]:active {
+  cursor: grabbing;
+}
+.roster-row.is-dragging {
+  opacity: 0.45;
+}
+.roster-row.is-drag-over {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 2px rgba(227, 184, 95, 0.55);
+}
 .seat-number {
   color: var(--amber);
   font-size: 18px;
@@ -857,7 +999,7 @@
 .presence i {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--shape-pill-radius);
   background: #737c79;
 }
 .presence-online i {
@@ -868,7 +1010,7 @@
 }
 .presence-reconnecting i {
   background: var(--amber);
-  animation: pulse 1.3s ease-in-out infinite;
+  animation: pulse var(--motion-connection) ease-in-out infinite;
 }
 .presence-offline,
 .presence-departed {
@@ -923,9 +1065,19 @@
     color: #ef9b91;
   }
 }
-.row-actions .life-correction-button {
+.host-shell .row-actions .life-status-badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(90, 190, 125, 0.35);
+  border-radius: var(--shape-control-radius);
+  background: rgba(5, 10, 19, 0.48);
   color: #8fd7a8;
-  border-color: rgba(90, 190, 125, 0.35);
+}
+.host-shell .row-actions .life-status-badge.is-dead {
+  border-color: rgba(223, 119, 106, 0.45);
+  color: #e29b92;
 }
 .roster-footer {
   min-height: 52px;
@@ -951,7 +1103,7 @@
   color: var(--muted);
 }
 .spin {
-  animation: spin 1.1s linear infinite;
+  animation: spin var(--motion-spinner) linear infinite;
 }
 @keyframes spin {
   to {

@@ -64,6 +64,37 @@
   color: #68716e;
   font-size: 13px;
 }
+.ai-setup-guide {
+  margin: 0 0 24px;
+  padding: 16px 20px;
+  border: 1px solid #d2d5d0;
+  border-radius: var(--shape-panel-radius);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 24px;
+  background: #f6f7f4;
+  list-style: none;
+}
+.ai-setup-guide li {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+.ai-setup-guide strong {
+  color: #303735;
+  font-size: 13px;
+}
+.ai-setup-guide span,
+.ai-form-help {
+  color: #68716e;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.ai-form-help {
+  display: block;
+  margin-top: 9px;
+}
 .ai-refresh-button,
 .ai-primary-button,
 .ai-secondary-button {
@@ -259,7 +290,7 @@
 .ai-list-item i {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--shape-pill-radius);
   background: #a7aaa7;
 }
 .ai-list-item i.is-enabled {
@@ -320,7 +351,7 @@
   width: 100%;
   min-width: 0;
   border: 1px solid #b8bdb8;
-  border-radius: 0;
+  border-radius: var(--shape-input-radius);
   background: #fff;
   color: #252c2a;
   font: inherit;
@@ -359,6 +390,7 @@
   grid-template-columns: 39px minmax(0, 1fr) 43px;
   align-items: center;
   border: 1px solid #b8bdb8;
+  border-radius: var(--shape-input-radius);
   background: #fff;
 }
 .ai-secret-control > svg {
@@ -543,7 +575,7 @@
   cursor: pointer;
 }
 .ai-spin {
-  animation: spin 0.9s linear infinite;
+  animation: spin var(--motion-spinner) linear infinite;
 }
 .not-found-screen {
   min-height: 100svh;
@@ -569,7 +601,53 @@
   color: #f0cf88;
 }
 
+/* 月夜铭文配色：AI 管理保留纸面工作区，但与游戏共用深夜与旧金色。 */
+.ai-shell {
+  background: var(--surface-parchment);
+  color: var(--text-parchment);
+}
+.ai-topbar {
+  border-bottom-color: var(--edge-silver);
+  background: var(--night-900);
+  color: var(--moon-100);
+}
+.ai-page-heading > div > p:last-child,
+.ai-form-help {
+  color: var(--text-parchment-muted);
+}
+.ai-setup-guide,
+.ai-tab-panel {
+  border-color: var(--edge-parchment);
+  background: var(--surface-parchment-raised);
+}
+.ai-resource-list {
+  border-right-color: var(--edge-parchment);
+  background: var(--surface-parchment-rail);
+}
+.ai-list-item.is-selected {
+  border-left-color: var(--accent-on-paper);
+  background: var(--surface-parchment-input);
+  color: var(--accent-on-paper);
+}
+.ai-form-grid input,
+.ai-form-grid select,
+.ai-form-grid textarea,
+.ai-secret-control input {
+  border-color: var(--edge-parchment);
+  background: var(--surface-parchment-input);
+  color: var(--text-parchment);
+}
+.ai-tab-list button.is-selected {
+  border-bottom-color: var(--accent-on-paper);
+  color: var(--accent-on-paper);
+  background: var(--surface-parchment-raised);
+}
+
 @media (max-width: 760px) {
+  .ai-setup-guide {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
   .ai-topbar {
     min-height: 62px;
     padding: 0 16px;

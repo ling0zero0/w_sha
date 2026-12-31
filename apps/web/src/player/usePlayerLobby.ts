@@ -5,6 +5,7 @@ import {
   type ActionId,
   type ChatMessage,
   type ChatSendRequest,
+  type DaySkillRequest,
   type ClientToServerEvents,
   type JoinLobbyRequest,
   type PlayerCredentials,
@@ -46,6 +47,7 @@ type PlayerActionEvent =
   | "witch:submit-action"
   | "guard:protect"
   | "hunter:shoot"
+  | "day:skill"
   | "day:select-vote"
   | "day:confirm-vote";
 
@@ -566,7 +568,9 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
 
   const emitPlayerAction = useCallback(
     (event: PlayerActionEvent, payload: Record<string, unknown> = {}) => {
-      socketRef.current?.emit(event, { ...payload, actionId: createActionId() } as never, applyPlayerView as never);
+      const socket = socketRef.current;
+      if (!socket?.connected) return;
+      socket.emit(event, { ...payload, actionId: createActionId() } as never, applyPlayerView as never);
     },
     [applyPlayerView]
   );
@@ -578,7 +582,9 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
   const confirmWolfVote = useCallback((confirmed: boolean) => emitPlayerAction("wolf:confirm-vote", { confirmed }), [emitPlayerAction]);
 
   const sendChatMessage = useCallback((payload: ChatSendRequest) => {
-    socketRef.current?.emit("chat:send", { ...payload, actionId: createActionId() }, (result) => {
+    const socket = socketRef.current;
+    if (!socket?.connected) return;
+    socket.emit("chat:send", { ...payload, actionId: createActionId() }, (result) => {
       if (!result.ok) setState((current) => ({ ...current, error: result.message }));
     });
   }, []);
@@ -602,6 +608,8 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
 
   const shootAsHunter = useCallback((target: string | null) => emitPlayerAction("hunter:shoot", { target }), [emitPlayerAction]);
 
+  const submitDaySkill = useCallback((payload: DaySkillRequest) => emitPlayerAction("day:skill", payload), [emitPlayerAction]);
+
   const finishSpeaking = useCallback(() => emitPlayerAction("player:finish-speaking"), [emitPlayerAction]);
 
   const selectDayVote = useCallback(
@@ -624,6 +632,7 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
     submitWitchAction,
     protectAsGuard,
     shootAsHunter,
+    submitDaySkill,
     finishSpeaking,
     selectDayVote,
     confirmDayVote

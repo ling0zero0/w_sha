@@ -156,6 +156,7 @@ describe("usePlayerLobby chat merging", () => {
     vi.useRealTimers();
     hookHarness.listeners.clear();
     hookHarness.state = undefined;
+    socketHarness.socket.connected = true;
     socketHarness.socket.disconnect.mockClear();
     socketHarness.socket.emit.mockClear();
     vi.stubGlobal("window", {
@@ -165,6 +166,17 @@ describe("usePlayerLobby chat merging", () => {
         removeItem: vi.fn()
       }
     });
+  });
+
+  it("does not queue gameplay or chat for replay after a disconnect", () => {
+    const api = usePlayerLobby({ roomCode: "123456", joinToken: "abcdefghijklmnopqrstuvwxyz123456" });
+    socketHarness.socket.connected = false;
+    api.confirmDayVote(true);
+    api.sendChatMessage({ channel: "day-public", content: { kind: "text", text: "我已发言" } });
+    expect(socketHarness.socket.emit).not.toHaveBeenCalled();
+    socketHarness.socket.connected = true;
+    api.confirmDayVote(true);
+    expect(socketHarness.socket.emit).toHaveBeenCalledWith("day:confirm-vote", expect.objectContaining({ confirmed: true }), expect.any(Function));
   });
 
   it("sorts incoming messages by sequence and ignores duplicate ids", () => {

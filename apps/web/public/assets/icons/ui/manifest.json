@@ -1,0 +1,917 @@
+{
+  "note": "Icons made by the listed authors. Available on https://game-icons.net (CC BY 3.0).",
+  "icons": [
+    {
+      "slug": "crossbow",
+      "file": "icons/ui/crossbow.svg",
+      "source": "https://game-icons.net/1x1/carl-olsen/crossbow.html",
+      "author": "Carl Olsen",
+      "authorUrl": "https://twitter.com/unstoppableCarl",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "flame",
+      "file": "icons/ui/flame.svg",
+      "source": "https://game-icons.net/1x1/carl-olsen/flame.html",
+      "author": "Carl Olsen",
+      "authorUrl": "https://twitter.com/unstoppableCarl",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "clock-tower",
+      "file": "icons/ui/clock-tower.svg",
+      "source": "https://game-icons.net/1x1/caro-asercion/clock-tower.html",
+      "author": "Caro Asercion",
+      "authorUrl": "https://game-icons.net",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "medieval-village-01",
+      "file": "icons/ui/medieval-village-01.svg",
+      "source": "https://game-icons.net/1x1/caro-asercion/medieval-village-01.html",
+      "author": "Caro Asercion",
+      "authorUrl": "https://game-icons.net",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "round-potion",
+      "file": "icons/ui/round-potion.svg",
+      "source": "https://game-icons.net/1x1/caro-asercion/round-potion.html",
+      "author": "Caro Asercion",
+      "authorUrl": "https://game-icons.net",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "witch-face",
+      "file": "icons/ui/witch-face.svg",
+      "source": "https://game-icons.net/1x1/cathelineau/witch-face.html",
+      "author": "Cathelineau",
+      "authorUrl": "https://game-icons.net",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "hooded-figure",
+      "file": "icons/ui/hooded-figure.svg",
+      "source": "https://game-icons.net/1x1/darkzaitzev/hooded-figure.html",
+      "author": "DarkZaitzev",
+      "authorUrl": "http://darkzaitzev.deviantart.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "alarm-clock",
+      "file": "icons/ui/alarm-clock.svg",
+      "source": "https://game-icons.net/1x1/delapouite/alarm-clock.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "all-seeing-eye",
+      "file": "icons/ui/all-seeing-eye.svg",
+      "source": "https://game-icons.net/1x1/delapouite/all-seeing-eye.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "banging-gavel",
+      "file": "icons/ui/banging-gavel.svg",
+      "source": "https://game-icons.net/1x1/delapouite/banging-gavel.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "black-knight-helm",
+      "file": "icons/ui/black-knight-helm.svg",
+      "source": "https://game-icons.net/1x1/delapouite/black-knight-helm.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "bow-arrow",
+      "file": "icons/ui/bow-arrow.svg",
+      "source": "https://game-icons.net/1x1/delapouite/bow-arrow.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "chat-bubble",
+      "file": "icons/ui/chat-bubble.svg",
+      "source": "https://game-icons.net/1x1/delapouite/chat-bubble.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "chest",
+      "file": "icons/ui/chest.svg",
+      "source": "https://game-icons.net/1x1/delapouite/chest.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "coins",
+      "file": "icons/ui/coins.svg",
+      "source": "https://game-icons.net/1x1/delapouite/coins.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "dream-catcher",
+      "file": "icons/ui/dream-catcher.svg",
+      "source": "https://game-icons.net/1x1/delapouite/dream-catcher.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "eye-target",
+      "file": "icons/ui/eye-target.svg",
+      "source": "https://game-icons.net/1x1/delapouite/eye-target.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "flute",
+      "file": "icons/ui/flute.svg",
+      "source": "https://game-icons.net/1x1/delapouite/flute.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "fog-light",
+      "file": "icons/ui/fog-light.svg",
+      "source": "https://game-icons.net/1x1/delapouite/fog-light.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "fog",
+      "file": "icons/ui/fog.svg",
+      "source": "https://game-icons.net/1x1/delapouite/fog.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "gong",
+      "file": "icons/ui/gong.svg",
+      "source": "https://game-icons.net/1x1/delapouite/gong.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "graveyard",
+      "file": "icons/ui/graveyard.svg",
+      "source": "https://game-icons.net/1x1/delapouite/graveyard.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "guards",
+      "file": "icons/ui/guards.svg",
+      "source": "https://game-icons.net/1x1/delapouite/guards.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "heart-stake",
+      "file": "icons/ui/heart-stake.svg",
+      "source": "https://game-icons.net/1x1/delapouite/heart-stake.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "hunter-eyes",
+      "file": "icons/ui/hunter-eyes.svg",
+      "source": "https://game-icons.net/1x1/delapouite/hunter-eyes.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "huts-village",
+      "file": "icons/ui/huts-village.svg",
+      "source": "https://game-icons.net/1x1/delapouite/huts-village.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "jester-hat",
+      "file": "icons/ui/jester-hat.svg",
+      "source": "https://game-icons.net/1x1/delapouite/jester-hat.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "meeple-group",
+      "file": "icons/ui/meeple-group.svg",
+      "source": "https://game-icons.net/1x1/delapouite/meeple-group.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "megaphone",
+      "file": "icons/ui/megaphone.svg",
+      "source": "https://game-icons.net/1x1/delapouite/megaphone.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "moon-bats",
+      "file": "icons/ui/moon-bats.svg",
+      "source": "https://game-icons.net/1x1/delapouite/moon-bats.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "musical-notes",
+      "file": "icons/ui/musical-notes.svg",
+      "source": "https://game-icons.net/1x1/delapouite/musical-notes.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "mute",
+      "file": "icons/ui/mute.svg",
+      "source": "https://game-icons.net/1x1/delapouite/mute.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "night-sleep",
+      "file": "icons/ui/night-sleep.svg",
+      "source": "https://game-icons.net/1x1/delapouite/night-sleep.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "person",
+      "file": "icons/ui/person.svg",
+      "source": "https://game-icons.net/1x1/delapouite/person.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "public-speaker",
+      "file": "icons/ui/public-speaker.svg",
+      "source": "https://game-icons.net/1x1/delapouite/public-speaker.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "ribbon-medal",
+      "file": "icons/ui/ribbon-medal.svg",
+      "source": "https://game-icons.net/1x1/delapouite/ribbon-medal.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "scroll-quill",
+      "file": "icons/ui/scroll-quill.svg",
+      "source": "https://game-icons.net/1x1/delapouite/scroll-quill.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "settings-knobs",
+      "file": "icons/ui/settings-knobs.svg",
+      "source": "https://game-icons.net/1x1/delapouite/settings-knobs.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "silenced",
+      "file": "icons/ui/silenced.svg",
+      "source": "https://game-icons.net/1x1/delapouite/silenced.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "sound-off",
+      "file": "icons/ui/sound-off.svg",
+      "source": "https://game-icons.net/1x1/delapouite/sound-off.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "sound-on",
+      "file": "icons/ui/sound-on.svg",
+      "source": "https://game-icons.net/1x1/delapouite/sound-on.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "spy",
+      "file": "icons/ui/spy.svg",
+      "source": "https://game-icons.net/1x1/delapouite/spy.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "star-medal",
+      "file": "icons/ui/star-medal.svg",
+      "source": "https://game-icons.net/1x1/delapouite/star-medal.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "table",
+      "file": "icons/ui/table.svg",
+      "source": "https://game-icons.net/1x1/delapouite/table.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "tabletop-players",
+      "file": "icons/ui/tabletop-players.svg",
+      "source": "https://game-icons.net/1x1/delapouite/tabletop-players.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "templar-shield",
+      "file": "icons/ui/templar-shield.svg",
+      "source": "https://game-icons.net/1x1/delapouite/templar-shield.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "think",
+      "file": "icons/ui/think.svg",
+      "source": "https://game-icons.net/1x1/delapouite/think.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "village",
+      "file": "icons/ui/village.svg",
+      "source": "https://game-icons.net/1x1/delapouite/village.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "vote",
+      "file": "icons/ui/vote.svg",
+      "source": "https://game-icons.net/1x1/delapouite/vote.html",
+      "author": "Delapouite",
+      "authorUrl": "http://delapouite.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "angel-wings",
+      "file": "icons/ui/angel-wings.svg",
+      "source": "https://game-icons.net/1x1/lorc/angel-wings.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "broken-heart",
+      "file": "icons/ui/broken-heart.svg",
+      "source": "https://game-icons.net/1x1/lorc/broken-heart.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "bubbling-flask",
+      "file": "icons/ui/bubbling-flask.svg",
+      "source": "https://game-icons.net/1x1/lorc/bubbling-flask.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "candle-flame",
+      "file": "icons/ui/candle-flame.svg",
+      "source": "https://game-icons.net/1x1/lorc/candle-flame.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "checked-shield",
+      "file": "icons/ui/checked-shield.svg",
+      "source": "https://game-icons.net/1x1/lorc/checked-shield.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "clockwork",
+      "file": "icons/ui/clockwork.svg",
+      "source": "https://game-icons.net/1x1/lorc/clockwork.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "coffin",
+      "file": "icons/ui/coffin.svg",
+      "source": "https://game-icons.net/1x1/lorc/coffin.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "cog",
+      "file": "icons/ui/cog.svg",
+      "source": "https://game-icons.net/1x1/lorc/cog.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "compass",
+      "file": "icons/ui/compass.svg",
+      "source": "https://game-icons.net/1x1/lorc/compass.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "cracked-mask",
+      "file": "icons/ui/cracked-mask.svg",
+      "source": "https://game-icons.net/1x1/lorc/cracked-mask.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "crossed-bones",
+      "file": "icons/ui/crossed-bones.svg",
+      "source": "https://game-icons.net/1x1/lorc/crossed-bones.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "crown",
+      "file": "icons/ui/crown.svg",
+      "source": "https://game-icons.net/1x1/lorc/crown.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "crowned-skull",
+      "file": "icons/ui/crowned-skull.svg",
+      "source": "https://game-icons.net/1x1/lorc/crowned-skull.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "crystal-eye",
+      "file": "icons/ui/crystal-eye.svg",
+      "source": "https://game-icons.net/1x1/lorc/crystal-eye.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "direwolf",
+      "file": "icons/ui/direwolf.svg",
+      "source": "https://game-icons.net/1x1/lorc/direwolf.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "drama-masks",
+      "file": "icons/ui/drama-masks.svg",
+      "source": "https://game-icons.net/1x1/lorc/drama-masks.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "evil-moon",
+      "file": "icons/ui/evil-moon.svg",
+      "source": "https://game-icons.net/1x1/lorc/evil-moon.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "eyeball",
+      "file": "icons/ui/eyeball.svg",
+      "source": "https://game-icons.net/1x1/lorc/eyeball.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "gavel",
+      "file": "icons/ui/gavel.svg",
+      "source": "https://game-icons.net/1x1/lorc/gavel.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "ghost",
+      "file": "icons/ui/ghost.svg",
+      "source": "https://game-icons.net/1x1/lorc/ghost.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "hourglass",
+      "file": "icons/ui/hourglass.svg",
+      "source": "https://game-icons.net/1x1/lorc/hourglass.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "hunting-horn",
+      "file": "icons/ui/hunting-horn.svg",
+      "source": "https://game-icons.net/1x1/lorc/hunting-horn.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "key",
+      "file": "icons/ui/key.svg",
+      "source": "https://game-icons.net/1x1/lorc/key.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "king",
+      "file": "icons/ui/king.svg",
+      "source": "https://game-icons.net/1x1/lorc/king.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "lantern",
+      "file": "icons/ui/lantern.svg",
+      "source": "https://game-icons.net/1x1/lorc/lantern.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "laurel-crown",
+      "file": "icons/ui/laurel-crown.svg",
+      "source": "https://game-icons.net/1x1/lorc/laurel-crown.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "masked-spider",
+      "file": "icons/ui/masked-spider.svg",
+      "source": "https://game-icons.net/1x1/lorc/masked-spider.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "moon",
+      "file": "icons/ui/moon.svg",
+      "source": "https://game-icons.net/1x1/lorc/moon.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "padlock",
+      "file": "icons/ui/padlock.svg",
+      "source": "https://game-icons.net/1x1/lorc/padlock.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "poison-bottle",
+      "file": "icons/ui/poison-bottle.svg",
+      "source": "https://game-icons.net/1x1/lorc/poison-bottle.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "potion-ball",
+      "file": "icons/ui/potion-ball.svg",
+      "source": "https://game-icons.net/1x1/lorc/potion-ball.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "queen-crown",
+      "file": "icons/ui/queen-crown.svg",
+      "source": "https://game-icons.net/1x1/lorc/queen-crown.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "quill-ink",
+      "file": "icons/ui/quill-ink.svg",
+      "source": "https://game-icons.net/1x1/lorc/quill-ink.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "quill",
+      "file": "icons/ui/quill.svg",
+      "source": "https://game-icons.net/1x1/lorc/quill.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "raven",
+      "file": "icons/ui/raven.svg",
+      "source": "https://game-icons.net/1x1/lorc/raven.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "reaper-scythe",
+      "file": "icons/ui/reaper-scythe.svg",
+      "source": "https://game-icons.net/1x1/lorc/reaper-scythe.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "ringing-bell",
+      "file": "icons/ui/ringing-bell.svg",
+      "source": "https://game-icons.net/1x1/lorc/ringing-bell.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "rose",
+      "file": "icons/ui/rose.svg",
+      "source": "https://game-icons.net/1x1/lorc/rose.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "scales",
+      "file": "icons/ui/scales.svg",
+      "source": "https://game-icons.net/1x1/lorc/scales.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "scroll-unfurled",
+      "file": "icons/ui/scroll-unfurled.svg",
+      "source": "https://game-icons.net/1x1/lorc/scroll-unfurled.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "sharp-crown",
+      "file": "icons/ui/sharp-crown.svg",
+      "source": "https://game-icons.net/1x1/lorc/sharp-crown.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "silence",
+      "file": "icons/ui/silence.svg",
+      "source": "https://game-icons.net/1x1/lorc/silence.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "skull-crossed-bones",
+      "file": "icons/ui/skull-crossed-bones.svg",
+      "source": "https://game-icons.net/1x1/lorc/skull-crossed-bones.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "sleepy",
+      "file": "icons/ui/sleepy.svg",
+      "source": "https://game-icons.net/1x1/lorc/sleepy.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "spark-spirit",
+      "file": "icons/ui/spark-spirit.svg",
+      "source": "https://game-icons.net/1x1/lorc/spark-spirit.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "spyglass",
+      "file": "icons/ui/spyglass.svg",
+      "source": "https://game-icons.net/1x1/lorc/spyglass.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "star-swirl",
+      "file": "icons/ui/star-swirl.svg",
+      "source": "https://game-icons.net/1x1/lorc/star-swirl.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "stopwatch",
+      "file": "icons/ui/stopwatch.svg",
+      "source": "https://game-icons.net/1x1/lorc/stopwatch.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "sun",
+      "file": "icons/ui/sun.svg",
+      "source": "https://game-icons.net/1x1/lorc/sun.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "sunrise",
+      "file": "icons/ui/sunrise.svg",
+      "source": "https://game-icons.net/1x1/lorc/sunrise.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "third-eye",
+      "file": "icons/ui/third-eye.svg",
+      "source": "https://game-icons.net/1x1/lorc/third-eye.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "tied-scroll",
+      "file": "icons/ui/tied-scroll.svg",
+      "source": "https://game-icons.net/1x1/lorc/tied-scroll.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "tombstone",
+      "file": "icons/ui/tombstone.svg",
+      "source": "https://game-icons.net/1x1/lorc/tombstone.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "treasure-map",
+      "file": "icons/ui/treasure-map.svg",
+      "source": "https://game-icons.net/1x1/lorc/treasure-map.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "wax-seal",
+      "file": "icons/ui/wax-seal.svg",
+      "source": "https://game-icons.net/1x1/lorc/wax-seal.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "werewolf",
+      "file": "icons/ui/werewolf.svg",
+      "source": "https://game-icons.net/1x1/lorc/werewolf.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "winged-shield",
+      "file": "icons/ui/winged-shield.svg",
+      "source": "https://game-icons.net/1x1/lorc/winged-shield.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "wolf-head",
+      "file": "icons/ui/wolf-head.svg",
+      "source": "https://game-icons.net/1x1/lorc/wolf-head.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "wolf-howl",
+      "file": "icons/ui/wolf-howl.svg",
+      "source": "https://game-icons.net/1x1/lorc/wolf-howl.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "wolf-trap",
+      "file": "icons/ui/wolf-trap.svg",
+      "source": "https://game-icons.net/1x1/lorc/wolf-trap.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "wrapped-heart",
+      "file": "icons/ui/wrapped-heart.svg",
+      "source": "https://game-icons.net/1x1/lorc/wrapped-heart.html",
+      "author": "Lorc",
+      "authorUrl": "http://lorcblog.blogspot.com",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "chess-knight",
+      "file": "icons/ui/chess-knight.svg",
+      "source": "https://game-icons.net/1x1/skoll/chess-knight.html",
+      "author": "Skoll",
+      "authorUrl": "https://game-icons.net",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "hasty-grave",
+      "file": "icons/ui/hasty-grave.svg",
+      "source": "https://game-icons.net/1x1/skoll/hasty-grave.html",
+      "author": "Skoll",
+      "authorUrl": "https://game-icons.net",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "mounted-knight",
+      "file": "icons/ui/mounted-knight.svg",
+      "source": "https://game-icons.net/1x1/skoll/mounted-knight.html",
+      "author": "Skoll",
+      "authorUrl": "https://game-icons.net",
+      "license": "CC-BY-3.0"
+    },
+    {
+      "slug": "pocket-watch",
+      "file": "icons/ui/pocket-watch.svg",
+      "source": "https://game-icons.net/1x1/skoll/pocket-watch.html",
+      "author": "Skoll",
+      "authorUrl": "https://game-icons.net",
+      "license": "CC-BY-3.0"
+    }
+  ]
+}

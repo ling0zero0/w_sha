@@ -73,51 +73,6 @@
   font-size: var(--type-label-size);
 }
 
-/* 当前篇章用文字与 aria-current 标记；不暗示对局只经历一次昼夜。 */
-.chapter-progress {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-bottom: 1px solid var(--stage-border);
-}
-.chapter-progress li {
-  position: relative;
-  min-width: 0;
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--silver-400);
-  font-size: var(--type-label-size);
-  letter-spacing: 0.14em;
-}
-.chapter-progress .chapter-mark {
-  font-family: var(--font-number);
-  font-size: var(--type-label-size);
-  letter-spacing: 0;
-  opacity: 0.7;
-}
-.chapter-progress .is-current {
-  color: var(--candle-300);
-  background: linear-gradient(0deg, rgba(217, 161, 92, 0.12), transparent);
-}
-.chapter-progress .is-current::after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  inset-inline: 22%;
-  height: 2px;
-  background: var(--candle-300);
-  box-shadow: 0 0 12px rgba(237, 198, 136, 0.45);
-}
-.host-shell .lobby-workspace > .chapter-progress {
-  margin-bottom: 24px;
-  background: rgba(8, 14, 23, 0.65);
-}
 .phase-controls[hidden] {
   display: none;
 }
@@ -243,6 +198,8 @@
 }
 .host-shell .roster-row.is-dead {
   border-style: dashed;
+  opacity: 0.58;
+  filter: grayscale(0.45);
   background: rgba(8, 14, 23, 0.75);
 }
 .host-shell .roster-row.is-dead .seat-number {
@@ -318,7 +275,7 @@
 .player-shell:not(.day-shell) .eyebrow {
   color: var(--candle-300);
 }
-.player-shell:not(.day-shell) :is(.join-intro > p:last-child, .mobile-state > p, .waiting-heading > p:last-child) {
+.player-shell:not(.day-shell) :is(.join-intro > p:not(.eyebrow), .mobile-state > p, .waiting-heading > p:last-child) {
   color: var(--moon-300);
 }
 .player-shell:not(.day-shell) :is(.join-layout, .waiting-state) {
@@ -353,14 +310,6 @@
   top: 25px;
   right: 23px;
 }
-.village-invitation .village-whisper {
-  margin: 12px 0 0;
-  font-family: var(--font-display);
-  font-size: var(--type-label-size);
-  color: var(--moon-300);
-  letter-spacing: 0.08em;
-  line-height: 1.8;
-}
 .player-shell .join-intro {
   margin-bottom: 24px;
   text-align: center;
@@ -379,7 +328,7 @@
 }
 .player-shell .join-form input {
   border-color: rgba(184, 196, 210, 0.3);
-  border-radius: var(--shape-control-radius);
+  border-radius: var(--shape-input-radius);
   background: rgba(184, 196, 210, 0.06);
   color: var(--moon-100);
   caret-color: var(--candle-300);
@@ -393,16 +342,9 @@
 .player-shell .join-form .takeover-button {
   color: var(--candle-300);
 }
-.player-shell:not(.day-shell) :is(.player-security, .waiting-footer, .secondary-link) {
+.player-shell:not(.day-shell) :is(.waiting-footer, .secondary-link) {
   color: var(--moon-300);
   border-color: rgba(184, 196, 210, 0.24);
-}
-.player-shell:not(.day-shell) .player-security {
-  margin-top: 24px;
-  padding-top: 20px;
-}
-.player-shell:not(.day-shell) .player-security small {
-  color: var(--silver-400);
 }
 .player-shell:not(.day-shell) .form-message {
   color: #f3b0a7;
@@ -433,17 +375,6 @@
 .player-shell:not(.day-shell) .mobile-roster > div.is-self {
   background: rgba(237, 198, 136, 0.08);
 }
-.player-shell .chapter-progress {
-  margin-bottom: 24px;
-}
-.player-shell .chapter-progress li {
-  min-height: 44px;
-  gap: 4px;
-  font-size: var(--type-caption-size);
-}
-.player-shell .chapter-progress .chapter-mark {
-  display: none;
-}
 .player-shell.role-screen .role-reveal-state {
   padding-top: 24px;
 }
@@ -468,21 +399,6 @@
 }
 .player-shell.day-shell .day-flow {
   padding-top: 24px;
-}
-.day-shell .chapter-progress {
-  background: rgba(240, 233, 221, 0.94);
-  border-color: rgba(106, 78, 37, 0.3);
-  border-radius: var(--shape-panel-radius);
-}
-.day-shell .chapter-progress li {
-  color: #625c54;
-}
-.day-shell .chapter-progress .is-current {
-  color: #70491d;
-}
-.day-shell .chapter-progress .is-current::after {
-  background: #88602e;
-  box-shadow: none;
 }
 @media (hover: hover) and (pointer: fine) {
   .host-shell .roster-row:hover {
@@ -533,13 +449,6 @@
     padding: 0;
     border: 0;
     background: transparent;
-  }
-  .host-shell .chapter-progress li {
-    min-height: 48px;
-    font-size: var(--type-caption-size);
-  }
-  .host-shell .chapter-progress .chapter-mark {
-    display: none;
   }
   .host-shell .roster-list {
     grid-template-columns: minmax(0, 1fr);

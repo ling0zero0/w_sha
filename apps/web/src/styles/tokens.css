@@ -2,6 +2,57 @@
    其它样式文件必须引用这里的变量，由 scripts/verify-design-tokens.cjs 校验。
    风格：月夜铭文（Moonlit Inscription）—— 从角色插画与卡背提取的哥特卡牌语言。 */
 
+/* 自托管字体（OFL 1.1，子集化；见 assets/fonts/licenses/）。仅声明，不阻塞首屏。 */
+@font-face {
+  font-family: "Cinzel";
+  src: url("/assets/fonts/cinzel-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/assets/fonts/cormorant-garamond-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Metamorphous";
+  src: url("/assets/fonts/metamorphous-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("/assets/fonts/noto-serif-sc-ui.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ZCOOL XiaoWei";
+  src: url("/assets/fonts/zcool-xiaowei-ui.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Ma Shan Zheng";
+  src: url("/assets/fonts/ma-shan-zheng-ui.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "LXGW WenKai";
+  src: url("/assets/fonts/lxgw-wenkai-ui.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* 基础 */
   font-family: var(--font-body);
@@ -11,10 +62,15 @@
   text-rendering: optimizeLegibility;
   letter-spacing: 0;
 
-  /* 字体族：离线可用，不加载远程字体 */
-  --font-display: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+  /* 字体族：离线自托管子集 + 系统回退 */
+  --font-display: "Noto Serif SC", Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+  --font-display-alt: "ZCOOL XiaoWei", "Noto Serif SC", Georgia, serif;
+  --font-brush: "Ma Shan Zheng", "ZCOOL XiaoWei", Georgia, serif;
+  --font-kai: "LXGW WenKai", "Noto Serif SC", Georgia, serif;
+  --font-quote: "Cormorant Garamond", Georgia, serif;
+  --font-gothic: "Metamorphous", Georgia, serif;
   --font-body: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --font-number: Georgia, "Times New Roman", serif;
+  --font-number: "Cinzel", Georgia, "Times New Roman", serif;
   --font-mono: Consolas, "Courier New", monospace;
 
   /* 世界色 */
@@ -34,8 +90,23 @@
   --silver-400: #8b949c;
   --candle-400: #d9a15c;
   --candle-300: #edc688;
+  --celestial-sun: #ffdf9b;
+  --celestial-moon: #d6e6ff;
+  --celestial-warm-sky: radial-gradient(ellipse at 47% 68%, #f9d589, #c88253 39%, #5f4659 78%, #261f34);
+  --celestial-cold-sky: radial-gradient(ellipse at 60% 64%, #425c7a, #1c3050 38%, #111a34 68%, #0b0f21);
   --blood-500: #8e3b3b;
   --blood-400: #b0524a;
+
+  /* 紧迫信号（最后 10 秒）：深色底用亮血珀，浅色底用深血珀，保证 ≥ 4.5:1 */
+  --signal-urgent: #ff8a7a;
+  --signal-urgent-ink: #9e2f25;
+  --signal-urgent-soft: rgba(255, 138, 122, 0.16);
+  --signal-urgent-border: rgba(255, 138, 122, 0.55);
+  --signal-paused: #b8c8da;
+  --accent-on-paper: #755a1f;
+  --accent-on-paper-soft: rgba(117, 90, 31, 0.1);
+  --paper-surface: #fffdf7;
+  --paper-line: #d6d4cd;
 
   /* 语义色：业务样式只允许引用这一层 */
   --text-primary: var(--moon-100);
@@ -44,17 +115,36 @@
   --text-muted-on-paper: #68716e;
   --surface-night: rgba(16, 21, 26, 0.9);
   --surface-paper: rgba(233, 238, 245, 0.96);
+  --surface-parchment: #f0e9dd;
+  --surface-parchment-raised: #f7f3eb;
+  --surface-parchment-rail: #e8dfd0;
+  --surface-parchment-input: #fffdf7;
+  --text-parchment: #29251e;
+  --text-parchment-muted: #70695e;
+  --edge-parchment: #d4cbb9;
   --edge-silver: rgba(184, 196, 210, 0.38);
   --edge-inner: rgba(8, 12, 18, 0.85);
   --edge-gold: rgba(237, 198, 136, 0.55);
   --accent: var(--candle-400);
   --danger: var(--blood-400);
 
-  /* 形状：切角金属牌 / 卡牌 / 控件 */
+  /* 投票结果：暖金标出最高票，其他去向使用冷色；红色仍留给警告。 */
+  --vote-route-top: #efce91;
+  --vote-route-blue: #93badf;
+  --vote-route-mint: #86c7b7;
+  --vote-route-violet: #b1addf;
+  --vote-result-gold-tint: rgba(239, 206, 145, 0.14);
+
+  /* 形状：控件/席位/卡牌与面板统一小圆角 */
   --shape-cut: 10px;
-  --shape-panel-radius: 3px;
-  --shape-card-radius: 7px;
-  --shape-control-radius: 2px;
+  --shape-control-radius: 10px;
+  --shape-input-radius: 10px;
+  --shape-panel-radius: 8px;
+  --shape-card-radius: 8px;
+  --shape-card-inset-radius: 4px;
+  --shape-dialog-radius: 12px;
+  --shape-tag-radius: 4px;
+  --shape-avatar-radius: 50%;
   --shape-surface-radius: 3px;
   --shape-pill-radius: 999px;
   --shape-corner-size: 18px;
@@ -109,6 +199,29 @@
   --type-number-tracking: 0.06em;
   --type-number-family: var(--font-number);
 
+  /* 舞台与倒计时字号（唯一数值真源） */
+  --type-clock-size: clamp(26px, 3.4vw, 44px);
+  --type-clock-size-host: clamp(42px, 4.8vw, 80px);
+  --type-clock-size-player: clamp(28px, 8vw, 40px);
+  --type-clock-size-speaker: clamp(48px, 5.4vw, 92px);
+  --type-transition-title-size: clamp(40px, 6vw, 88px);
+  --type-transition-subtitle-size: clamp(15px, 1.5vw, 20px);
+  --type-live-vote-size: clamp(14px, 1.25vw, 19px);
+  --type-live-vote-seat-size: clamp(20px, 2vw, 30px);
+  --type-stage-title-size: clamp(38px, 5.4vw, 88px);
+  --type-stage-speaker-size: clamp(24px, 2.6vw, 40px);
+  --type-stage-seat-size: clamp(72px, 8.5vw, 140px);
+  --type-player-task-size: clamp(28px, 8vw, 40px);
+  --type-player-seat-size: clamp(44px, 12vw, 64px);
+  --type-public-seat-size: clamp(42px, 4.6vw, 68px);
+  --type-public-seat-name-size: clamp(16px, 1.45vw, 24px);
+  --type-public-seat-status-size: clamp(12px, 1vw, 16px);
+  --size-lobby-qr: clamp(112px, 16vh, 176px);
+  --size-lobby-join-column: clamp(164px, 15vw, 220px);
+  /* 每日晨报：报头与头条字号同时受宽高约束，矮窗口不会挤爆版面。 */
+  --type-dawn-masthead-size: clamp(24px, min(3vw, 4.4vh), 44px);
+  --type-dawn-headline-size: clamp(26px, min(3.4vw, 6.4vh), 54px);
+
   --type-plate-size: clamp(15px, 4.6vw, 20px);
   --type-plate-leading: 1.2;
   --type-plate-weight: 700;
@@ -142,11 +255,22 @@
   --z-veil: 2;
   --z-overlay: 10;
 
-  /* 动效 */
+  /* 动效：交互、内容、场景分层。--motion-transition 使用 ms，供阶段提示读取。 */
   --motion-quick: 140ms;
   --motion-enter: 240ms;
+  --motion-flip: 460ms;
   --motion-ritual: 620ms;
   --motion-sheen: 720ms;
+  --motion-stagger: 50ms;
+  --motion-progress: 250ms;
+  --motion-heartbeat: 1000ms;
+  --motion-transition: 950ms;
+  --motion-celestial: 4000ms;
+  --motion-vote-route: 520ms;
+  --motion-spinner: 900ms;
+  --motion-connection: 1300ms;
+  --motion-lift: 4px;
+  --motion-drawer-rise: 12px;
   --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --scene-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   --button-gold: linear-gradient(180deg, #e8bd79, #c9904b);

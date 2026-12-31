@@ -21,7 +21,7 @@
   min-height: 44px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: var(--shape-control-radius);
+  border-radius: var(--shape-input-radius);
   background: var(--surface-night);
   color: var(--text-primary);
   color-scheme: dark;
@@ -68,5 +68,159 @@
   .quick-start-target {
     width: 100%;
     justify-content: space-between;
+  }
+}
+
+/* 第三轮：新手引导式身份配置，减少同时可见的按钮数量 */
+.quick-start-primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--edge-gold);
+  border-radius: var(--shape-panel-radius);
+  background: rgba(227, 184, 95, 0.08);
+}
+
+.quick-start-primary strong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--type-label-size);
+}
+
+.quick-start-primary small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+  line-height: 1.6;
+}
+
+.quick-start-primary-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.quick-start-apply {
+  min-width: 148px;
+  background: var(--button-gold);
+  color: #191d1b;
+  font-weight: 800;
+}
+
+.role-fields-block {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.role-fields-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.role-fields-label strong {
+  color: var(--text-secondary);
+  font-size: var(--type-label-size);
+}
+
+.role-fields-label small {
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+}
+
+.bot-add-details {
+  border-bottom: 1px solid var(--line);
+  padding: 0 18px;
+}
+
+.bot-add-details summary {
+  min-height: 44px;
+  margin: 8px 0;
+  padding: 0 14px;
+  border: 1px solid var(--edge-gold);
+  border-radius: var(--shape-control-radius);
+  background: rgba(227, 184, 95, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  color: var(--candle-300);
+  font-size: var(--type-label-size);
+  font-weight: 700;
+  list-style: none;
+}
+
+.bot-add-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.bot-add-details summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-left: 12px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--motion-quick) var(--motion-ease);
+}
+
+.bot-add-details[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bot-add-details summary:hover {
+    border-color: var(--amber);
+    background: rgba(227, 184, 95, 0.14);
+    color: var(--text-primary);
+  }
+}
+
+.bot-add-details[open] summary {
+  color: var(--candle-300);
+}
+
+.bot-add-details .bot-add-form {
+  padding: 0 0 12px;
+}
+
+.host-shell[data-phase="lobby"] .join-station::before,
+.host-shell[data-phase="lobby"] .roster::before {
+  display: block;
+  margin-bottom: var(--space-3);
+  color: var(--amber);
+  font-family: var(--font-display-alt);
+  font-size: var(--type-caption-size);
+  letter-spacing: 0.2em;
+}
+
+.host-shell[data-phase="lobby"] .join-station::before {
+  content: "第 1 步 · 让玩家扫码加入";
+}
+
+.host-shell[data-phase="lobby"] .roster::before {
+  content: "第 2 步 · 凑齐玩家（可一键补机器人）";
+}
+
+
+@media (max-width: 700px) {
+  .quick-start-primary {
+    grid-template-columns: 1fr;
+  }
+  .quick-start-primary-controls {
+    justify-content: stretch;
+  }
+  .quick-start-apply {
+    flex: 1 1 100%;
   }
 }

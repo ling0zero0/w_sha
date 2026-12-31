@@ -17,10 +17,18 @@ describe("design tokens", () => {
 
   it("defines the shape, palette, motion and font families", () => {
     for (const name of [
+      "--type-public-seat-status-size",
+      "--size-lobby-qr",
+      "--size-lobby-join-column",
       "--shape-cut",
       "--shape-panel-radius",
       "--shape-card-radius",
+      "--shape-card-inset-radius",
       "--shape-control-radius",
+      "--shape-input-radius",
+      "--shape-dialog-radius",
+      "--shape-tag-radius",
+      "--shape-avatar-radius",
       "--font-display",
       "--font-body",
       "--font-number",
@@ -29,7 +37,18 @@ describe("design tokens", () => {
       "--candle-400",
       "--blood-400",
       "--edge-silver",
+      "--surface-parchment",
+      "--surface-parchment-raised",
+      "--surface-parchment-rail",
+      "--surface-parchment-input",
+      "--text-parchment",
+      "--text-parchment-muted",
+      "--edge-parchment",
       "--motion-quick",
+      "--motion-enter",
+      "--motion-flip",
+      "--motion-transition",
+      "--motion-ease",
       "--scene-ease"
     ]) {
       expect(declared.has(name), name).toBe(true);
