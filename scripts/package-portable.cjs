@@ -48,7 +48,7 @@ run("corepack.cmd", ["pnpm", "check"], { shell: true });
 run("corepack.cmd", ["pnpm", "--filter", "@werewolf/server", "deploy", "--prod", "--legacy", deployRoot], { shell: true });
 
 fs.copyFileSync(nodePath, path.join(productRoot, "node.exe"));
-copyDirectory(path.join(projectRoot, "release-template"), productRoot);
+copyDirectory(path.join(projectRoot, "packaging", "release-template"), productRoot);
 copyDirectory(path.join(projectRoot, "apps", "web", "dist"), path.join(productRoot, "app", "public"));
 copyDirectory(deployRoot, path.join(productRoot, "app", "server"));
 copyDirectory(path.join(deployRoot, "node_modules", ".pnpm", "node_modules"), path.join(productRoot, "app", "server", "node_modules"));

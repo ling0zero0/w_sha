@@ -202,8 +202,7 @@ packages/shared/   前后端共享类型、Schema 和事件协议
 tests/e2e/         Playwright 端到端测试
 docs/              产品、规则、架构和路线文档
 scripts/           清理、验证和打包脚本
-installer/         Inno Setup 安装脚本
-release-template/  便携版启动文件和使用说明
+packaging/         发布打包配置（Inno Setup 脚本、便携版启动文件与使用说明）
 ```
 
 ## 技术栈

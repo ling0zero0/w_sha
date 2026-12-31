@@ -42,8 +42,8 @@ const requiredPaths = [
   "apps/web/index.html",
   "packages/shared/src/index.ts",
   "tests/e2e/lobby.spec.ts",
-  "installer/W_SHA.iss",
-  "release-template/使用说明.txt",
+  "packaging/installer/W_SHA.iss",
+  "packaging/release-template/使用说明.txt",
   "docs/release-acceptance.md",
   "scripts/verify-packaged-ui.cjs",
   "scripts/verify-release-artifacts.cjs"
@@ -78,13 +78,13 @@ for (const rootPath of productionRoots) {
   }
 }
 
-const installerScript = fs.readFileSync(resolveProjectPath("installer/W_SHA.iss"), "utf8");
+const installerScript = fs.readFileSync(resolveProjectPath("packaging/installer/W_SHA.iss"), "utf8");
 assert(
   installerScript.includes("profile=any protocol=tcp localport=35173 remoteip=localsubnet"),
   "installer firewall rule must be limited to TCP/35173 on the local subnet across all profiles"
 );
 
-const launcherScript = fs.readFileSync(resolveProjectPath("release-template/启动狼人杀.cmd"), "utf8");
+const launcherScript = fs.readFileSync(resolveProjectPath("packaging/release-template/启动狼人杀.cmd"), "utf8");
 assert(launcherScript.includes('set "PORT=35173"') && launcherScript.includes('set "WEB_PORT=35173"'), "release launcher must use TCP/35173");
 
 const lanVerifierScript = fs.readFileSync(resolveProjectPath("scripts/verify-lan-release.cjs"), "utf8");

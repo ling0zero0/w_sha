@@ -27,7 +27,8 @@ function sha256(filePath) {
 function extractPortableArchive(destinationPath) {
   const command = [
     "$ErrorActionPreference = 'Stop'",
-    `Expand-Archive -LiteralPath ${powershellLiteral(portablePath)} -DestinationPath ${powershellLiteral(destinationPath)} -Force`
+    "Add-Type -AssemblyName System.IO.Compression.FileSystem",
+    `[System.IO.Compression.ZipFile]::ExtractToDirectory(${powershellLiteral(portablePath)}, ${powershellLiteral(destinationPath)})`
   ].join("; ");
   const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", command], {
     cwd: projectRoot,

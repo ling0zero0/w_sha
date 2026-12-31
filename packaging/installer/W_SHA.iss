@@ -13,7 +13,7 @@ AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\W_SHA
 DefaultGroupName={#MyAppName}
-OutputDir=..\release
+OutputDir=..\..\release
 OutputBaseFilename=W_SHA-Setup-{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
@@ -24,7 +24,7 @@ UninstallDisplayIcon={app}\node.exe
 WizardStyle=modern
 
 [Files]
-Source: "..\.runtime\package-portable\W_SHA\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\.runtime\package-portable\W_SHA\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{cmd}"; Parameters: "/c ""{app}\{#MyAppExeName}"""; WorkingDir: "{app}"

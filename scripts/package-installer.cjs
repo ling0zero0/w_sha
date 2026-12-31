@@ -23,7 +23,7 @@ if (!compiler) {
 let result = spawnSync(process.execPath, [portableScript], { cwd: projectRoot, stdio: "inherit" });
 if (result.status !== 0) process.exit(result.status ?? 1);
 
-result = spawnSync(compiler, [`/DMyAppVersion=${packageJson.version}`, path.join(projectRoot, "installer", "W_SHA.iss")], {
+result = spawnSync(compiler, [`/DMyAppVersion=${packageJson.version}`, path.join(projectRoot, "packaging", "installer", "W_SHA.iss")], {
   cwd: projectRoot,
   stdio: "inherit",
   windowsHide: true
