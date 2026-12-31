@@ -55,9 +55,13 @@ export function HostStageCues({ connected, phase, nightStage, verdict, targetNum
   };
   switch (active.kind) {
     case "dawn":
-    case "nightfall": return <HostStageTransition key={active.id} onAnimationEnd={finish} kind={active.kind} />;
-    case "vote-opening": return <HostVoteOpening key={active.id} onAnimationEnd={finish} />;
-    case "wolf-action": return <HostWolfAction key={active.id} onAnimationEnd={finish} />;
-    case "vote-verdict": return <HostVoteVerdict key={active.id} onAnimationEnd={finish} targetNumber={targetNumber} />;
+    case "nightfall":
+      return <HostStageTransition key={active.id} onAnimationEnd={finish} kind={active.kind} />;
+    case "vote-opening":
+      return <HostVoteOpening key={active.id} onAnimationEnd={finish} />;
+    case "wolf-action":
+      return <HostWolfAction key={active.id} onAnimationEnd={finish} />;
+    case "vote-verdict":
+      return <HostVoteVerdict key={active.id} onAnimationEnd={finish} targetNumber={targetNumber} />;
   }
 }

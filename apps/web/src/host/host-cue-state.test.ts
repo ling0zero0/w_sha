@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { finishHostCue, initialHostCueState, syncHostCue, type HostCueSnapshot } from "./host-cue-state";
 
 const stage = (phase: HostCueSnapshot["phase"], extra: Partial<HostCueSnapshot> = {}): HostCueSnapshot => ({
-  phase, connected: true, reduced: false, nightStage: null, verdict: null, ...extra
+  phase,
+  connected: true,
+  reduced: false,
+  nightStage: null,
+  verdict: null,
+  ...extra
 });
 
 describe("host stage cues", () => {

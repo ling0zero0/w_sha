@@ -3,15 +3,11 @@ import {
   Bot,
   Check,
   CircleAlert,
-  CircleMinus,
-  CirclePlus,
   Copy,
   HeartPulse,
   Maximize2,
   Minimize2,
   PawPrint,
-  Pause,
-  Play,
   RefreshCw,
   Settings2,
   ShieldCheck,
@@ -40,6 +36,7 @@ import { Brand, HostConnectionStatus, PhaseClockDisplay } from "../shared/AppChr
 import { QrCode } from "../shared/QrCode";
 import { ChatTimeline } from "../shared/ChatTimeline";
 import { BotBadge } from "../shared/BotBadge";
+import { HostPhaseControls } from "./HostPhaseControls";
 import { HostBotControls } from "./HostBotControls";
 import { HostPublicSeat } from "./HostPublicSeat";
 import { HostStageCues } from "./HostStageCues";
@@ -757,72 +754,19 @@ export function HostScreen() {
             ) : null}
 
             {isActivePhase && game ? (
-              <div className="host-controls-drawer">
-                <div className="host-controls-bar">
-                  <div className="phase-controls">
-                    {projectionMode ? (
-                      <button className="projection-exit-control" type="button" onClick={toggleProjectionMode}>
-                        <Minimize2 size={16} aria-hidden="true" />
-                        退出投屏
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={game.clock.status === "paused" ? resumePhase : pausePhase}
-                      disabled={socket !== "connected" || !["running", "paused"].includes(game.clock.status)}
-                    >
-                      {game.clock.status === "paused" ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-                      {game.clock.status === "paused" ? "继续" : "暂停"}
-                    </button>
-                    <button
-                      type="button"
-                      title="减少 15 秒"
-                      aria-label="减少 15 秒"
-                      onClick={() => adjustPhaseTime(-15_000)}
-                      disabled={socket !== "connected" || !["running", "paused"].includes(game.clock.status)}
-                    >
-                      <CircleMinus size={16} aria-hidden="true" />
-                      15 秒
-                    </button>
-                    <button
-                      type="button"
-                      title="增加 15 秒"
-                      aria-label="增加 15 秒"
-                      onClick={() => adjustPhaseTime(15_000)}
-                      disabled={socket !== "connected" || !["running", "paused"].includes(game.clock.status)}
-                    >
-                      <CirclePlus size={16} aria-hidden="true" />
-                      15 秒
-                    </button>
-                    <button
-                      className="force-end-control"
-                      type="button"
-                      onClick={() => window.confirm("确定要终止整局游戏吗？终止后将公开全部身份和对局记录。") && forceEndPhase()}
-                      disabled={socket !== "connected" || !lobby || ["lobby", "game-over"].includes(lobby.phase)}
-                    >
-                      <X size={16} aria-hidden="true" />
-                      终止对局
-                    </button>
-                    {lobby.phase === "first-night" || ["last-words", "day-speech", "day-vote"].includes(lobby.phase) ? (
-                      <button
-                        className="force-end-control"
-                        type="button"
-                        onClick={() => {
-                          const night = lobby.phase === "first-night";
-                          const message = night ? "确定跳过当前夜晚阶段并采用默认结果吗？" : "确定跳过当前白天阶段吗？";
-                          if (!window.confirm(message)) return;
-                          if (night) skipNightPhase();
-                          else skipDayPhase();
-                        }}
-                        disabled={socket !== "connected" || !["running", "paused"].includes(game.clock.status)}
-                      >
-                        <ArrowRight size={16} aria-hidden="true" />
-                        跳过当前阶段
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
+              <HostPhaseControls
+                game={game}
+                phase={lobby.phase}
+                connected={socket === "connected"}
+                projectionMode={projectionMode}
+                onExitProjection={toggleProjectionMode}
+                onPause={pausePhase}
+                onResume={resumePhase}
+                onAdjustTime={adjustPhaseTime}
+                onForceEnd={forceEndPhase}
+                onSkipNight={skipNightPhase}
+                onSkipDay={skipDayPhase}
+              />
             ) : null}
           </header>
         ) : null}
