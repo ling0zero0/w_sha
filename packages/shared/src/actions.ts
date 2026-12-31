@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { chatQuickContentSchema, chatTargetSuggestionContentSchema, chatTextContentSchema } from "./chat.js";
 import { playerIdSchema, wolfVoteTargetSchema } from "./domain.js";
-import { dayVoteTargetSchema } from "./game.js";
+import { daySkillKindSchema, dayVoteTargetSchema } from "./game.js";
 
 export const actionIdSchema = z.uuid();
 export type ActionId = z.infer<typeof actionIdSchema>;
@@ -23,6 +23,13 @@ export type HostCorrectPlayerLifeRequest = z.infer<typeof hostCorrectPlayerLifeR
 
 export const hostMovePlayerRequestSchema = hostPlayerRequestSchema.extend({ direction: z.enum(["up", "down"]) });
 export type HostMovePlayerRequest = z.infer<typeof hostMovePlayerRequestSchema>;
+
+export const hostReorderPlayersRequestSchema = z
+  .object({
+    playerIds: z.array(playerIdSchema)
+  })
+  .strict();
+export type HostReorderPlayersRequest = z.infer<typeof hostReorderPlayersRequestSchema>;
 
 export const hostResolveTakeoverRequestSchema = z.object({ requestId: z.uuid(), approved: z.boolean() });
 export type HostResolveTakeoverRequest = z.infer<typeof hostResolveTakeoverRequestSchema>;
@@ -86,6 +93,14 @@ export type GuardProtectRequest = z.infer<typeof guardProtectRequestSchema>;
 export const hunterShootRequestSchema = z.object({ target: playerIdSchema.nullable() }).strict();
 export type HunterShootRequest = z.infer<typeof hunterShootRequestSchema>;
 
+export const daySkillRequestSchema = z
+  .object({
+    kind: daySkillKindSchema,
+    target: playerIdSchema
+  })
+  .strict();
+export type DaySkillRequest = z.infer<typeof daySkillRequestSchema>;
+
 export const daySelectVoteRequestSchema = z.object({ target: dayVoteTargetSchema }).strict();
 export type DaySelectVoteRequest = z.infer<typeof daySelectVoteRequestSchema>;
 
@@ -100,6 +115,7 @@ export const roomErrorCodeSchema = z.enum([
   "NICKNAME_TAKEN",
   "ALREADY_JOINED",
   "PLAYER_NOT_FOUND",
+  "INVALID_PLAYER_ORDER",
   "INVALID_RECONNECT_CREDENTIALS",
   "TAKEOVER_ALREADY_PENDING",
   "TAKEOVER_REQUEST_NOT_FOUND",
@@ -110,6 +126,8 @@ export const roomErrorCodeSchema = z.enum([
   "ROLE_ALREADY_CONFIRMED",
   "INVALID_NIGHT_ACTION",
   "NIGHT_ACTION_LOCKED",
+  "INVALID_DAY_ACTION",
+  "DAY_ACTION_LOCKED",
   "CHAT_RATE_LIMITED"
 ]);
 export type RoomErrorCode = z.infer<typeof roomErrorCodeSchema>;

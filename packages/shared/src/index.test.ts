@@ -5,15 +5,20 @@ import {
   chatModeSchema,
   chatMessageSchema,
   chatSendRequestSchema,
+  exileVotePresentationMs,
+  aiProviderProtocolSchema,
   clientPingSchema,
   gameSessionIdSchema,
   gameRecordSchema,
+  getRoleFaction,
   guardProtectRequestSchema,
   hostAdjustPhaseTimeRequestSchema,
   hostCorrectPlayerLifeRequestSchema,
   hostLobbyViewSchema,
   hostUpdateChatModeRequestSchema,
   hunterShootRequestSchema,
+  isGodRole,
+  isWolfRole,
   joinLobbyRequestSchema,
   nicknameSchema,
   playerLobbyViewSchema,
@@ -36,6 +41,12 @@ const updateRoleConfigurationPayload: Parameters<ClientToServerEvents["host:upda
 const updateChatModePayload: Parameters<ClientToServerEvents["host:update-chat-mode"]>[0] = { chatMode: "open" };
 
 describe("shared transport schemas", () => {
+  it("accepts both supported OpenAI API protocols", () => {
+    expect(aiProviderProtocolSchema.parse("openai-compatible-chat")).toBe("openai-compatible-chat");
+    expect(aiProviderProtocolSchema.parse("openai-responses")).toBe("openai-responses");
+    expect(() => aiProviderProtocolSchema.parse("unsupported")).toThrow();
+  });
+
   it("accepts the public service status", () => {
     const parsed = serviceStatusSchema.parse({
       name: "werewolf-lan-server",
@@ -104,7 +115,8 @@ describe("shared transport schemas", () => {
       witch: 0,
       guard: 0,
       hunter: 0,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
   });
 
@@ -212,10 +224,11 @@ describe("shared transport schemas", () => {
     });
 
     expect(result?.records[0]?.type).toBe("seer-inspection");
+    expect(result?.revealedPlayers[0]?.departed).toBe(false);
   });
 
   it("validates the extended role configuration", () => {
-    expect(["guard", "hunter", "idiot"].map((role) => roleSchema.parse(role))).toEqual(["guard", "hunter", "idiot"]);
+    expect(["guard", "hunter", "idiot", "gravekeeper"].map((role) => roleSchema.parse(role))).toEqual(["guard", "hunter", "idiot", "gravekeeper"]);
     const normalized: NormalizedRoleConfiguration = roleConfigurationSchema.parse(updateRoleConfigurationPayload);
     const configuration: RoleConfiguration = normalized;
     expect(configuration).toEqual({
@@ -225,7 +238,8 @@ describe("shared transport schemas", () => {
       witch: 0,
       guard: 0,
       hunter: 0,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
     expect(roleConfigurationSchema.parse({ wolf: 2, villager: 3, seer: 1, witch: 1 })).toEqual({
       wolf: 2,
@@ -234,7 +248,8 @@ describe("shared transport schemas", () => {
       witch: 1,
       guard: 0,
       hunter: 0,
-      idiot: 0
+      idiot: 0,
+      gravekeeper: 0
     });
     expect(
       roleConfigurationSchema.parse({
@@ -244,7 +259,8 @@ describe("shared transport schemas", () => {
         witch: 1,
         guard: 1,
         hunter: 1,
-        idiot: 1
+        idiot: 1,
+        gravekeeper: 1
       })
     ).toEqual({
       wolf: 2,
@@ -253,7 +269,8 @@ describe("shared transport schemas", () => {
       witch: 1,
       guard: 1,
       hunter: 1,
-      idiot: 1
+      idiot: 1,
+      gravekeeper: 1
     });
     expect(() =>
       roleConfigurationSchema.parse({
@@ -266,7 +283,7 @@ describe("shared transport schemas", () => {
         idiot: 0
       })
     ).toThrow();
-    for (const role of ["guard", "hunter", "idiot"] as const) {
+    for (const role of ["guard", "hunter", "idiot", "gravekeeper"] as const) {
       expect(() =>
         roleConfigurationSchema.parse({
           wolf: 1,
@@ -356,8 +373,10 @@ describe("shared transport schemas", () => {
 
     expect(view.guardAction?.protectedPlayer?.id).toBe(candidate.id);
     expect(view.hunterAction?.active).toBe(true);
+    expect(view.gravekeeperInsight).toBeNull();
     expect(view.revealedIdiotId).toBe(candidate.id);
     expect(view.dayState?.revealedIdiot?.id).toBe(candidate.id);
+    expect(view.dayState?.dayNumber).toBe(1);
     expect(view.dayState?.hunterPending).toBe(true);
     expect(view.dayVote?.eligible).toBe(false);
     expect(view.chatMode).toBe("open");
@@ -367,6 +386,21 @@ describe("shared transport schemas", () => {
     for (const type of ["guard-action", "hunter-shot", "idiot-reveal"] as const) {
       expect(gameRecordSchema.parse({ type, day: 1, detail: `${type} detail` }).type).toBe(type);
     }
+  });
+
+  it("classifies role faction and god roles centrally", () => {
+    expect(getRoleFaction("wolf")).toBe("wolf");
+    expect(getRoleFaction("wolf-king")).toBe("wolf");
+    expect(getRoleFaction("gravekeeper")).toBe("good");
+    expect(getRoleFaction(null)).toBeNull();
+    expect(isWolfRole("wolf")).toBe(true);
+    expect(isWolfRole("wolf-king")).toBe(true);
+    expect(isWolfRole("gravekeeper")).toBe(false);
+    expect(isWolfRole(undefined)).toBe(false);
+    expect(isGodRole("gravekeeper")).toBe(true);
+    expect(isGodRole("wolf-king")).toBe(false);
+    expect(isGodRole("villager")).toBe(false);
+    expect(isGodRole(null)).toBe(false);
   });
 });
 
@@ -608,5 +642,13 @@ describe("shared chat schemas", () => {
         extra: true
       }).success
     ).toBe(false);
+  });
+});
+
+describe("exile vote presentation timing", () => {
+  it("covers summary, arrow playback and the 3 second hold", () => {
+    expect(exileVotePresentationMs(0)).toBe(9_000);
+    expect(exileVotePresentationMs(1)).toBe(9_440);
+    expect(exileVotePresentationMs(4)).toBe(6_000 + 3 * 380 + 440 + 3_000);
   });
 });

@@ -101,18 +101,53 @@ export const takeoverRequestSchema = z.object({
 });
 export type TakeoverRequest = z.infer<typeof takeoverRequestSchema>;
 
-export const roleSchema = z.enum(["wolf", "villager", "seer", "witch", "guard", "hunter", "idiot"]);
+export const roleSchema = z.enum(["wolf", "wolf-king", "white-wolf-king", "villager", "seer", "witch", "guard", "hunter", "idiot", "gravekeeper", "knight"]);
 export type Role = z.infer<typeof roleSchema>;
+
+export const roleFactionSchema = z.enum(["wolf", "good"]);
+export type RoleFaction = z.infer<typeof roleFactionSchema>;
+
+const roleFactionByRole: Record<Role, RoleFaction> = {
+  wolf: "wolf",
+  "wolf-king": "wolf",
+  "white-wolf-king": "wolf",
+  villager: "good",
+  seer: "good",
+  witch: "good",
+  guard: "good",
+  hunter: "good",
+  idiot: "good",
+  gravekeeper: "good",
+  knight: "good"
+};
+
+const godRoles: ReadonlySet<Role> = new Set(["seer", "witch", "guard", "hunter", "idiot", "gravekeeper", "knight"]);
+
+export function getRoleFaction(role: Role | null | undefined): RoleFaction | null {
+  return role == null ? null : roleFactionByRole[role];
+}
+
+export function isWolfRole(role: Role | null | undefined): boolean {
+  return getRoleFaction(role) === "wolf";
+}
+
+export function isGodRole(role: Role | null | undefined): boolean {
+  return role != null && godRoles.has(role);
+}
 
 export const roleConfigurationSchema = z
   .object({
     wolf: z.number().int().nonnegative().safe(),
+    wolfKing: z.number().int().min(0).max(1).optional(),
+    whiteWolfKing: z.number().int().min(0).max(1).optional(),
     villager: z.number().int().nonnegative().safe(),
     seer: z.number().int().min(0).max(1),
     witch: z.number().int().min(0).max(1),
     guard: z.number().int().min(0).max(1).default(0),
     hunter: z.number().int().min(0).max(1).default(0),
-    idiot: z.number().int().min(0).max(1).default(0)
+    idiot: z.number().int().min(0).max(1).default(0),
+    gravekeeper: z.number().int().min(0).max(1).default(0),
+    knight: z.number().int().min(0).max(1).optional()
   })
   .strict();
 export type RoleConfigurationInput = z.input<typeof roleConfigurationSchema>;
@@ -154,3 +189,72 @@ export const nightProgressSchema = z
   })
   .nullable();
 export type NightProgress = z.infer<typeof nightProgressSchema>;
+
+export const timedStageSchema = z.enum([
+  "role-reveal",
+  "wolf",
+  "seer",
+  "guard",
+  "witch",
+  "hunter",
+  "dawn",
+  "last-words",
+  "day-speech",
+  "day-vote",
+  "exile-result"
+]);
+export type TimedStage = z.infer<typeof timedStageSchema>;
+
+export const PHASE_DURATION_MIN_SECONDS = 5;
+export const PHASE_DURATION_MAX_SECONDS = 900;
+
+export const DEFAULT_PHASE_DURATION_SECONDS: Record<TimedStage, number> = {
+  "role-reveal": 120,
+  wolf: 90,
+  seer: 30,
+  guard: 30,
+  witch: 30,
+  hunter: 30,
+  dawn: 8,
+  "last-words": 60,
+  "day-speech": 60,
+  "day-vote": 30,
+  "exile-result": 8
+};
+
+/** 放逐结果展示节奏：总览 6 秒 → 票线箭头逐条播放 → 静止 3 秒后进入下一阶段。 */
+export const EXILE_VOTE_SUMMARY_MS = 6_000;
+export const EXILE_VOTE_HOLD_MS = 3_000;
+export const EXILE_VOTE_ARROW_STEP_MS = 380;
+export const EXILE_VOTE_ARROW_DRAW_MS = 420;
+export const EXILE_VOTE_ARROW_HEAD_DELAY_MS = 300;
+export const EXILE_VOTE_ARROW_HEAD_MS = 140;
+
+export function exileVotePresentationMs(arrowCount: number): number {
+  const arrows = Math.max(0, Math.floor(arrowCount));
+  const arrowMs =
+    arrows > 0
+      ? (arrows - 1) * EXILE_VOTE_ARROW_STEP_MS +
+        Math.max(EXILE_VOTE_ARROW_DRAW_MS, EXILE_VOTE_ARROW_HEAD_DELAY_MS + EXILE_VOTE_ARROW_HEAD_MS)
+      : 0;
+  return EXILE_VOTE_SUMMARY_MS + arrowMs + EXILE_VOTE_HOLD_MS;
+}
+
+export const phaseDurationSecondsSchema = z.number().int().min(PHASE_DURATION_MIN_SECONDS).max(PHASE_DURATION_MAX_SECONDS);
+
+export const phaseDurationsSchema = z
+  .object({
+    "role-reveal": phaseDurationSecondsSchema,
+    wolf: phaseDurationSecondsSchema,
+    seer: phaseDurationSecondsSchema,
+    guard: phaseDurationSecondsSchema,
+    witch: phaseDurationSecondsSchema,
+    hunter: phaseDurationSecondsSchema,
+    dawn: phaseDurationSecondsSchema,
+    "last-words": phaseDurationSecondsSchema,
+    "day-speech": phaseDurationSecondsSchema,
+    "day-vote": phaseDurationSecondsSchema,
+    "exile-result": phaseDurationSecondsSchema
+  })
+  .strict();
+export type PhaseDurations = z.infer<typeof phaseDurationsSchema>;

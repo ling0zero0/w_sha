@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { chatViewSchema } from "./chat.js";
 import {
+  DEFAULT_PHASE_DURATION_SECONDS,
   lobbyPlayerSchema,
   lobbyViewBaseSchema,
   nightProgressSchema,
   nicknameSchema,
+  phaseDurationsSchema,
   playerIdSchema,
   reconnectTokenSchema,
   roleConfigurationSchema,
@@ -15,12 +17,15 @@ import {
 } from "./domain.js";
 import {
   dawnResultSchema,
+  gravekeeperInsightSchema,
   gameResultSchema,
   privateDayVoteSchema,
   privateGuardActionSchema,
   privateHunterActionSchema,
+  privateDaySkillActionSchema,
   privateRoleSchema,
   privateSeerActionSchema,
+  seerInsightSchema,
   privateWitchActionSchema,
   privateWolfActionSchema,
   publicDayStateSchema
@@ -34,6 +39,8 @@ export const hostLobbyViewSchema = lobbyViewBaseSchema.extend({
   startReadiness: startReadinessSchema,
   roleConfirmation: roleConfirmationProgressSchema,
   nightProgress: nightProgressSchema,
+  confirmedPlayerIds: z.array(playerIdSchema).optional(),
+  nightStage: z.enum(["wolf", "seer", "guard", "witch", "complete"]).nullable().optional(),
   dawnResult: z
     .object({
       deaths: z.array(lobbyPlayerSchema.pick({ id: true, number: true, nickname: true }))
@@ -41,6 +48,7 @@ export const hostLobbyViewSchema = lobbyViewBaseSchema.extend({
     .nullable(),
   dayState: publicDayStateSchema,
   gameResult: gameResultSchema,
+  phaseDurations: phaseDurationsSchema.default({ ...DEFAULT_PHASE_DURATION_SECONDS }),
   publicChat: chatViewSchema.default({ canSend: false, messages: [] })
 });
 export type HostLobbyView = z.infer<typeof hostLobbyViewSchema>;
@@ -58,9 +66,12 @@ export const playerLobbyViewSchema = lobbyViewBaseSchema.extend({
   nightProgress: nightProgressSchema,
   wolfAction: privateWolfActionSchema.nullable(),
   seerAction: privateSeerActionSchema.nullable(),
+  seerInsight: seerInsightSchema.nullable().optional(),
   witchAction: privateWitchActionSchema.nullable(),
   guardAction: privateGuardActionSchema.nullable(),
   hunterAction: privateHunterActionSchema.nullable(),
+  daySkillAction: privateDaySkillActionSchema.nullable().optional(),
+  gravekeeperInsight: gravekeeperInsightSchema.nullable().default(null),
   dawnResult: dawnResultSchema,
   dayState: publicDayStateSchema,
   dayVote: privateDayVoteSchema,
@@ -111,3 +122,10 @@ export const hostUpdateChatModeRequestSchema = z
   })
   .strict();
 export type HostUpdateChatModeRequest = z.infer<typeof hostUpdateChatModeRequestSchema>;
+
+export const hostUpdatePhaseDurationsRequestSchema = z
+  .object({
+    phaseDurations: phaseDurationsSchema
+  })
+  .strict();
+export type HostUpdatePhaseDurationsRequest = z.infer<typeof hostUpdatePhaseDurationsRequestSchema>;

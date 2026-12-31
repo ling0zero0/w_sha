@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   chatSendRequestSchema,
+  daySkillRequestSchema,
   dayConfirmVoteRequestSchema,
   daySelectVoteRequestSchema,
   guardProtectRequestSchema,
@@ -83,6 +84,12 @@ export const botIntentSchema = z.discriminatedUnion("type", [
     .object({
       type: z.literal("hunter-shoot"),
       payload: hunterShootRequestSchema
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("day-skill"),
+      payload: daySkillRequestSchema
     })
     .strict(),
   z

@@ -101,7 +101,7 @@ export type AiModelProfileId = z.infer<typeof aiModelProfileIdSchema>;
 export const aiBotProfileIdSchema = z.uuid();
 export type AiBotProfileId = z.infer<typeof aiBotProfileIdSchema>;
 
-export const aiProviderProtocolSchema = z.literal("openai-compatible-chat");
+export const aiProviderProtocolSchema = z.enum(["openai-compatible-chat", "openai-responses"]);
 export type AiProviderProtocol = z.infer<typeof aiProviderProtocolSchema>;
 
 export const aiProviderViewSchema = z

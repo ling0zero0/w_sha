@@ -4,11 +4,13 @@ import type {
   DayConfirmVoteRequest,
   DaySelectVoteRequest,
   ChatSendRequest,
+  DaySkillRequest,
   GuardProtectRequest,
   HostAdjustPhaseTimeRequest,
   HostCorrectPlayerLifeRequest,
   HostMovePlayerRequest,
   HostPlayerRequest,
+  HostReorderPlayersRequest,
   HostResolveTakeoverRequest,
   HunterShootRequest,
   RoomActionAck,
@@ -25,6 +27,7 @@ import type { PublicGameState } from "./game.js";
 import type {
   HostLobbyView,
   HostUpdateChatModeRequest,
+  HostUpdatePhaseDurationsRequest,
   JoinLobbyRequest,
   PlayerLobbyView,
   PlayerSession,
@@ -45,12 +48,14 @@ export interface ClientToServerEvents {
   "host:add-bot": (payload: ActionPayload<HostAddBotRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:fill-bots": (payload: ActionPayload<HostFillBotsRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:move-player": (payload: ActionPayload<HostMovePlayerRequest>, ack: RoomActionAck<HostLobbyView>) => void;
+  "host:reorder-players": (payload: ActionPayload<HostReorderPlayersRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:remove-player": (payload: ActionPayload<HostPlayerRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:depart-player": (payload: ActionPayload<HostPlayerRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:correct-player-life": (payload: ActionPayload<HostCorrectPlayerLifeRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:resolve-takeover": (payload: ActionPayload<HostResolveTakeoverRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:update-role-configuration": (payload: ActionPayload<RoleConfigurationInput>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:update-chat-mode": (payload: ActionPayload<HostUpdateChatModeRequest>, ack: RoomActionAck<HostLobbyView>) => void;
+  "host:update-phase-durations": (payload: ActionPayload<HostUpdatePhaseDurationsRequest>, ack: RoomActionAck<HostLobbyView>) => void;
   "host:start-game": OptionalActionEvent<HostLobbyView>;
   "player:confirm-role": OptionalActionEvent<PlayerLobbyView>;
   "wolf:select-target": (payload: ActionPayload<WolfSelectTargetRequest>, ack: RoomActionAck<PlayerLobbyView>) => void;
@@ -62,6 +67,7 @@ export interface ClientToServerEvents {
   "witch:submit-action": (payload: ActionPayload<WitchSubmitActionRequest>, ack: RoomActionAck<PlayerLobbyView>) => void;
   "guard:protect": (payload: ActionPayload<GuardProtectRequest>, ack: RoomActionAck<PlayerLobbyView>) => void;
   "hunter:shoot": (payload: ActionPayload<HunterShootRequest>, ack: RoomActionAck<PlayerLobbyView>) => void;
+  "day:skill": (payload: ActionPayload<DaySkillRequest>, ack: RoomActionAck<PlayerLobbyView>) => void;
   "host:continue-from-dawn": OptionalActionEvent<HostLobbyView>;
   "host:continue-from-exile": OptionalActionEvent<HostLobbyView>;
   "host:play-again": OptionalActionEvent<HostLobbyView>;
