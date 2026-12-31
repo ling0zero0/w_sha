@@ -12,3 +12,10 @@ ai-master-key
 !.env.example
 *.log
 .DS_Store
+incoming-assets/external/
+.font-charset.txt
+temp/
+.ruff_cache/
+
+# 仅忽略本地代理计划与规格草稿；docs/ 下的正式文档随仓库管理
+docs/superpowers/
