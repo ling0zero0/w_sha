@@ -142,7 +142,7 @@
   background: radial-gradient(circle at 35% 28%, #7a1f1f, #4a0e0e 72%, #340808);
   color: #f4e3b8;
   font-family: var(--font-number);
-  font-size: clamp(18px, 2.2vw, 28px);
+  font-size: var(--type-dawn-news-seat-size);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;

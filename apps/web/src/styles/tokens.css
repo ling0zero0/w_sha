@@ -208,6 +208,10 @@
   --type-transition-subtitle-size: clamp(15px, 1.5vw, 20px);
   --type-live-vote-size: clamp(14px, 1.25vw, 19px);
   --type-live-vote-seat-size: clamp(20px, 2vw, 30px);
+  --type-vote-board-title-size: clamp(22px, 2.4vw, 36px);
+  --type-vote-board-rank-size: clamp(15px, 1.5vw, 22px);
+  --type-vote-board-count-size: clamp(14px, 1.4vw, 20px);
+  --type-dawn-news-seat-size: clamp(18px, 2.2vw, 28px);
   --type-stage-title-size: clamp(38px, 5.4vw, 88px);
   --type-stage-speaker-size: clamp(24px, 2.6vw, 40px);
   --type-stage-seat-size: clamp(72px, 8.5vw, 140px);
