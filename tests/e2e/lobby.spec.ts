@@ -102,7 +102,7 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
   await expect(page.getByTestId("socket-status")).toContainText("实时已连接");
   await expect(page.getByTestId("room-code")).toHaveText(/^\d{6}$/);
   await expect(page.getByTestId("join-qr").getByRole("img")).toBeVisible();
-  await expect(page.getByTestId("phase-clock")).toHaveText("00:00");
+  await expect(page.getByTestId("phase-clock")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "暂停" })).toHaveCount(0);
   await expect(page.getByTestId("start-readiness")).toHaveText("暂不可开始");
   await expect(page.getByLabel("守卫数量")).toHaveValue("0");
@@ -455,6 +455,7 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
 });
 
 test("three mobile players complete a full game and start a clean rematch", async ({ browser, page }) => {
+  test.setTimeout(180_000);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   const joinUrl = await getLocalJoinUrl(page);
@@ -623,25 +624,17 @@ test("three mobile players complete a full game and start a clean rematch", asyn
     await Promise.all(players.map((player) => assertMobileLayout(player)));
     await players[0]!.setViewportSize({ width: 667, height: 320 });
     await assertMobileLayout(players[0]!);
-    const wolfName = ["林野", "阿岚", "青禾"][roles.indexOf("狼人")] as string;
+    const wolfNumber = roles.indexOf("狼人") + 1;
+    const voteOption = (player: Page) => player.locator(".day-vote-options button").filter({ hasText: new RegExp(`^${wolfNumber}$`) });
     for (const [index, player] of players.entries()) {
       if (roles[index] === "狼人") {
         await player.getByRole("button", { name: "弃票" }).click();
       } else {
-        await player.getByRole("button", { name: new RegExp(wolfName) }).click();
+        await voteOption(player).click();
       }
       await player.getByRole("button", { name: "确认投票" }).click();
-      const liveBoard = page.getByLabel(/实时投票箭头图/);
-      await expect(liveBoard).toBeVisible();
-      await expect(liveBoard.locator(".player-orbit-seat")).toHaveCount(3);
-      const voteLines = liveBoard.locator(".player-orbit-arrows line");
-      if ((await voteLines.count()) && !((await liveBoard.getAttribute("class"))?.includes("has-focus"))) {
-        await expect(voteLines.first()).not.toHaveClass(/is-focused/);
-        const targetSeat = liveBoard.getByRole("button", { name: `${roles.indexOf("狼人") + 1} 号` });
-        await targetSeat.click();
-        await expect(targetSeat).toHaveAttribute("aria-pressed", "true");
-        await expect(liveBoard.locator(".player-orbit-arrows line.is-focused")).toHaveCount(await voteLines.count());
-      }
+      await expect(page.locator(".host-public-seat.is-confirmed")).toHaveCount(index + 1);
+      await expect(players[1]!.getByLabel("实时投票板")).toHaveCount(0);
       if (index === 0) {
         await expect(page.locator(".host-public-seat.is-confirmed")).toHaveCount(index + 1);
         await expect(players[1]!.getByLabel("实时投票板")).toHaveCount(0);

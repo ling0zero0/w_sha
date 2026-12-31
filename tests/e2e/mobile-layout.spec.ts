@@ -158,6 +158,7 @@ test("player join layout remains usable in portrait and landscape viewports", as
 
     try {
       await player.goto(localJoinUrl);
+      await expect(player.getByRole("heading", { name: "加入游戏" })).toBeVisible();
       await assertOneScreen(player);
       await assertNoHorizontalOverflow(player);
       await assertTouchTargets(player);
