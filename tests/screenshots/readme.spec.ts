@@ -46,7 +46,7 @@ test("generate README screenshots from a complete game", async ({ browser, page 
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
 
   const joinUrl = await getLocalJoinUrl(page);
   const { contexts, players } = await joinPlayers(browser, joinUrl);
@@ -123,7 +123,7 @@ test("generate README screenshots from a complete game", async ({ browser, page 
     await seer.getByRole("button", { name: new RegExp(wolfNickname) }).click();
 
     await expect(page.getByRole("heading", { name: "天亮了" })).toBeVisible();
-    await page.getByRole("button", { name: "进入白天流程" }).click();
+    await expect(page.locator(".host-shell")).not.toHaveAttribute("data-phase", "dawn", { timeout: 20_000 });
 
     for (let index = 0; index < players.length; index += 1) {
       const currentHeading = page.locator(".host-day-panel h2");
@@ -157,6 +157,7 @@ test("generate README screenshots from a complete game", async ({ browser, page 
     }
 
     await expect(page.getByRole("heading", { name: "好人胜利" })).toBeVisible();
+    await expect(page.locator(".game-over-reason")).toHaveText(/.+/);
     await page.setViewportSize({ width: 1440, height: 1100 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({

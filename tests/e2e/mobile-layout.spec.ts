@@ -41,6 +41,17 @@ async function assertNoHorizontalOverflow(page: Page): Promise<void> {
   expect(audit.overflowers, JSON.stringify(audit)).toEqual([]);
 }
 
+async function assertOneScreen(page: Page): Promise<void> {
+  const metrics = await page.evaluate(() => ({
+    viewportHeight: window.innerHeight,
+    documentHeight: document.documentElement.scrollHeight,
+    bodyHeight: document.body.scrollHeight
+  }));
+
+  expect(metrics.documentHeight, JSON.stringify(metrics)).toBeLessThanOrEqual(metrics.viewportHeight + 1);
+  expect(metrics.bodyHeight, JSON.stringify(metrics)).toBeLessThanOrEqual(metrics.viewportHeight + 1);
+}
+
 async function assertTouchTargets(page: Page): Promise<void> {
   const undersized = await page.locator("button:visible, input:visible, textarea:visible, select:visible").evaluateAll((elements) =>
     elements
@@ -87,7 +98,7 @@ async function assertKeyboardFocus(page: Page): Promise<void> {
 test("host and player surfaces remain usable at narrow mobile sizes", async ({ browser, page }) => {
   await page.setViewportSize({ width: 320, height: 667 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await assertTouchTargets(page);
   await assertKeyboardFocus(page);
@@ -114,10 +125,10 @@ test("host and player surfaces remain usable at narrow mobile sizes", async ({ b
     await assertNoHorizontalOverflow(player);
     await assertNoHorizontalOverflow(page);
   } finally {
-    const row = page.getByTestId("host-player").filter({ hasText: "窄屏玩家" });
+    const row = page.locator('[data-testid="host-player"][data-nickname="窄屏玩家"]');
     if (await row.count()) {
       await row.getByTitle("移除玩家").click({ force: true });
-      await expect(page.getByTestId("host-player").filter({ hasText: "窄屏玩家" })).toHaveCount(0);
+      await expect(page.locator('[data-testid="host-player"][data-nickname="窄屏玩家"]')).toHaveCount(0);
     }
     await context.close();
   }
@@ -147,18 +158,20 @@ test("player join layout remains usable in portrait and landscape viewports", as
 
     try {
       await player.goto(localJoinUrl);
+      await assertOneScreen(player);
       await assertNoHorizontalOverflow(player);
       await assertTouchTargets(player);
       await assertKeyboardFocus(player);
       await player.getByLabel("昵称").fill(nickname);
       await player.getByRole("button", { name: "进入大厅" }).click();
       await expect(player.getByRole("heading", { name: "已进入大厅" })).toBeVisible();
+      await assertOneScreen(player);
       await assertNoHorizontalOverflow(player);
     } finally {
-      const row = page.getByTestId("host-player").filter({ hasText: nickname });
+      const row = page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`);
       if (await row.count()) {
         await row.getByTitle("移除玩家").click({ force: true });
-        await expect(page.getByTestId("host-player").filter({ hasText: nickname })).toHaveCount(0);
+        await expect(page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`)).toHaveCount(0);
       }
       await context.close();
     }
@@ -194,12 +207,31 @@ test("mobile device and WeChat UA profiles can join on the selected browser engi
       await expect(player.getByRole("heading", { name: "已进入大厅" })).toBeVisible();
       await assertNoHorizontalOverflow(player);
     } finally {
-      const row = page.getByTestId("host-player").filter({ hasText: profile.name });
+      const row = page.locator(`[data-testid="host-player"][data-nickname="${profile.name}"]`);
       if (await row.count()) {
         await row.getByTitle("移除玩家").click({ force: true });
-        await expect(page.getByTestId("host-player").filter({ hasText: profile.name })).toHaveCount(0);
+        await expect(page.locator(`[data-testid="host-player"][data-nickname="${profile.name}"]`)).toHaveCount(0);
       }
       await context.close();
     }
   }
+});
+
+test("host projection mode keeps the lobby concise and avoids horizontal overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
+  await assertNoHorizontalOverflow(page);
+  await expect(page.locator(".host-stage")).toHaveCount(0);
+  await expect(page.locator(".host-footer")).toHaveCount(0);
+
+  const toggle = page.getByRole("button", { name: "进入投屏模式" });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.locator("main.host-shell")).toHaveClass(/is-projection/);
+  await expect(page.locator(".roster")).toBeHidden();
+  await expect(page.getByRole("button", { name: "退出投屏模式" })).toBeVisible();
+  await assertNoHorizontalOverflow(page);
+  await page.getByRole("button", { name: "退出投屏模式" }).click();
+  await expect(page.locator(".roster")).toBeVisible();
 });

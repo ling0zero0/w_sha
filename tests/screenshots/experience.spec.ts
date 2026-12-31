@@ -6,8 +6,8 @@ const screenshotDirectory = path.resolve(process.env.SCREENSHOT_OUTPUT_DIR ?? "d
 test("capture the village stage, invitations and occupied seats", async ({ browser, page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
-  await page.getByRole("link", { name: "配置并开局" }).click();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
+  await page.getByRole("heading", { name: "身份配置" }).scrollIntoViewIfNeeded();
   await expect(page.getByRole("heading", { name: "身份配置" })).toBeInViewport();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path.join(screenshotDirectory, "host-experience-upgrade.png"), fullPage: true });
@@ -28,11 +28,11 @@ test("capture the village stage, invitations and occupied seats", async ({ brows
     await player.getByLabel("昵称").fill("月下旅人");
     await player.getByRole("button", { name: "进入大厅" }).click();
     await expect(player.getByRole("heading", { name: "已进入大厅" })).toBeVisible();
-    await expect(player.getByRole("list", { name: "对局篇章" }).locator('[aria-current="step"]')).toHaveText("01入席");
+    await page.locator("details.bot-add-details summary").click();
     for (const nickname of ["烛火旅人", "钟楼守夜人"]) {
       await page.getByLabel("机器人昵称").fill(nickname);
       await page.getByRole("button", { name: "添加", exact: true }).click();
-      await expect(page.getByTestId("host-player").filter({ hasText: nickname })).toHaveCount(1);
+      await expect(page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`)).toHaveCount(1);
     }
     for (const label of ["狼人数量", "村民数量", "预言家数量"]) {
       await page.getByLabel(label).fill("1");
@@ -43,7 +43,7 @@ test("capture the village stage, invitations and occupied seats", async ({ brows
     await page.screenshot({ path: path.join(screenshotDirectory, "host-seats-immersion.png"), fullPage: true });
   } finally {
     for (const nickname of ["月下旅人", "烛火旅人", "钟楼守夜人"]) {
-      const row = page.getByTestId("host-player").filter({ hasText: nickname });
+      const row = page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`);
       if (await row.count()) {
         await row.getByTitle("移除玩家").click();
         await expect(row).toHaveCount(0);

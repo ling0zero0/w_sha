@@ -30,11 +30,18 @@ async function revealIdentity(player: Page): Promise<string> {
   return (await player.getByTestId("private-role").textContent()) ?? "";
 }
 
+async function openHostControls(page: Page): Promise<void> {
+  const toggle = page.getByRole("button", { name: "主机操作" });
+  if ((await toggle.count()) && (await toggle.getAttribute("aria-expanded")) === "false") {
+    await toggle.click();
+  }
+}
+
 async function removePlayer(page: Page, nickname: string): Promise<void> {
-  const row = page.getByTestId("host-player").filter({ hasText: nickname });
+  const row = page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`);
   if ((await row.count()) === 0) return;
   await row.getByTitle("移除玩家").click();
-  await expect(page.getByTestId("host-player").filter({ hasText: nickname })).toHaveCount(0);
+  await expect(page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`)).toHaveCount(0);
 }
 
 async function assertMobileLayout(page: Page): Promise<void> {
@@ -82,6 +89,7 @@ async function assertMobileLayout(page: Page): Promise<void> {
 
 test("host dark selects render native dropdowns with a dark color scheme", async ({ page }) => {
   await page.goto("/");
+  await page.locator("details.bot-add-details summary").click();
 
   await expect(page.getByRole("combobox", { name: "机器人类型" })).toHaveCSS("color-scheme", "dark");
   await expect(page.getByTestId("quick-start-target")).toHaveCSS("color-scheme", "dark");
@@ -90,13 +98,12 @@ test("host dark selects render native dropdowns with a dark color scheme", async
 test("host and two mobile players complete the LAN lobby workflow", async ({ browser, page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   await expect(page.getByTestId("socket-status")).toContainText("实时已连接");
   await expect(page.getByTestId("room-code")).toHaveText(/^\d{6}$/);
   await expect(page.getByTestId("join-qr").getByRole("img")).toBeVisible();
   await expect(page.getByTestId("phase-clock")).toHaveText("00:00");
   await expect(page.getByRole("button", { name: "暂停" })).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "对局篇章" }).locator('[aria-current="step"]')).toHaveText("01入席");
   await expect(page.getByTestId("start-readiness")).toHaveText("暂不可开始");
   await expect(page.getByLabel("守卫数量")).toHaveValue("0");
   await expect(page.getByLabel("猎人数量")).toHaveValue("0");
@@ -130,7 +137,6 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
     await playerOne.getByRole("button", { name: "进入大厅" }).click();
     await expect(playerOne.getByRole("heading", { name: "已进入大厅" })).toBeVisible();
     await expect(playerOne.getByTestId("phase-clock")).toHaveCount(0);
-    await expect(playerOne.getByRole("list", { name: "对局篇章" }).locator('[aria-current="step"]')).toHaveText("01入席");
     await expect(page.getByTestId("host-player")).toHaveCount(1);
 
     const originalSeat = await playerOne.getByText(/1 号 · 林野/).textContent();
@@ -191,12 +197,13 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
     await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
     await expect(takeoverPlayer.locator("body")).not.toContainText("身份配置");
 
-    const secondRow = page.getByTestId("host-player").filter({ hasText: "阿岚" });
-    await secondRow.getByTitle("上移玩家").click();
+    const secondRow = page.locator('[data-testid="host-player"][data-nickname="阿岚"]');
+    const firstRow = page.getByTestId("host-player").first();
+    await secondRow.dragTo(firstRow);
     await expect(page.getByTestId("host-player").first()).toContainText("阿岚");
     await expect(takeoverPlayer.getByLabel("当前玩家").locator("> div").first()).toContainText("阿岚");
 
-    await page.getByTestId("host-player").filter({ hasText: "阿岚" }).getByTitle("移除玩家").click();
+    await page.locator('[data-testid="host-player"][data-nickname="阿岚"]').getByTitle("移除玩家").click();
     await expect(playerTwo.getByRole("heading", { name: "已离开房间" })).toBeVisible();
     await expect(page.getByTestId("host-player")).toHaveCount(2);
 
@@ -214,12 +221,74 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
 
     for (const nickname of ["林野", "青禾"]) {
       const count = await page.getByTestId("host-player").count();
-      await page.getByTestId("host-player").filter({ hasText: nickname }).getByTitle("移除玩家").click({ force: true });
+      await page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`).getByTitle("移除玩家").click({ force: true });
       await expect(page.getByTestId("host-player")).toHaveCount(count - 1);
     }
     await expect(page.getByTestId("host-player")).toHaveCount(0);
   } finally {
     await Promise.all([mobileOne, mobileTwo, mobileThree, takeoverContext].map((context) => context.close()));
+  }
+});
+
+test("gravekeeper sees the first-night result only on their phone", async ({ browser, page }) => {
+  await page.goto("/");
+  const joinUrl = await getLocalJoinUrl(page);
+  const contexts = await Promise.all(
+    Array.from({ length: 3 }, () =>
+      browser.newContext({
+        ...deviceOptions(browser, devices["Pixel 7"]),
+        viewport: { width: 320, height: 667 }
+      })
+    )
+  );
+  const players = await Promise.all(contexts.map((context) => context.newPage()));
+
+  try {
+    for (const [index, player] of players.entries()) {
+      await joinPlayer(player, joinUrl, ["林野", "阿岚", "青禾"][index]!);
+    }
+
+    await page.getByLabel("狼人数量").fill("1");
+    await page.getByLabel("村民数量").fill("1");
+    await page.getByLabel("预言家数量").fill("0");
+    await page.getByLabel("女巫数量").fill("0");
+    await page.getByLabel("守墓人数量").fill("1");
+    await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
+
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "开始游戏" }).click();
+    await expect(page.getByRole("heading", { name: "玩家确认身份" })).toBeVisible();
+
+    const roles = await Promise.all(
+      players.map(async (player) => {
+        const role = await revealIdentity(player);
+        await player.getByRole("button", { name: "我已记住身份" }).click();
+        return role;
+      })
+    );
+    expect([...roles].sort()).toEqual(["守墓人", "村民", "狼人"]);
+
+    const gravekeeper = players[roles.indexOf("守墓人")]!;
+    const otherPlayers = players.filter((player) => player !== gravekeeper);
+    await revealIdentity(gravekeeper);
+    await expect(gravekeeper.getByRole("heading", { name: "上一白天的放逐结果" })).toBeVisible();
+    await expect(gravekeeper.getByText("尚无上一白天放逐记录", { exact: true })).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("尚无上一白天放逐记录");
+    for (const player of otherPlayers) {
+      await expect(player.locator("body")).not.toContainText("尚无上一白天放逐记录");
+    }
+    await gravekeeper.getByRole("button", { name: "角色说明", exact: true }).click();
+    const roleGuide = gravekeeper.getByRole("dialog", { name: "角色说明" });
+    await expect(roleGuide).toBeVisible();
+    await assertMobileLayout(gravekeeper);
+    await roleGuide.getByRole("button", { name: /白狼王/ }).click();
+    await expect(roleGuide.getByRole("heading", { name: "白狼王" })).toBeVisible();
+    await expect(roleGuide).toContainText("最后一名存活狼人不能发动");
+    await gravekeeper.keyboard.press("Escape");
+    await expect(roleGuide).toHaveCount(0);
+    await assertMobileLayout(gravekeeper);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
   }
 });
 
@@ -256,11 +325,26 @@ test("configures a guard and renders its role artwork", async ({ browser, page }
     const guard = players[roleLabels.indexOf("守卫")]!;
     await expect(guard.getByRole("img", { name: "守卫身份牌" })).toBeVisible();
     await expect(guard.locator(".role-artwork-frame img")).toHaveAttribute("src", "/assets/roles/guard.png");
+    await guard.getByRole("button", { name: "角色说明", exact: true }).click();
+    const roleGuide = guard.getByRole("dialog", { name: "角色说明" });
+    await expect(roleGuide).toBeVisible();
+    await expect(roleGuide.getByRole("navigation", { name: "项目角色列表" })).toContainText("白狼王");
+    await roleGuide.getByRole("button", { name: /骑士/ }).click();
+    await expect(roleGuide.getByRole("heading", { name: "骑士" })).toBeVisible();
+    await expect(roleGuide).toContainText("目标属于好人阵营时，骑士死亡，当前白天继续");
+    await guard.keyboard.press("Escape");
+    await expect(roleGuide).toHaveCount(0);
+    await expect(guard.getByTestId("private-role")).toHaveText("守卫");
+    await openHostControls(page);
+    await page.getByRole("button", { name: "暂停", exact: true }).click();
+    await expect(guard.getByRole("button", { name: "我已记住身份" })).toBeDisabled();
+    await page.getByRole("button", { name: "继续", exact: true }).click();
+    await expect(guard.getByRole("button", { name: "我已记住身份" })).toBeEnabled();
     await page.getByRole("button", { name: "终止对局" }).click();
     await expect(page.getByRole("heading", { name: "对局终止" })).toBeVisible();
     await page.getByRole("button", { name: "返回大厅调整" }).click();
     for (const nickname of ["林野", "阿岚", "青禾"]) {
-      await page.getByTestId("host-player").filter({ hasText: nickname }).getByTitle("移除玩家").click();
+      await page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`).getByTitle("移除玩家").click();
     }
     await expect(page.getByTestId("host-player")).toHaveCount(0);
   } finally {
@@ -270,15 +354,16 @@ test("configures a guard and renders its role artwork", async ({ browser, page }
 
 test("host quick-start target survives reload and drives quick fill", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   await expect(page.getByTestId("room-code")).toHaveText(/^\d{6}$/);
   const roomCode = (await page.getByTestId("room-code").textContent()) ?? "";
 
-  await page.getByRole("button", { name: "应用 6 人推荐身份" }).click();
+  await page.getByRole("combobox", { name: "快速开局目标人数" }).selectOption("6");
+  await page.getByRole("button", { name: "应用 6 人目标推荐身份" }).click();
   await expect(page.getByTestId("quick-start-target")).toHaveValue("6");
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   await expect(page.getByTestId("room-code")).toHaveText(roomCode);
   await expect(page.getByTestId("quick-start-target")).toHaveValue("6");
 
@@ -292,8 +377,9 @@ test("host quick-start target survives reload and drives quick fill", async ({ p
 
 test("host applies a recommended lineup and fills the open seats with rule bots for a full game", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
 
+  await page.locator("details.bot-add-details summary").click();
   const botNickname = page.getByLabel("机器人昵称");
   await expect(botNickname).toHaveValue("机器人 1");
   await page.getByRole("button", { name: "添加", exact: true }).click();
@@ -306,7 +392,8 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
   await expect(page.locator(".controller-badge")).toHaveCount(5);
   await expect(fill).toBeDisabled();
   for (const row of await page.getByTestId("host-player").all()) {
-    await expect(row).toContainText("自动控制");
+    await expect(row.locator(".controller-badge")).toHaveCount(1);
+    await expect(row).not.toContainText("自动控制");
   }
   await expect(page.getByLabel("村民数量")).toHaveValue("2");
   await expect(page.getByLabel("女巫数量")).toHaveValue("1");
@@ -314,14 +401,14 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "开始游戏" }).click();
-  await expect(page.getByRole("heading", { name: "玩家确认身份" })).toBeVisible();
+  await expect(page.locator(".host-stage-title")).toHaveText("玩家确认身份");
 
   for (const row of await page.getByTestId("host-player").all()) {
     await expect(row).not.toContainText(/狼人|村民|预言家|女巫/);
   }
 
   let sawDawn = false;
-  const deadline = Date.now() + 20_000;
+  const deadline = Date.now() + 40_000;
   while (Date.now() < deadline) {
     if (
       await page
@@ -331,10 +418,9 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
     )
       break;
 
-    const dawnButton = page.getByRole("button", { name: "进入白天流程" });
-    if (await dawnButton.isVisible().catch(() => false)) {
+    if (await page.locator(".host-dawn-news").isVisible().catch(() => false)) {
       sawDawn = true;
-      await dawnButton.click({ force: true, timeout: 500 }).catch(() => undefined);
+      await page.waitForTimeout(200);
       continue;
     }
 
@@ -350,12 +436,18 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
   await expect(page.locator(".game-over-panel")).toBeVisible();
   await expect(page.getByRole("heading", { name: /好人胜利|狼人胜利/ })).toBeVisible();
   await expect(page.locator(".revealed-roles article")).toHaveCount(5);
-  await expect(page.getByRole("heading", { name: "公开聊天复盘" })).toBeVisible();
-  await expect(page.getByText("我会根据当前公开信息参与讨论。", { exact: true }).first()).toBeVisible();
+  await expect(page.locator(".game-over-reason")).toHaveText(/.+/);
+  await expect(page.locator(".game-over-lead")).not.toContainText("夜色吞没了最后的火光");
+  await expect(page.getByRole("heading", { name: "对局回顾" })).toBeVisible();
+  await page.locator(".game-history > summary").click();
+  await expect(page.locator(".game-replay .chat-message p").filter({ hasText: "最怀疑谁" }).first()).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 800 });
+  await assertMobileLayout(page);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   expect(sawDawn).toBe(true);
 
   await page.getByRole("button", { name: "返回大厅调整" }).click();
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   for (let remaining = 5; remaining > 0; remaining -= 1) {
     await page.getByTestId("host-player").last().getByTitle("移除玩家").click();
     await expect(page.getByTestId("host-player")).toHaveCount(remaining - 1);
@@ -364,7 +456,7 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
 
 test("three mobile players complete a full game and start a clean rematch", async ({ browser, page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   const joinUrl = await getLocalJoinUrl(page);
   const contexts = await Promise.all(
     Array.from({ length: 3 }, () =>
@@ -388,18 +480,24 @@ test("three mobile players complete a full game and start a clean rematch", asyn
     await page.getByLabel("猎人数量").fill("0");
     await page.getByLabel("白痴数量").fill("0");
     await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
-    await page.getByRole("radio", { name: "自由讨论" }).click();
-    await expect(page.getByRole("radio", { name: "自由讨论" })).toBeChecked();
 
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "开始游戏" }).click();
     await expect(page.getByRole("heading", { name: "玩家确认身份" })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect(page.locator("body")).not.toContainText(/你的身份是|狼人队友|选择一名玩家查验/);
 
     for (const player of players) {
       await expectIdentityHidden(player);
       await expect(player.locator("body")).not.toContainText(/你的身份是|狼人队友|选择一名玩家查验/);
     }
+    await players[0]!.getByRole("button", { name: "角色说明", exact: true }).click();
+    const hiddenRoleGuide = players[0]!.getByRole("dialog", { name: "角色说明" });
+    await expect(hiddenRoleGuide.getByRole("heading", { name: "角色说明" })).toBeVisible();
+    await expect(hiddenRoleGuide.getByText("选择一个角色")).toBeVisible();
+    await expect(players[0]!.getByTestId("private-role")).toHaveCount(0);
+    await players[0]!.keyboard.press("Escape");
+    await expectIdentityHidden(players[0]!);
     const roles = await Promise.all(
       players.map(async (player) => {
         const role = await revealIdentity(player);
@@ -418,7 +516,6 @@ test("three mobile players complete a full game and start a clean rematch", asyn
     const wolf = players[roles.indexOf("狼人")]!;
     const seer = players[roles.indexOf("预言家")]!;
     const villager = players[roles.indexOf("村民")]!;
-    const playerByNickname = new Map(["林野", "阿岚", "青禾"].map((nickname, index) => [nickname, players[index]!]));
 
     await expectIdentityHidden(wolf);
     await revealIdentity(wolf);
@@ -437,39 +534,61 @@ test("three mobile players complete a full game and start a clean rematch", asyn
     await expect(page.getByRole("heading", { name: "天亮了" })).toBeVisible();
     await expect(page.locator("body")).not.toContainText("查验");
 
-    await page.getByRole("button", { name: "进入白天流程" }).click();
-    await expect(villager.getByAltText("身份牌背面")).toBeVisible();
+    await expect(page.locator(".host-shell")).not.toHaveAttribute("data-phase", "dawn", { timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: "白天发言" })).toBeVisible();
+    await expect(page.locator(".host-public-seat.is-current")).toHaveCount(1);
+    await expect(page.locator(".host-public-seat-copy")).toHaveCount(0);
+    await expect(villager.getByRole("button", { name: "查看身份" })).toHaveCount(0);
+    await expect(villager.locator(".player-table-seat.is-self .player-table-role-tag")).toHaveText("村民");
     await Promise.all(players.map((player) => assertMobileLayout(player)));
     await expect(villager.getByAltText("村民身份牌")).toHaveCount(0);
-    await villager.getByRole("button", { name: "查看身份" }).click();
-    await expect(villager.getByAltText("村民身份牌")).toBeVisible();
-    await villager.getByRole("button", { name: "收起身份" }).click();
-    await expect(villager.getByAltText("身份牌背面")).toBeVisible();
-    await expect(villager.getByAltText("村民身份牌")).toHaveCount(0);
-    const publicChatTexts = ["首位玩家的公开文字发言", "另一位玩家同时参与讨论"];
+    await villager.getByRole("button", { name: "角色说明", exact: true }).click();
+    const roleGuide = villager.getByRole("dialog", { name: "角色说明" });
+    await expect(roleGuide.getByRole("heading", { name: "村民" })).toBeVisible();
+    await roleGuide.getByRole("button", { name: /骑士/ }).click();
+    await expect(roleGuide.getByRole("heading", { name: "骑士" })).toBeVisible();
+    await villager.keyboard.press("Escape");
+    await expect(roleGuide).toHaveCount(0);
+    const publicChatTexts = ["首位玩家的公开文字发言"];
     for (let index = 0; index < players.length; index += 1) {
-      const currentHeading = page.locator(".host-day-panel h2");
-      await expect(currentHeading).toContainText("当前：");
-      const currentText = await currentHeading.textContent();
-      const nickname = ["林野", "阿岚", "青禾"].find((name) => currentText?.includes(name));
-      if (!nickname) throw new Error("无法识别当前发言玩家");
-      const speaker = playerByNickname.get(nickname)!;
+      const currentSeat = page.locator(".host-public-seat.is-current");
+      await expect(currentSeat).toHaveCount(1);
+      await expect(currentSeat.locator(".host-public-seat-mic")).toBeVisible();
+      await expect(currentSeat.locator(".host-public-seat-mic")).toHaveCSS("color", "rgb(102, 189, 142)");
+      await expect(page.locator(".host-public-seat-mic")).toHaveCount(1);
+      await expect(page.locator(".host-public-seat-copy")).toHaveCount(0);
+      const hostOrder = page.getByLabel(/圆桌发言顺序，共 3 位/);
+      await expect(hostOrder.locator(".player-orbit-seat")).toHaveCount(3);
+      await expect(hostOrder.locator(".is-current")).toHaveClass(/player-orbit-seat/);
+      await expect(page.locator(".host-stage-clock .phase-clock")).toBeVisible();
+      const currentSeatNumber = Number.parseInt((await currentSeat.locator(".host-public-seat-number").textContent()) ?? "", 10);
+      const currentSeatLabel = String(currentSeatNumber).padStart(2, "0");
+      const speaker = players[currentSeatNumber - 1];
+      if (!speaker) throw new Error(`无法识别当前发言座位 ${currentSeatLabel}`);
 
       for (const player of players) {
-        await expect(player.getByLabel("公开发言内容")).toBeVisible();
-        if (player !== speaker) {
+        await expect(player.locator(".day-clock .phase-clock")).toBeVisible();
+        if (player === speaker) {
+          await expect(player.getByLabel("公开发言内容")).toBeVisible();
+        } else {
+          await expect(player.getByLabel("公开发言内容")).toHaveCount(0);
           await expect(player.getByRole("button", { name: "结束我的发言" })).toHaveCount(0);
         }
       }
       if (index === 0) {
         const otherSpeaker = players.find((player) => player !== speaker)!;
         await speaker.getByLabel("公开发言内容").fill(publicChatTexts[0]!);
+        await openHostControls(page);
+        await page.getByRole("button", { name: "暂停", exact: true }).click();
+        await expect(speaker.getByRole("button", { name: "结束我的发言" })).toBeDisabled();
+        await expect(speaker.getByTitle("发送公开发言")).toBeDisabled();
+        await expect(otherSpeaker.getByLabel("公开发言内容")).toHaveCount(0);
+        await page.getByRole("button", { name: "继续", exact: true }).click();
+        await expect(speaker.getByLabel("公开发言内容")).toHaveValue(publicChatTexts[0]!);
         await speaker.getByTitle("发送公开发言").click();
-        await otherSpeaker.getByLabel("公开发言内容").fill(publicChatTexts[1]!);
-        await otherSpeaker.getByTitle("发送公开发言").click();
-        await expect(page.getByLabel("公开文字发言").locator(".chat-message")).toHaveCount(2);
+        await expect(page.getByLabel("公开文字发言").locator(".chat-message")).toHaveCount(1);
         await expect(page.getByLabel("公开文字发言").locator(".chat-message").nth(0)).toContainText(publicChatTexts[0]!);
-        await expect(page.getByLabel("公开文字发言").locator(".chat-message").nth(1)).toContainText(publicChatTexts[1]!);
+        await expect(page.getByLabel("公开文字发言")).toContainText(publicChatTexts[0]!);
         for (const player of players) {
           for (const text of publicChatTexts) {
             await expect(player.getByLabel("白天公开聊天").getByText(text, { exact: true })).toBeVisible();
@@ -493,13 +612,14 @@ test("three mobile players complete a full game and start a clean rematch", asyn
 
       await speaker.getByRole("button", { name: "结束我的发言" }).click();
       if (index < players.length - 1) {
-        await expect(speaker.getByLabel("公开发言内容")).toBeVisible();
+        await expect(speaker.getByLabel("公开发言内容")).toHaveCount(0);
         await expect(speaker.getByRole("button", { name: "结束我的发言" })).toHaveCount(0);
-        await expect(currentHeading).not.toHaveText(currentText ?? "");
+        await expect(page.locator(".host-public-seat.is-current")).not.toHaveText(currentSeatLabel);
       }
     }
 
     await expect(page.getByRole("heading", { name: "放逐投票" })).toBeVisible();
+    await expect(page.locator(".host-public-seat-mic")).toHaveCount(0);
     await Promise.all(players.map((player) => assertMobileLayout(player)));
     await players[0]!.setViewportSize({ width: 667, height: 320 });
     await assertMobileLayout(players[0]!);
@@ -511,23 +631,48 @@ test("three mobile players complete a full game and start a clean rematch", asyn
         await player.getByRole("button", { name: new RegExp(wolfName) }).click();
       }
       await player.getByRole("button", { name: "确认投票" }).click();
+      const liveBoard = page.getByLabel(/实时投票箭头图/);
+      await expect(liveBoard).toBeVisible();
+      await expect(liveBoard.locator(".player-orbit-seat")).toHaveCount(3);
+      const voteLines = liveBoard.locator(".player-orbit-arrows line");
+      if ((await voteLines.count()) && !((await liveBoard.getAttribute("class"))?.includes("has-focus"))) {
+        await expect(voteLines.first()).not.toHaveClass(/is-focused/);
+        const targetSeat = liveBoard.getByRole("button", { name: `${roles.indexOf("狼人") + 1} 号` });
+        await targetSeat.click();
+        await expect(targetSeat).toHaveAttribute("aria-pressed", "true");
+        await expect(liveBoard.locator(".player-orbit-arrows line.is-focused")).toHaveCount(await voteLines.count());
+      }
+      if (index === 0) {
+        await expect(page.locator(".host-public-seat.is-confirmed")).toHaveCount(index + 1);
+        await expect(players[1]!.getByLabel("实时投票板")).toHaveCount(0);
+        await openHostControls(page);
+        await page.getByRole("button", { name: "暂停", exact: true }).click();
+        await expect(player.getByRole("button", { name: "取消确认并修改" })).toBeDisabled();
+        await expect(players[1]!.getByRole("button", { name: "弃票" })).toBeDisabled();
+        await expect(players[1]!.locator(".day-vote-options button").first()).toBeDisabled();
+        await page.getByRole("button", { name: "继续", exact: true }).click();
+        await expect(player.getByRole("button", { name: "取消确认并修改" })).toBeEnabled();
+      }
     }
 
     for (const client of [page, ...players]) {
       await expect(client.getByRole("heading", { name: "好人胜利" })).toBeVisible();
       await expect(client.locator(".revealed-roles article")).toHaveCount(3);
-      await expect(client.getByRole("heading", { name: "对局记录" })).toBeVisible();
-      await expect(client.getByRole("heading", { name: "公开聊天复盘" })).toBeVisible();
-      for (const text of publicChatTexts) {
-        await expect(client.getByText(text, { exact: true })).toBeVisible();
-      }
+      await expect(client.getByRole("heading", { name: "对局回顾" })).toBeVisible();
     }
-    await expect(villager.getByRole("heading", { name: "对局记录" }).locator("..")).toContainText("查验");
+    await page.locator(".game-history > summary").click();
+    await villager.locator(".game-history > summary").click();
+    await expect(villager.getByRole("region", { name: "行动日志" })).toContainText("查验");
+    for (const text of publicChatTexts) {
+      await expect(page.getByText(text, { exact: true })).toBeVisible();
+    }
     await expect(wolf.getByRole("button", { name: "确认本次选择" })).toHaveCount(0);
 
     await Promise.all([page.reload(), villager.reload()]);
-    await expect(page.getByRole("heading", { name: "公开聊天复盘" })).toBeVisible();
-    await expect(villager.getByRole("heading", { name: "公开聊天复盘" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "对局回顾" })).toBeVisible();
+    await expect(villager.getByRole("heading", { name: "对局回顾" })).toBeVisible();
+    await page.locator(".game-history > summary").click();
+    await villager.locator(".game-history > summary").click();
     for (const text of publicChatTexts) {
       await expect(page.getByText(text, { exact: true })).toBeVisible();
       await expect(villager.getByText(text, { exact: true })).toBeVisible();
@@ -542,6 +687,7 @@ test("three mobile players complete a full game and start a clean rematch", asyn
     }
 
     page.once("dialog", (dialog) => dialog.accept());
+    await openHostControls(page);
     await page.getByRole("button", { name: "终止对局" }).click();
     await expect(page.getByRole("heading", { name: "对局终止" })).toBeVisible();
     await page.getByRole("button", { name: "返回大厅调整" }).click();

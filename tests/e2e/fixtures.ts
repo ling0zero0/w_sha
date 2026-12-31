@@ -6,6 +6,10 @@ async function resetLobby(page: Page) {
   const accept = (dialog: import("@playwright/test").Dialog) => dialog.accept();
   page.on("dialog", accept);
   try {
+    const controlsToggle = page.getByRole("button", { name: "主机操作" });
+    if ((await controlsToggle.count()) && (await controlsToggle.getAttribute("aria-expanded")) === "false") {
+      await controlsToggle.click();
+    }
     const terminate = page.getByRole("button", { name: "终止对局" });
     if ((await terminate.count()) && (await terminate.isEnabled())) {
       await terminate.click();
@@ -13,7 +17,7 @@ async function resetLobby(page: Page) {
     }
     const returnToLobby = page.getByRole("button", { name: "返回大厅调整" });
     if (await returnToLobby.count()) await returnToLobby.click();
-    await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
     const rows = page.getByTestId("host-player");
     while (await rows.count()) {
       const count = await rows.count();
@@ -27,13 +31,11 @@ async function resetLobby(page: Page) {
       ["女巫数量", "0"],
       ["守卫数量", "0"],
       ["猎人数量", "0"],
-      ["白痴数量", "0"]
+      ["白痴数量", "0"],
+      ["守墓人数量", "0"]
     ]) {
       await page.getByLabel(label!).fill(count!);
     }
-    const ordered = page.getByRole("radio", { name: "有序发言" });
-    await ordered.locator("..").click();
-    await expect(ordered).toBeChecked();
   } finally {
     page.off("dialog", accept);
   }

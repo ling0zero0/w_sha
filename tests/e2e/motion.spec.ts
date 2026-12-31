@@ -14,7 +14,7 @@ async function getLocalJoinUrl(page: Page): Promise<string> {
 
 async function removePlayers(page: Page, nicknames: string[]): Promise<void> {
   for (const nickname of nicknames) {
-    const row = page.getByTestId("host-player").filter({ hasText: nickname });
+    const row = page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`);
     if (await row.count()) {
       await row.getByTitle("移除玩家").click({ force: true });
       await expect(row).toHaveCount(0);
@@ -38,12 +38,12 @@ async function expectReducedMotion(page: Page): Promise<void> {
 
 test("desktop buttons support hover, visible keyboard focus and Space activation without replaying entry", async ({ browser, page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
-  const radio = page.getByRole("radio", { name: "有序发言" });
-  await expect(radio).toBeEnabled();
-  await radio.focus();
-  await expect(radio.locator("..")).toHaveCSS("outline-style", "solid");
-  await expect(radio.locator("..")).toHaveCSS("outline-width", "3px");
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
+  const settingsButton = page.getByRole("button", { name: "设置" });
+  await expect(settingsButton).toBeEnabled();
+  await settingsButton.focus();
+  await expect(settingsButton).toHaveCSS("outline-style", "solid");
+  await expect(settingsButton).toHaveCSS("outline-width", "3px");
 
   const context = await browser.newContext({ ...devices["Desktop Chrome"], reducedMotion: "no-preference" });
   const player = await context.newPage();
@@ -67,10 +67,12 @@ test("desktop buttons support hover, visible keyboard focus and Space activation
     const background = await button.evaluate((element) => getComputedStyle(element).backgroundImage);
     await button.hover();
     await expect.poll(() => button.evaluate((element) => getComputedStyle(element).backgroundImage)).not.toBe(background);
-    await expect.poll(() => button.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m42)).toBe(-1);
+    await expect.poll(() => button.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m42)).toBe(0);
 
+    const idleShadow = await button.evaluate((element) => getComputedStyle(element).boxShadow);
     await player.mouse.down();
-    await expect.poll(() => button.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m42)).toBe(1);
+    await expect.poll(() => button.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe(idleShadow);
+    await expect.poll(() => button.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m42)).toBe(0);
     await player.mouse.move(0, 0);
     await player.mouse.up();
     await expect(button).toBeEnabled();
@@ -82,7 +84,7 @@ test("desktop buttons support hover, visible keyboard focus and Space activation
     await player.keyboard.down("Space");
     await player.keyboard.up("Space");
     await expect(player.getByRole("heading", { name: "已进入大厅" })).toBeVisible();
-    await expect(page.getByTestId("host-player").filter({ hasText: nickname })).toHaveCount(1);
+    await expect(page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`)).toHaveCount(1);
   } finally {
     await removePlayers(page, [nickname]);
     await context.close();
@@ -92,7 +94,7 @@ test("desktop buttons support hover, visible keyboard focus and Space activation
 test("touch and reduced motion preserve target selection, disabled controls and private card visibility", async ({ browser, page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "等待玩家加入" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   await expectReducedMotion(page);
   const joinUrl = await getLocalJoinUrl(page);
   const contexts = await Promise.all(
@@ -184,7 +186,7 @@ test("touch and reduced motion preserve target selection, disabled controls and 
     await expect(seer.getByRole("heading", { name: "选择一名玩家查验" })).toBeVisible();
     await seer.locator(".night-targets button").first().tap();
     await expect(page.getByRole("heading", { name: "天亮了" })).toBeVisible();
-    await page.getByRole("button", { name: "进入白天流程" }).click();
+    await expect(page.locator(".host-shell")).not.toHaveAttribute("data-phase", "dawn", { timeout: 20_000 });
     await expect(villager.locator("main.day-shell")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.scene)).toBe("day-square");
     const dayBackground = await villager.locator("main.player-shell").evaluate((element) => getComputedStyle(element).backgroundImage);
@@ -193,44 +195,9 @@ test("touch and reduced motion preserve target selection, disabled controls and 
     await page.getByRole("button", { name: "暂停", exact: true }).click();
     await expect(page.getByRole("button", { name: "继续", exact: true })).toBeEnabled();
 
-    const front = villager.locator(".day-role-card-front");
-    const back = villager.locator(".day-role-card-back");
-    await expect(front).toBeHidden();
-    await expect(back).toBeVisible();
+    await expect(villager.locator(".player-table-seat.is-self .player-table-role-tag")).toHaveText("村民");
+    await expect(villager.getByRole("button", { name: "查看身份" })).toHaveCount(0);
     await expect(villager.getByAltText("村民身份牌")).toHaveCount(0);
-    const reveal = villager.getByRole("button", { name: "查看身份" });
-    await reveal.focus();
-    await villager.keyboard.press("Enter");
-    await expect(front).toBeVisible();
-    await expect(back).toBeHidden();
-    await expect(villager.locator(".day-role-card-inner")).toHaveCSS("transform", "none");
-    await expect(villager.getByAltText("村民身份牌")).toBeVisible();
-    await expect(villager.locator(".day-role-card-front .role-card-plate")).toBeVisible();
-
-    await villager.evaluate(() => window.dispatchEvent(new Event("pagehide")));
-    await expect(front).toBeHidden();
-    await expect(back).toBeVisible();
-    await expect(villager.getByAltText("村民身份牌")).toHaveCount(0);
-
-    await reveal.tap();
-    await expect(front).toBeVisible();
-    await villager.evaluate(() => {
-      const target = document as unknown as Record<string, unknown>;
-      Object.defineProperty(target, "visibilityState", { configurable: true, get: () => "hidden" });
-      document.dispatchEvent(new Event("visibilitychange"));
-      delete target.visibilityState;
-    });
-    await expect(front).toBeHidden();
-    await expect(back).toBeVisible();
-    await expect(villager.getByAltText("村民身份牌")).toHaveCount(0);
-
-    await reveal.tap();
-    await expect(front).toBeVisible();
-    await villager.getByRole("button", { name: "收起身份" }).tap();
-    await expect(front).toBeHidden();
-    await expect(back).toBeVisible();
-    await expect(villager.getByAltText("村民身份牌")).toHaveCount(0);
-    await expect(villager.locator(".day-role-card-front .role-card-plate")).toHaveCount(0);
     await expectReducedMotion(villager);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
