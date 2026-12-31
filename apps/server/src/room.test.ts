@@ -61,6 +61,35 @@ describe("lobby room", () => {
     expect(room.getHostView().phaseDurations.wolf).toBe(90);
   });
 
+  it("switches to the slaughter-city win condition and keeps the game running until all good roles die", () => {
+    const room = createRoom();
+    const sessions = ["林野", "阿岚", "青禾", "南星"].map((nickname, index) =>
+      room.join({ roomCode: "123456", joinToken: token, nickname }, `socket-win-condition-${index}`)
+    );
+    if (sessions.some((session) => !session.ok)) throw new Error("test setup failed");
+    const configured = room.updateRoleConfiguration({ wolf: 1, villager: 1, seer: 1, witch: 1, winCondition: "slaughter-city" });
+    expect(configured).toMatchObject({ ok: true, data: { roleConfiguration: { winCondition: "slaughter-city" } } });
+    expect(room.startGame()).toMatchObject({ ok: true });
+    for (const session of sessions) {
+      if (!session.ok) throw new Error("test setup failed");
+      room.confirmRole(session.data.lobby.selfId);
+    }
+    const views = sessions.map((session) => {
+      if (!session.ok) throw new Error("test setup failed");
+      return room.getPlayerView(session.data.lobby.selfId)!;
+    });
+    const villager = views.find((view) => view.privateRole?.role === "villager")!;
+    const gods = views.filter((view) => view.privateRole?.role === "seer" || view.privateRole?.role === "witch");
+    expect(gods).toHaveLength(2);
+
+    // 屠边下神职全灭即结束；屠城下村民仍存活时对局继续。
+    for (const god of gods) expect(room.correctPlayerLife(god.selfId, false)).toMatchObject({ ok: true });
+    expect(room.getHostView().phase).not.toBe("game-over");
+
+    expect(room.correctPlayerLife(villager.selfId, false)).toMatchObject({ ok: true });
+    expect(room.getHostView()).toMatchObject({ phase: "game-over", gameResult: { outcome: "wolf-win" } });
+  });
+
   it("joins players, assigns stable numbers, and exposes public fields only", () => {
     const room = createRoom();
     const first = room.join({ roomCode: "123456", joinToken: token, nickname: "林野" }, "socket-a");

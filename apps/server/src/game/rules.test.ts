@@ -66,4 +66,21 @@ describe("game rules", () => {
 
     expect(evaluateGameOutcome([player("wolf", false), player("villager", true), player("hunter", false)])).toBe("draw");
   });
+
+  it("requires every good role dead under the slaughter-city win condition", () => {
+    const player = (role: Role, alive = true) => ({
+      role,
+      alive,
+      connection: "online" as const
+    });
+
+    // 屠边下好人一侧全灭即结束，屠城必须好人全员阵亡。
+    expect(evaluateGameOutcome([player("wolf"), player("villager")], "slaughter-side")).toBe("wolf-win");
+    expect(evaluateGameOutcome([player("wolf"), player("villager")], "slaughter-city")).toBeNull();
+    expect(evaluateGameOutcome([player("wolf"), player("seer")], "slaughter-side")).toBe("wolf-win");
+    expect(evaluateGameOutcome([player("wolf"), player("seer")], "slaughter-city")).toBeNull();
+    expect(evaluateGameOutcome([player("wolf"), player("villager", false), player("seer", false)], "slaughter-city")).toBe("wolf-win");
+    expect(evaluateGameOutcome([player("wolf", false), player("villager", false)], "slaughter-city")).toBe("draw");
+    expect(evaluateGameOutcome([player("villager"), player("seer")], "slaughter-city")).toBe("good-win");
+  });
 });

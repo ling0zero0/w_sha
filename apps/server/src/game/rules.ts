@@ -1,5 +1,5 @@
-import { isGodRole, isWolfRole } from "@werewolf/shared";
-import type { PlayerId, Role, WolfVoteTarget } from "@werewolf/shared";
+import { DEFAULT_WIN_CONDITION, getRoleFaction, isGodRole, isWolfRole } from "@werewolf/shared";
+import type { PlayerId, Role, WinCondition, WolfVoteTarget } from "@werewolf/shared";
 
 export type GameOutcome = "good-win" | "wolf-win" | "draw";
 
@@ -63,12 +63,13 @@ export function resolveNightDeaths(
     .map((player) => player.id);
 }
 
-export function evaluateGameOutcome(players: readonly OutcomePlayer[]): GameOutcome | null {
+export function evaluateGameOutcome(players: readonly OutcomePlayer[], winCondition: WinCondition = DEFAULT_WIN_CONDITION): GameOutcome | null {
   const alive = players.filter((player) => player.alive && player.connection !== "departed");
   const goodWin = !alive.some((player) => isWolfRole(player.role));
   const wolfWin =
-    !alive.some((player) => player.role === "villager") ||
-    !alive.some((player) => isGodRole(player.role));
+    winCondition === "slaughter-city"
+      ? !alive.some((player) => getRoleFaction(player.role) === "good")
+      : !alive.some((player) => player.role === "villager") || !alive.some((player) => isGodRole(player.role));
 
   if (!goodWin && !wolfWin) return null;
   return goodWin && wolfWin ? "draw" : goodWin ? "good-win" : "wolf-win";

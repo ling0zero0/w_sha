@@ -135,6 +135,10 @@ export function isGodRole(role: Role | null | undefined): boolean {
   return role != null && godRoles.has(role);
 }
 
+export const winConditionSchema = z.enum(["slaughter-side", "slaughter-city"]);
+export type WinCondition = z.infer<typeof winConditionSchema>;
+export const DEFAULT_WIN_CONDITION: WinCondition = "slaughter-side";
+
 export const roleConfigurationSchema = z
   .object({
     wolf: z.number().int().nonnegative().safe(),
@@ -147,7 +151,8 @@ export const roleConfigurationSchema = z
     hunter: z.number().int().min(0).max(1).default(0),
     idiot: z.number().int().min(0).max(1).default(0),
     gravekeeper: z.number().int().min(0).max(1).default(0),
-    knight: z.number().int().min(0).max(1).optional()
+    knight: z.number().int().min(0).max(1).optional(),
+    winCondition: winConditionSchema.optional()
   })
   .strict();
 export type RoleConfigurationInput = z.input<typeof roleConfigurationSchema>;

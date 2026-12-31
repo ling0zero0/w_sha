@@ -1,4 +1,4 @@
-import { DEFAULT_PHASE_DURATION_SECONDS, phaseDurationsSchema } from "@werewolf/shared";
+import { DEFAULT_PHASE_DURATION_SECONDS, DEFAULT_WIN_CONDITION, phaseDurationsSchema } from "@werewolf/shared";
 import { evaluateGameOutcome } from "../game/rules.js";
 import { createReconnectToken, hashReconnectToken } from "./tokens.js";
 import type {
@@ -392,7 +392,7 @@ export function finishCurrentSession(state: GameState, outcome: "good-win" | "wo
 
 export function evaluateWinner(state: GameState): void {
   if (state.gameOutcome) return;
-  const outcome = evaluateGameOutcome(state.players);
+  const outcome = evaluateGameOutcome(state.players, state.roleConfiguration.winCondition ?? DEFAULT_WIN_CONDITION);
   if (!outcome) return;
   finishCurrentSession(state, outcome, new Date());
   state.gameOutcome = outcome;

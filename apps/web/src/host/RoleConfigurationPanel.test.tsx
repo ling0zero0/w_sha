@@ -26,18 +26,23 @@ function findElements(node: ReactNode, predicate: (element: ReactElement) => boo
   return matches;
 }
 
-function renderPanel(connected: boolean, onChange = vi.fn(), onTargetPlayerCountChange = vi.fn()) {
+function renderPanel(
+  connected: boolean,
+  onChange = vi.fn(),
+  onTargetPlayerCountChange = vi.fn(),
+  configuration: Parameters<typeof RoleConfigurationPanel>[0]["configuration"] = {
+    wolf: 2,
+    villager: 3,
+    seer: 1,
+    witch: 1,
+    guard: 0,
+    hunter: 0,
+    idiot: 0,
+    gravekeeper: 0
+  }
+) {
   return RoleConfigurationPanel({
-    configuration: {
-      wolf: 2,
-      villager: 3,
-      seer: 1,
-      witch: 1,
-      guard: 0,
-      hunter: 0,
-      idiot: 0,
-      gravekeeper: 0
-    },
+    configuration,
     readiness: {
       ready: true,
       participantCount: 7,
@@ -135,5 +140,89 @@ describe("RoleConfigurationPanel quick start", () => {
     });
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ wolfKing: 1 }));
+  });
+
+  it("defaults the win condition to edge elimination and reports edge or city selection", () => {
+    const onChange = vi.fn();
+    const panel = renderPanel(true, onChange, vi.fn());
+    const sideRadio = findElements(
+      panel,
+      (element) => element.type === "input" && (element.props as { "data-testid"?: string })["data-testid"] === "win-condition-side"
+    )[0];
+    const cityRadio = findElements(
+      panel,
+      (element) => element.type === "input" && (element.props as { "data-testid"?: string })["data-testid"] === "win-condition-city"
+    )[0];
+
+    expect((sideRadio?.props as { checked?: boolean; value?: string } | undefined)).toMatchObject({
+      checked: true,
+      value: "slaughter-side",
+      disabled: false
+    });
+    expect((cityRadio?.props as { checked?: boolean; value?: string } | undefined)).toMatchObject({
+      checked: false,
+      value: "slaughter-city",
+      disabled: false
+    });
+
+    (cityRadio?.props as { onChange: () => void }).onChange();
+    expect(onChange).toHaveBeenCalledWith({
+      wolf: 2,
+      villager: 3,
+      seer: 1,
+      witch: 1,
+      guard: 0,
+      hunter: 0,
+      idiot: 0,
+      gravekeeper: 0,
+      winCondition: "slaughter-city"
+    });
+  });
+
+  it("keeps the chosen win condition when applying the recommended role board", () => {
+    const onChange = vi.fn();
+    const panel = renderPanel(true, onChange, vi.fn(), {
+      wolf: 1,
+      villager: 1,
+      seer: 1,
+      witch: 0,
+      guard: 0,
+      hunter: 0,
+      idiot: 0,
+      gravekeeper: 0,
+      winCondition: "slaughter-city"
+    });
+    const cityRadio = findElements(
+      panel,
+      (element) => element.type === "input" && (element.props as { "data-testid"?: string })["data-testid"] === "win-condition-city"
+    )[0];
+    const applyButton = findElements(
+      panel,
+      (element) => element.type === "button" && (element.props as { "data-testid"?: string })["data-testid"] === "apply-recommended"
+    )[0];
+
+    expect((cityRadio?.props as { checked?: boolean } | undefined)?.checked).toBe(true);
+    (applyButton?.props as { onClick: () => void }).onClick();
+    expect(onChange).toHaveBeenCalledWith({
+      wolf: 3,
+      villager: 3,
+      seer: 1,
+      witch: 1,
+      guard: 0,
+      hunter: 1,
+      idiot: 0,
+      gravekeeper: 0,
+      winCondition: "slaughter-city"
+    });
+  });
+
+  it("disables win condition controls when the host is disconnected", () => {
+    const panel = renderPanel(false, vi.fn(), vi.fn());
+    const cityRadio = findElements(
+      panel,
+      (element) => element.type === "input" && (element.props as { "data-testid"?: string })["data-testid"] === "win-condition-city"
+    )[0];
+
+    expect((cityRadio?.props as { disabled?: boolean } | undefined)?.disabled).toBe(true);
   });
 });

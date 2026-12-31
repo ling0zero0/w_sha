@@ -224,3 +224,69 @@
     flex: 1 1 100%;
   }
 }
+
+/* 胜利条件：屠边 / 屠城 */
+.win-condition-block {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.win-condition-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.win-condition-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--shape-control-radius);
+  background: var(--surface-night);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-quick) var(--motion-ease),
+    background var(--motion-quick) var(--motion-ease);
+}
+
+.win-condition-option:has(input:checked) {
+  border-color: var(--edge-gold);
+  background: rgba(227, 184, 95, 0.12);
+}
+
+.win-condition-option:has(input:focus-visible) {
+  outline: 2px solid var(--edge-gold);
+  outline-offset: 2px;
+}
+
+.win-condition-option input {
+  margin-top: 3px;
+  accent-color: var(--candle-400);
+}
+
+.win-condition-option strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: var(--type-label-size);
+}
+
+.win-condition-option small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+  line-height: 1.5;
+}
+
+.win-condition-option:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 560px) {
+  .win-condition-options {
+    grid-template-columns: 1fr;
+  }
+}

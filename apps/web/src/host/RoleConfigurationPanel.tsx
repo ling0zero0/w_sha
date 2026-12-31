@@ -1,5 +1,5 @@
 import { Play, Sparkles } from "lucide-react";
-import type { NormalizedRoleConfiguration, RoleConfiguration, StartReadiness } from "@werewolf/shared";
+import type { NormalizedRoleConfiguration, RoleConfiguration, StartReadiness, WinCondition } from "@werewolf/shared";
 import { useEffect, useState } from "react";
 import {
   MIN_RECOMMENDED_PLAYER_COUNT,
@@ -36,7 +36,8 @@ function normalizeConfiguration(configuration: RoleConfiguration): NormalizedRol
     hunter: configuration.hunter ?? 0,
     idiot: configuration.idiot ?? 0,
     gravekeeper: configuration.gravekeeper ?? 0,
-    ...(configuration.knight === undefined ? {} : { knight: configuration.knight })
+    ...(configuration.knight === undefined ? {} : { knight: configuration.knight }),
+    ...(configuration.winCondition === undefined ? {} : { winCondition: configuration.winCondition })
   };
 }
 
@@ -58,6 +59,7 @@ export function RoleConfigurationPanel({
   onStart: () => void;
 }) {
   const [draft, setDraft] = useState(() => normalizeConfiguration(configuration));
+  const winCondition: WinCondition = configuration.winCondition ?? "slaughter-side";
 
   useEffect(() => {
     setDraft(normalizeConfiguration(configuration));
@@ -69,8 +71,15 @@ export function RoleConfigurationPanel({
 
   function applyRecommended(targetCount: number) {
     const target = normalizeTargetPlayerCount(targetCount);
-    const nextConfiguration = recommendedRoleConfiguration(target);
+    const recommended = recommendedRoleConfiguration(target);
+    const nextConfiguration = winCondition === "slaughter-side" ? recommended : { ...recommended, winCondition };
     onTargetPlayerCountChange(target);
+    setDraft(nextConfiguration);
+    onChange(nextConfiguration);
+  }
+
+  function applyWinCondition(nextWinCondition: WinCondition) {
+    const nextConfiguration = { ...draft, winCondition: nextWinCondition };
     setDraft(nextConfiguration);
     onChange(nextConfiguration);
   }
@@ -153,6 +162,45 @@ export function RoleConfigurationPanel({
               />
             </label>
           ))}
+        </div>
+      </div>
+
+      <div className="win-condition-block">
+        <div className="role-fields-label">
+          <strong>胜利条件</strong>
+          <small>决定狼人何时获胜；好人始终以放逐全部狼人获胜。</small>
+        </div>
+        <div className="win-condition-options" role="radiogroup" aria-label="胜利条件">
+          <label className="win-condition-option">
+            <input
+              type="radio"
+              name="win-condition"
+              value="slaughter-side"
+              data-testid="win-condition-side"
+              checked={winCondition === "slaughter-side"}
+              disabled={!connected}
+              onChange={() => applyWinCondition("slaughter-side")}
+            />
+            <span>
+              <strong>屠边</strong>
+              <small>杀光全部村民或全部神职</small>
+            </span>
+          </label>
+          <label className="win-condition-option">
+            <input
+              type="radio"
+              name="win-condition"
+              value="slaughter-city"
+              data-testid="win-condition-city"
+              checked={winCondition === "slaughter-city"}
+              disabled={!connected}
+              onChange={() => applyWinCondition("slaughter-city")}
+            />
+            <span>
+              <strong>屠城</strong>
+              <small>杀光全部好人（村民与神职）</small>
+            </span>
+          </label>
         </div>
       </div>
 
