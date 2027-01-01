@@ -4518,6 +4518,10 @@ body:has(.player-shell) {
   margin-top: var(--space-2);
   padding: 0 var(--space-4);
   border-radius: var(--shape-control-radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   font-size: var(--type-body-size);
   font-weight: 800;
   line-height: 1.2;

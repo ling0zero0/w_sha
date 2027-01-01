@@ -98,12 +98,8 @@ export function HunterActionPanel({
         <div className="hunter-action-result" role="status">
           <Check size={20} aria-hidden="true" />
           <div>
-            <strong>技能已发送</strong>
-            <small>
-              {action.shotPlayer
-                ? `开枪带走 ${action.shotPlayer.number} 号玩家，不可更改`
-                : "已放弃开枪，本局不再开枪"}
-            </small>
+            <strong>技能已使用</strong>
+            {action.shotPlayer ? <small>开枪带走 {action.shotPlayer.number} 号玩家</small> : null}
           </div>
         </div>
       ) : (

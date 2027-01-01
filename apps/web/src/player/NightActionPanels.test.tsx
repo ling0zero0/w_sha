@@ -179,8 +179,8 @@ describe("NightActionPanels", () => {
       />
     );
 
-    expect(html).toContain("技能已发送");
-    expect(html).toContain("开枪带走 2 号玩家，不可更改");
+    expect(html).toContain("技能已使用");
+    expect(html).toContain("开枪带走 2 号玩家");
     expect(html).not.toContain("已结算");
     expect(html).not.toContain("确认开枪");
   });
@@ -195,8 +195,9 @@ describe("NightActionPanels", () => {
       />
     );
 
-    expect(html).toContain("技能已发送");
-    expect(html).toContain("已放弃开枪，本局不再开枪");
+    expect(html).toContain("技能已使用");
+    expect(html).not.toContain("已放弃开枪");
+    expect(html).not.toContain("本局不再开枪");
     expect(html).not.toContain("已结算");
   });
 
