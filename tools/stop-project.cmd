@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 where node.exe >nul 2>&1
 if errorlevel 1 (
@@ -9,7 +9,7 @@ if errorlevel 1 (
   goto :failed
 )
 
-node "%~dp0scripts\stop-project.cjs"
+node "%~dp0..\scripts\dev\stop-project.cjs"
 set "EXIT_CODE=%ERRORLEVEL%"
 if "%EXIT_CODE%"=="0" (
   ping 127.0.0.1 -n 2 >nul

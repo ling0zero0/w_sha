@@ -3,13 +3,13 @@
 /**
  * 设计令牌约束：tokens.css 是唯一允许写死字号 / 字体栈 / 圆角数值的文件。
  * 已有遗留写法记录在 design-token-baseline.json 中，只允许减少、不允许新增。
- * 用法：node scripts/verify-design-tokens.cjs [--update]
+ * 用法：node scripts/verify/verify-design-tokens.cjs [--update]
  */
 
 const fs = require("node:fs");
 const path = require("node:path");
 
-const projectRoot = path.resolve(__dirname, "..");
+const projectRoot = path.resolve(__dirname, "..", "..");
 const stylesDir = path.join(projectRoot, "apps/web/src/styles");
 const tokenPath = path.join(stylesDir, "tokens.css");
 const baselinePath = path.join(__dirname, "design-token-baseline.json");

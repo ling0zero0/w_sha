@@ -9,7 +9,11 @@ This repository is a pnpm workspace for a LAN Werewolf game.
 - `packages/shared/`: Zod schemas, shared types, and client/server event contracts. Add cross-boundary payload definitions here before using them in either app.
 - `tests/e2e/`: Playwright workflows spanning the host and mobile player views.
 - `docs/`: product requirements, game rules, architecture, and the staged roadmap. This folder is local-only and git-ignored; it is not published to GitHub.
-- `incoming-assets/`: source artwork awaiting integration; do not reference it directly from production UI.
+- `assets/source/`: source artwork awaiting integration; do not reference it directly from production UI.
+- `assets/screenshots/`: README UI screenshots referenced by `README.md`.
+- `config/`: Biome, TypeScript base/e2e, and Playwright configs; scripts pass their paths explicitly.
+- `tools/`: Windows double-click entry points (start, stop, package).
+- `scripts/`: grouped into `verify/`, `package/`, `assets/`, `dev/`, and `lib/`.
 
 Keep unit and integration tests next to their implementation as `*.test.ts` or `*.test.tsx`. End-to-end Playwright tests use `*.spec.ts` under `tests/e2e/`. Avoid committing generated `dist/`, Playwright output, or dependency directories.
 

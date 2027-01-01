@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const projectRoot = path.resolve(__dirname, "..");
+const projectRoot = path.resolve(__dirname, "..", "..");
 const stateFile = path.join(projectRoot, ".runtime", "dev-process.json");
 
 const generatedPaths = [
@@ -11,8 +11,6 @@ const generatedPaths = [
   "apps/web/dist",
   "packages/shared/dist",
   "coverage",
-  "playwright-report",
-  "test-results",
   "release",
   ".runtime",
   "dev-server.log",

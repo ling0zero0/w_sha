@@ -88,6 +88,10 @@ export class AiAuditStore {
         ON ai_decision_attempts(game_session_id, started_at);
       CREATE INDEX IF NOT EXISTS idx_ai_usage_events_game
         ON ai_usage_events(game_session_id, created_at);
+      CREATE INDEX IF NOT EXISTS ai_decision_attempts_recent_idx
+        ON ai_decision_attempts(started_at DESC, id DESC);
+      CREATE INDEX IF NOT EXISTS ai_usage_events_recent_idx
+        ON ai_usage_events(created_at DESC, id DESC);
     `);
   }
 

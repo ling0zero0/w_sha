@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const { powershellLiteral, projectRoot: PROJECT_ROOT } = require("./lib/verify-utils.cjs");
+const { powershellLiteral, projectRoot: PROJECT_ROOT } = require("../lib/verify-utils.cjs");
 const RELEASE_ROOT = path.join(PROJECT_ROOT, "release");
 const APP_DIR_NAME = "W_SHA";
 const FIREWALL_RULE_NAME = "W_SHA 局域网狼人杀";
@@ -27,7 +27,7 @@ function record(status, label, detail) {
 }
 
 function printUsage() {
-  console.log("用法: node scripts/smoke-installer.cjs [--uninstall]");
+  console.log("用法: node scripts/verify/smoke-installer.cjs [--uninstall]");
   console.log("");
   console.log("在 Windows 上对 release/ 目录中版本号最新的 W_SHA-Setup-*.exe 执行半自动烟测：");
   console.log("  1. 通过 PowerShell Start-Process -Verb RunAs 以管理员权限静默运行安装器，等待结束并校验退出码。");

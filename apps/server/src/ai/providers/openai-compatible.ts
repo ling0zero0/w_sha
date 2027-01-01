@@ -33,6 +33,7 @@ interface RequestFailure {
 
 type RequestResult = RequestSuccess | RequestFailure;
 type AbortSource = "none" | "caller" | "timeout";
+const maxProviderResponseBytes = 1_048_576;
 
 const safeMessages = {
   AUTHENTICATION_FAILED: "模型服务拒绝了 API 密钥，请检查密钥和账号权限。",
@@ -286,13 +287,47 @@ function createError(code: AiProviderError["code"], retryable = false, httpStatu
   };
 }
 
-async function readResponsePayload(response: Response, apiMode: OpenAiApiMode): Promise<{
+async function readResponsePayload(
+  response: Response,
+  apiMode: OpenAiApiMode
+): Promise<{
   content: string;
   usage: AiTokenUsage;
 } | null> {
   let value: unknown;
   try {
-    value = await response.json();
+    const declaredLength = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > maxProviderResponseBytes) {
+      await response.body?.cancel();
+      return null;
+    }
+    if (!response.body) return null;
+
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    try {
+      for (;;) {
+        const { done, value: chunk } = await reader.read();
+        if (done) break;
+        totalBytes += chunk.byteLength;
+        if (totalBytes > maxProviderResponseBytes) {
+          await reader.cancel();
+          return null;
+        }
+        chunks.push(chunk);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    value = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return null;
   }

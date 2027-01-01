@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const { createAssert, projectRoot } = require("./lib/verify-utils.cjs");
+const { createAssert, projectRoot } = require("../lib/verify-utils.cjs");
 const { assert } = createAssert("Repository verification failed: ");
 const packageJsonPath = path.join(projectRoot, "package.json");
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
@@ -44,8 +44,8 @@ const requiredPaths = [
   "tests/e2e/lobby.spec.ts",
   "packaging/installer/W_SHA.iss",
   "packaging/release-template/使用说明.txt",
-  "scripts/verify-packaged-ui.cjs",
-  "scripts/verify-release-artifacts.cjs"
+  "scripts/verify/verify-packaged-ui.cjs",
+  "scripts/verify/verify-release-artifacts.cjs"
 ];
 for (const relativePath of requiredPaths) {
   assert(fs.existsSync(resolveProjectPath(relativePath)), `required path is missing: ${relativePath}`);
@@ -73,7 +73,10 @@ const productionRoots = ["apps/server/src", "apps/web/src", "packages/shared/src
 for (const rootPath of productionRoots) {
   for (const filePath of sourceFiles(rootPath)) {
     const content = fs.readFileSync(filePath, "utf8");
-    assert(!content.includes("incoming-assets"), `production source references incoming-assets: ${path.relative(projectRoot, filePath)}`);
+    assert(
+      !content.includes("incoming-assets") && !content.includes("assets/source"),
+      `production source references source artwork: ${path.relative(projectRoot, filePath)}`
+    );
   }
 }
 
@@ -86,10 +89,10 @@ assert(
 const launcherScript = fs.readFileSync(resolveProjectPath("packaging/release-template/启动狼人杀.cmd"), "utf8");
 assert(launcherScript.includes('set "PORT=35173"') && launcherScript.includes('set "WEB_PORT=35173"'), "release launcher must use TCP/35173");
 
-const lanVerifierScript = fs.readFileSync(resolveProjectPath("scripts/verify-lan-release.cjs"), "utf8");
+const lanVerifierScript = fs.readFileSync(resolveProjectPath("scripts/verify/verify-lan-release.cjs"), "utf8");
 assert(lanVerifierScript.includes("const DEFAULT_RELEASE_PORT = 35173;"), "LAN release verifier must default to TCP/35173");
 
-const installerPackagingScript = fs.readFileSync(resolveProjectPath("scripts/package-installer.cjs"), "utf8");
+const installerPackagingScript = fs.readFileSync(resolveProjectPath("scripts/package/package-installer.cjs"), "utf8");
 assert(installerPackagingScript.includes("verify-release-artifacts.cjs"), "installer packaging must verify final release artifacts");
 
 console.log(`Repository verification passed (${trackedFiles.length} tracked files checked).`);

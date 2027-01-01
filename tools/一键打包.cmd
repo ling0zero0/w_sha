@@ -2,7 +2,7 @@
 setlocal
 title W_SHA Package Builder
 
-pushd "%~dp0"
+pushd "%~dp0.."
 
 echo ========================================
 echo W_SHA Windows Package Builder

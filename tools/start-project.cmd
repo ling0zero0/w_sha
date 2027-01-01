@@ -2,7 +2,7 @@
 setlocal
 title W_SHA Local Dev Server
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 set "PORT=33000"
 set "WEB_PORT=35173"
 
@@ -18,14 +18,14 @@ if errorlevel 1 (
   goto :failed
 )
 
-if not exist "%~dp0node_modules\" (
+if not exist "%~dp0..\node_modules\" (
   echo ERROR: Dependencies are missing.
   echo Run corepack pnpm install in this directory first.
   goto :failed
 )
 
 echo Starting the project...
-echo Project directory: %~dp0
+echo Project directory: %CD%
 echo Web address: http://127.0.0.1:%WEB_PORT%/
 echo The browser will open when the web service is ready.
 echo.
@@ -33,7 +33,7 @@ echo Keep this window open while using the application.
 echo Press Ctrl+C or close this window to stop the project.
 echo.
 
-node "%~dp0scripts\dev-runner.cjs"
+node "%~dp0..\scripts\dev\dev-runner.cjs"
 set "EXIT_CODE=%ERRORLEVEL%"
 if "%EXIT_CODE%"=="0" exit /b 0
 

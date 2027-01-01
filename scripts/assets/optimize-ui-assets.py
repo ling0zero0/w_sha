@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Optimize selected CC0 / CC BY UI art into apps/web/public/assets/.
 
-Sources live under incoming-assets/external/ (staged, not served):
+Sources live under assets/source/external/ (staged, not served):
   - kenney/fantasy-ui-borders (CC0) -> ui/frames + ui/dividers (9-slice webp)
   - opengameart/flare-windows (CC0) -> tokens/grain-night.webp
   - opengameart/spooky-backgrounds (CC0) -> ui/backdrops/*.webp
   - game-icons (CC BY 3.0) -> icons/ui/*.svg + manifest.json
 
 Usage:
-  python scripts/optimize-ui-assets.py
-  python scripts/optimize-ui-assets.py --check
+  python scripts/assets/optimize-ui-assets.py
+  python scripts/assets/optimize-ui-assets.py --check
 """
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ import sys
 
 from PIL import Image
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / "incoming-assets" / "external"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SRC = ROOT / "assets" / "source" / "external"
 PUBLIC = ROOT / "apps" / "web" / "public" / "assets"
 CHECK = "--check" in sys.argv
 

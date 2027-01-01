@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const projectRoot = path.resolve(__dirname, "..");
+const projectRoot = path.resolve(__dirname, "..", "..");
 const packageJson = require(path.join(projectRoot, "package.json"));
 const portableScript = path.join(__dirname, "package-portable.cjs");
 const candidates = [
@@ -30,5 +30,5 @@ result = spawnSync(compiler, [`/DMyAppVersion=${packageJson.version}`, path.join
 });
 if (result.status !== 0) process.exit(result.status ?? 1);
 
-result = spawnSync(process.execPath, [path.join(__dirname, "verify-release-artifacts.cjs")], { cwd: projectRoot, stdio: "inherit", windowsHide: true });
+result = spawnSync(process.execPath, [path.join(__dirname, "..", "verify", "verify-release-artifacts.cjs")], { cwd: projectRoot, stdio: "inherit", windowsHide: true });
 process.exit(result.status ?? 1);

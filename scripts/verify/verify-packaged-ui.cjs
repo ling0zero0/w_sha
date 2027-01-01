@@ -6,7 +6,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { chromium, devices } = require("@playwright/test");
 
-const { delay, getAvailablePort, projectRoot, stopChild } = require("./lib/verify-utils.cjs");
+const { delay, getAvailablePort, projectRoot, stopChild } = require("../lib/verify-utils.cjs");
 const productRoot = path.resolve(process.argv[2] ?? path.join(projectRoot, ".runtime", "package-portable", "W_SHA"));
 const nodePath = path.join(productRoot, "node.exe");
 const entryPath = path.join(productRoot, "app", "server", "dist", "index.js");

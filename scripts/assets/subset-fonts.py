@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Subset self-hosted UI fonts to the characters the product actually uses.
 
-Sources live in incoming-assets/external/fonts/<family>/ and are not served.
+Sources live in assets/source/external/fonts/<family>/ and are not served.
 Output goes to apps/web/public/assets/fonts/*.woff2 together with OFL texts.
 Re-run after adding new UI copy so newly used glyphs do not fall back.
 
 Usage:
-  python scripts/subset-fonts.py            # subset everything
-  python scripts/subset-fonts.py --check    # report sizes without writing
+  python scripts/assets/subset-fonts.py            # subset everything
+  python scripts/assets/subset-fonts.py --check    # report sizes without writing
 """
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ import pathlib
 import subprocess
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC_ROOT = ROOT / "incoming-assets" / "external" / "fonts"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SRC_ROOT = ROOT / "assets" / "source" / "external" / "fonts"
 OUT_ROOT = ROOT / "apps" / "web" / "public" / "assets" / "fonts"
 CHARSET_TMP = ROOT / ".font-charset.txt"
 

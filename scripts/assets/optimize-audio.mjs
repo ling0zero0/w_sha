@@ -2,21 +2,21 @@
 /**
  * Transcode selected CC0 source audio into small, offline-friendly MP3 files.
  *
- * Sources are staged under incoming-assets/external/ (see docs/assets/license-ledger.md).
+ * Sources are staged under assets/source/external/ (see docs/assets/license-ledger.md).
  * Outputs land in apps/web/public/assets/audio/{bgm,sfx}/ and should stay within
  * the documented audio budget (<= 12 MB total, lazy-loaded after a user gesture).
  *
  * Usage:
- *   node scripts/optimize-audio.mjs
- *   node scripts/optimize-audio.mjs --check
+ *   node scripts/assets/optimize-audio.mjs
+ *   node scripts/assets/optimize-audio.mjs --check
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = path.join(ROOT, "incoming-assets", "external");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const SRC = path.join(ROOT, "assets", "source", "external");
 const OUT = path.join(ROOT, "apps", "web", "public", "assets", "audio");
 const CHECK = process.argv.includes("--check");
 

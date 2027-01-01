@@ -4,7 +4,7 @@
 
 ## 界面总览
 
-![W_SHA 界面总览：主机大厅、手机加入、私密身份、放逐投票与对局结算](screenshots/overview.png)
+![W_SHA 界面总览：主机大厅、手机加入、私密身份、放逐投票与对局结算](assets/screenshots/overview.png)
 
 主机公共屏幕负责入席、二维码、身份配置、阶段控制与结算；玩家手机端只显示本人有权查看的信息。月夜村庄场景贯穿入席、夜幕、议事、裁决与终章。
 
@@ -12,23 +12,23 @@
 
 电脑作为房主公共屏幕，用于创建房间、展示二维码、配置身份和控制游戏流程。
 
-![房主大厅：二维码、身份配置和玩家名册](screenshots/host-lobby.jpg)
+![房主大厅：二维码、身份配置和玩家名册](assets/screenshots/host-lobby.jpg)
 
 房主可在开局前微调每个身份的数量，并在**屠边**（狼人杀光全部村民或全部神职获胜，默认）与**屠城**（狼人杀光全部好人获胜）之间选择胜利条件。
 
-![房主身份配置：一键推荐阵容、新角色数量与屠边/屠城胜利条件](screenshots/host-setup.jpg)
+![房主身份配置：一键推荐阵容、新角色数量与屠边/屠城胜利条件](assets/screenshots/host-setup.jpg)
 
 玩家通过手机浏览器查看自己的私密身份，并完成夜间行动、白天发言和放逐投票；对局中可随时打开角色说明查看当前身份与阶段规则。
 
 <p align="center">
-  <img src="screenshots/player-role.jpg" width="42%" alt="手机端狼人身份界面">
+  <img src="assets/screenshots/player-role.jpg" width="42%" alt="手机端狼人身份界面">
   &nbsp;&nbsp;
-  <img src="screenshots/player-vote.jpg" width="42%" alt="手机端放逐投票界面">
+  <img src="assets/screenshots/player-vote.jpg" width="42%" alt="手机端放逐投票界面">
 </p>
 
 对局结束后，公共屏幕统一公布胜负、全部身份和关键行动记录。
 
-![对局结算：胜负结果、玩家身份和行动记录](screenshots/game-result.jpg)
+![对局结算：胜负结果、玩家身份和行动记录](assets/screenshots/game-result.jpg)
 
 ## 主要功能
 
@@ -132,10 +132,10 @@ corepack pnpm check:all
 
 ## Windows 打包
 
-最简单的方式是在项目根目录双击：
+最简单的方式是在 `tools\` 目录双击：
 
 ```text
-一键打包.cmd
+tools\一键打包.cmd
 ```
 
 脚本会依次完成项目检查、便携版打包、成品自检和安装版编译。成功后会自动打开 `release/` 目录。
@@ -206,10 +206,14 @@ apps/web/          React + Vite 前端
 apps/server/       Fastify + Socket.IO 服务端
 packages/shared/   前后端共享类型、Schema 和事件协议
 tests/e2e/         Playwright 端到端测试
-screenshots/       README 界面截图
-scripts/           清理、验证和打包脚本
+scripts/           脚本，按 verify/ package/ assets/ dev/ 分类
+config/            工具配置（Biome、TypeScript、Playwright）
+assets/            README 界面截图（screenshots/）与设计源素材（source/）
+tools/             Windows 双击入口（启动、停止、一键打包）
 packaging/         发布打包配置（Inno Setup 脚本、便携版启动文件与使用说明）
 ```
+
+Playwright 与 Biome 配置位于 `config/`，命令行脚本已自动传入配置路径；使用编辑器插件时，需要在插件设置中把配置路径指向 `config/` 下对应文件。
 
 ## 技术栈
 

@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const { powershellLiteral, projectRoot } = require("./lib/verify-utils.cjs");
+const { powershellLiteral, projectRoot } = require("../lib/verify-utils.cjs");
 const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, "package.json"), "utf8"));
 const releaseRoot = path.join(projectRoot, "release");
 const portablePath = path.join(releaseRoot, `W_SHA-portable-${packageJson.version}.zip`);

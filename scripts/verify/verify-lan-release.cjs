@@ -6,7 +6,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 
-const { delay, projectRoot, resolveReleasePort, selectLanAddress, stopChild } = require("./lib/verify-utils.cjs");
+const { delay, projectRoot, resolveReleasePort, selectLanAddress, stopChild } = require("../lib/verify-utils.cjs");
 const productRoot = path.resolve(process.argv[2] ?? path.join(projectRoot, ".runtime", "package-portable", "W_SHA"));
 const lanAddress = process.env.LAN_ADDRESS ?? process.argv[3] ?? selectLanAddress();
 const nodePath = path.join(productRoot, "node.exe");

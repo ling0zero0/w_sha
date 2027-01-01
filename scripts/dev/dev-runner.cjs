@@ -7,7 +7,7 @@ const net = require("node:net");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 
-const projectRoot = path.resolve(__dirname, "..");
+const projectRoot = path.resolve(__dirname, "..", "..");
 const runtimeDirectory = path.join(projectRoot, ".runtime");
 const stateFile = path.join(runtimeDirectory, "dev-process.json");
 const commandPrompt = process.env.ComSpec || "C:\\Windows\\System32\\cmd.exe";

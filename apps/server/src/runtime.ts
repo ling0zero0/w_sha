@@ -1,16 +1,11 @@
-import {
-  type HostInterventionType,
-  type PublicGameState,
-  type PublicHostIntervention,
-  type PlayerId,
-  type RoomActionFailure,
-  type RoomActionResult
-} from "@werewolf/shared";
+import type { HostInterventionType, PublicGameState, PublicHostIntervention, PlayerId, RoomActionFailure, RoomActionResult } from "@werewolf/shared";
 import { randomBytes, randomUUID } from "node:crypto";
 import { PhaseClock } from "./phase-clock.js";
 import { LobbyRoom } from "./room.js";
 import type { PlayerDeparture } from "./room.js";
 import type { LobbyRoomSnapshot, RoomChatPersistence } from "./room.js";
+
+const interventionHistoryLimit = 20;
 
 interface RuntimeOptions {
   localAddress: string;
@@ -65,7 +60,7 @@ export class GameRuntime {
     this.hostSession = options.hostSession ?? randomBytes(32).toString("base64url");
     if (options.snapshot) {
       this.publicRevision = options.snapshot.publicRevision;
-      this.hostInterventions.push(...options.snapshot.interventions.map((event) => ({ ...event })));
+      this.hostInterventions.push(...options.snapshot.interventions.slice(-interventionHistoryLimit).map((event) => ({ ...event })));
       if (!["lobby", "game-over"].includes(this.room.getHostView().phase)) {
         this.phaseClock.restorePaused(options.snapshot.clockRemainingMs);
       }
@@ -86,12 +81,12 @@ export class GameRuntime {
     const restoreRoom = this.room.createRollbackPoint();
     const restoreClock = this.phaseClock.createRollbackPoint();
     const revision = this.publicRevision;
-    const interventionCount = this.hostInterventions.length;
+    const interventions = this.hostInterventions.map((event) => ({ ...event }));
     return () => {
       restoreRoom();
       restoreClock();
       this.publicRevision = revision;
-      this.hostInterventions.length = interventionCount;
+      this.hostInterventions.splice(0, this.hostInterventions.length, ...interventions);
     };
   }
 
@@ -219,6 +214,9 @@ export class GameRuntime {
       createdAt: new Date(nowMs).toISOString(),
       detail
     });
+    if (this.hostInterventions.length > interventionHistoryLimit) {
+      this.hostInterventions.splice(0, this.hostInterventions.length - interventionHistoryLimit);
+    }
     this.room.recordHostIntervention(detail);
   }
 }

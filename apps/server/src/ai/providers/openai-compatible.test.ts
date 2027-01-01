@@ -159,6 +159,30 @@ describe("OpenAI-compatible model provider", () => {
     expect(new Headers(init?.headers).has("Authorization")).toBe(false);
   });
 
+  it("rejects streamed provider responses larger than the configured safety bound", async () => {
+    const encoder = new TextEncoder();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode('{"choices":[],"padding":"'));
+            for (let index = 0; index < 5; index += 1) {
+              controller.enqueue(new Uint8Array(256 * 1024));
+            }
+            controller.enqueue(encoder.encode('"}'));
+            controller.close();
+          }
+        }),
+        { headers: { "Content-Type": "application/json" } }
+      )
+    );
+    const provider = createProvider(fetchMock);
+
+    const result = await provider.testConnection(model, new AbortController().signal);
+
+    expect(result).toMatchObject({ ok: false, error: { code: "INVALID_RESPONSE" } });
+  });
+
   it.each([
     [401, "AUTHENTICATION_FAILED", false],
     [403, "AUTHENTICATION_FAILED", false],

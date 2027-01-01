@@ -1,13 +1,44 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { AiAuditStore } from "./ai-audit-store.js";
 
 const stores: AiAuditStore[] = [];
+const temporaryDirectories: string[] = [];
 
 afterEach(() => {
   for (const store of stores.splice(0)) store.close();
+  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true });
 });
 
 describe("AI audit store", () => {
+  it("indexes recent audit queries by their ordering columns", () => {
+    const directory = mkdtempSync(join(tmpdir(), "werewolf-ai-audit-"));
+    temporaryDirectories.push(directory);
+    const databasePath = join(directory, "audit.sqlite");
+    const store = new AiAuditStore(databasePath);
+    stores.push(store);
+    const database = new DatabaseSync(databasePath, { readOnly: true });
+    try {
+      const indexes = database.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all() as Array<{ name: string }>;
+
+      expect(indexes.map((index) => index.name)).toEqual(expect.arrayContaining(["ai_decision_attempts_recent_idx", "ai_usage_events_recent_idx"]));
+      const attemptPlan = database
+        .prepare("EXPLAIN QUERY PLAN SELECT id FROM ai_decision_attempts ORDER BY started_at DESC, id DESC LIMIT 100")
+        .all() as Array<{ detail: string }>;
+      const usagePlan = database.prepare("EXPLAIN QUERY PLAN SELECT id FROM ai_usage_events ORDER BY created_at DESC, id DESC LIMIT 100").all() as Array<{
+        detail: string;
+      }>;
+
+      expect(attemptPlan.map((step) => step.detail).join(" ")).toContain("ai_decision_attempts_recent_idx");
+      expect(usagePlan.map((step) => step.detail).join(" ")).toContain("ai_usage_events_recent_idx");
+    } finally {
+      database.close();
+    }
+  });
+
   it("records decision outcomes and token usage without prompt or response fields", () => {
     const store = new AiAuditStore(":memory:");
     stores.push(store);

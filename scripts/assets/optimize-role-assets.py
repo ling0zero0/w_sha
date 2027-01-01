@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 
-roles = Path(__file__).resolve().parents[1] / "apps/web/public/assets/roles"
+roles = Path(__file__).resolve().parents[2] / "apps/web/public/assets/roles"
 source_bytes = 0
 webp_bytes = 0
 for source in sorted(roles.glob("*.png")):

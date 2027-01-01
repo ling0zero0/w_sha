@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const projectRoot = path.resolve(__dirname, "..");
+const projectRoot = path.resolve(__dirname, "..", "..");
 const packageJson = require(path.join(projectRoot, "package.json"));
 const releaseRoot = path.join(projectRoot, "release");
 const stagingRoot = path.join(projectRoot, ".runtime", "package-portable");
@@ -113,7 +113,7 @@ for (const entry of ["src", ".runtime", "tsconfig.json", "tsconfig.build.json", 
   fs.rmSync(path.join(productRoot, "app", "server", entry), { recursive: true, force: true });
 }
 
-run(process.execPath, [path.join(__dirname, "verify-portable.cjs"), productRoot]);
+run(process.execPath, [path.join(__dirname, "..", "verify", "verify-portable.cjs"), productRoot]);
 
 run("powershell.exe", [
   "-NoProfile",

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const projectRoot = path.resolve(__dirname, "..");
+const projectRoot = path.resolve(__dirname, "..", "..");
 const stateFile = path.join(projectRoot, ".runtime", "dev-process.json");
 
 function readState() {
@@ -33,7 +33,7 @@ if (!state) {
 }
 
 const commandLine = getCommandLine(state.pid).toLowerCase();
-const expectedScript = path.join(projectRoot, "scripts", "dev-runner.cjs").toLowerCase();
+const expectedScript = path.join(projectRoot, "scripts", "dev", "dev-runner.cjs").toLowerCase();
 if (!commandLine.includes(expectedScript)) {
   fs.rmSync(stateFile, { force: true });
   console.log("The project is not running. Removed a stale process record.");

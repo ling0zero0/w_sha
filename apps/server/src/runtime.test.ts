@@ -14,12 +14,13 @@ function createChatStore(): ChatStore {
   return store;
 }
 
-function createRuntime() {
+function createRuntime(snapshot?: GameRuntimeSnapshot) {
   return new GameRuntime({
     localAddress: "192.168.1.20",
     webPort: 5173,
     roomCode: "123456",
-    joinToken: "abcdefghijklmnopqrstuvwxyz123456"
+    joinToken: "abcdefghijklmnopqrstuvwxyz123456",
+    ...(snapshot ? { snapshot } : {})
   });
 }
 
@@ -242,6 +243,40 @@ describe("game runtime host control framework", () => {
       expect.objectContaining({ type: "force-end", detail: "主机强制终止了对局" })
     ]);
     expect(JSON.stringify(runtime.getPublicInterventions())).not.toMatch(/role|identity|action/i);
+  });
+
+  it("keeps only the latest 20 public interventions in memory and persisted snapshots", () => {
+    const runtime = createRuntime();
+    runtime.phaseClock.start(60_000, 0);
+
+    for (let index = 0; index < 11; index += 1) {
+      runtime.pausePhase(index * 2_000 + 1);
+      runtime.resumePhase(index * 2_000 + 2);
+    }
+
+    const snapshot = runtime.createSnapshot();
+    const restored = createRuntime(snapshot);
+
+    expect(runtime.getPublicInterventions()).toHaveLength(20);
+    expect(runtime.getPublicGameState().interventions).toEqual(runtime.getPublicInterventions());
+    expect(snapshot.interventions).toHaveLength(20);
+    expect(restored.getPublicInterventions()).toEqual(runtime.getPublicInterventions());
+  });
+
+  it("restores evicted interventions when a runtime transaction rolls back", () => {
+    const runtime = createRuntime();
+    runtime.phaseClock.start(60_000, 0);
+    for (let index = 0; index < 10; index += 1) {
+      runtime.pausePhase(index * 2_000 + 1);
+      runtime.resumePhase(index * 2_000 + 2);
+    }
+
+    const before = runtime.getPublicInterventions();
+    const rollback = runtime.createRollbackPoint();
+    runtime.pausePhase(25_000);
+    rollback();
+
+    expect(runtime.getPublicInterventions()).toEqual(before);
   });
 
   it("keeps the exact remaining time after host pause and resume", () => {

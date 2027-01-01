@@ -1,6 +1,6 @@
 """Regenerate browser scene backdrops from the source artwork.
 
-Source artwork lives in incoming-assets/ and is never referenced by production
+Source artwork lives in assets/source/ and is never referenced by production
 code. This writes English-named WebP files into apps/web/public/assets/scenes/
 at two widths; the UI switches them by game phase.
 
@@ -10,8 +10,8 @@ from pathlib import Path
 
 from PIL import Image
 
-root = Path(__file__).resolve().parents[1]
-source_dir = root / "incoming-assets"
+root = Path(__file__).resolve().parents[2]
+source_dir = root / "assets" / "source"
 output_dir = root / "apps/web/public/assets/scenes"
 
 scenes = {

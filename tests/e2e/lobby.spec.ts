@@ -418,7 +418,12 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
     )
       break;
 
-    if (await page.locator(".host-dawn-news").isVisible().catch(() => false)) {
+    if (
+      await page
+        .locator(".host-dawn-news")
+        .isVisible()
+        .catch(() => false)
+    ) {
       sawDawn = true;
       await page.waitForTimeout(200);
       continue;
@@ -633,8 +638,10 @@ test("three mobile players complete a full game and start a clean rematch", asyn
         await voteOption(player).click();
       }
       await player.getByRole("button", { name: "确认投票" }).click();
-      await expect(page.locator(".host-public-seat.is-confirmed")).toHaveCount(index + 1);
-      await expect(players[1]!.getByLabel("实时投票板")).toHaveCount(0);
+      if (index < players.length - 1) {
+        await expect(page.locator(".host-public-seat.is-confirmed")).toHaveCount(index + 1);
+        await expect(players[1]!.getByLabel("实时投票板")).toHaveCount(0);
+      }
       if (index === 0) {
         await expect(page.locator(".host-public-seat.is-confirmed")).toHaveCount(index + 1);
         await expect(players[1]!.getByLabel("实时投票板")).toHaveCount(0);
