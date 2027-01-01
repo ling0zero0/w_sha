@@ -11,7 +11,7 @@ This repository is a pnpm workspace for a LAN Werewolf game.
 - `docs/`: product requirements, game rules, architecture, and the staged roadmap.
 - `incoming-assets/`: source artwork awaiting integration; do not reference it directly from production UI.
 
-Keep unit and integration tests next to their implementation as `*.test.ts`. Avoid committing generated `dist/`, Playwright output, or dependency directories.
+Keep unit and integration tests next to their implementation as `*.test.ts` or `*.test.tsx`. End-to-end Playwright tests use `*.spec.ts` under `tests/e2e/`. Avoid committing generated `dist/`, Playwright output, or dependency directories.
 
 ## Build, Test, and Development Commands
 
@@ -28,11 +28,11 @@ Run commands from the repository root with Node.js 22.13.0 or newer:
 
 ## Coding Style & Naming Conventions
 
-Use TypeScript with two-space indentation, semicolons, and double quotes. Use `PascalCase` for React components and classes, `camelCase` for functions and variables, and descriptive kebab-case filenames such as `phase-clock.ts`. Name shared schemas `...Schema` and derive types with `z.infer`. Biome is configured for incremental lint/format checks on selected files via `corepack pnpm quality`; a full-repository format migration is intentionally out of scope.
+Use TypeScript with two-space indentation, semicolons, and double quotes. Use `PascalCase` for React components and classes, `camelCase` for functions and variables, and descriptive kebab-case filenames such as `phase-clock.ts`. Name shared schemas `...Schema` and derive types with `z.infer`. TypeScript unused-local and unused-parameter checks are enabled workspace-wide. Biome formatting and lint checks are run through `corepack pnpm quality`; when touching a file, format and lint that file even if it is outside the current curated quality list.
 
 ## Testing Guidelines
 
-Use Vitest for schema, domain, HTTP, and Socket.IO behavior. Test public outcomes, authorization boundaries, reconnect behavior, and secret-data leakage. Use Playwright for complete multi-client workflows. Every behavioral change should include focused tests; run `corepack pnpm check:all` before review.
+Use Vitest for schema, domain, HTTP, and Socket.IO behavior. Test public outcomes, authorization boundaries, reconnect behavior, and secret-data leakage. Use Playwright for complete multi-client workflows. Every behavioral change should include focused tests. Run `corepack pnpm check:all` before review when the full browser suite is available, and report any skipped environment-dependent checks accurately.
 
 ## Commit & Pull Request Guidelines
 
