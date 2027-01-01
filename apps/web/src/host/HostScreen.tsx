@@ -22,7 +22,6 @@ import {
   PHASE_DURATION_MAX_SECONDS,
   PHASE_DURATION_MIN_SECONDS,
   type PhaseDurations,
-  type RoomPhase,
   type TimedStage
 } from "@werewolf/shared";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";

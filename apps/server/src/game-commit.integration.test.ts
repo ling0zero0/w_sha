@@ -14,7 +14,6 @@ import { DatabaseSync } from "node:sqlite";
 import { io as createClient, type Socket } from "socket.io-client";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  fixtureHostSession,
   fixtureJoinToken,
   fixtureRoomCode,
   type FixtureCrashMode
@@ -461,7 +460,7 @@ describe("game commit persistence", () => {
     async () => {
       const databasePath = await createDatabasePath();
       const fixture = await launchFixture(databasePath);
-      const host = await connectHost(fixture);
+      await connectHost(fixture);
       const seat = joinPayload("TakeoverSeat", randomUUID());
       const original = createTestClient(fixture.url);
       await waitForConnection(original);

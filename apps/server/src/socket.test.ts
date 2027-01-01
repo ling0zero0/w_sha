@@ -1220,7 +1220,7 @@ describe("lobby socket integration", () => {
   });
 
   it("broadcasts only private assigned roles and advances after confirmation", async () => {
-    const { runtime, url } = await startRuntime();
+    const { url } = await startRuntime();
     const host = connect(url, { hostSession: "zyxwvutsrqponmlkjihgfedcba654321" });
     await waitForHostState(host);
     const players = [connect(url), connect(url), connect(url)];

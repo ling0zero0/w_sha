@@ -10,7 +10,6 @@ import { PublicPlayerRoster } from "../shared/PublicPlayerRoster";
 import { ConnectionBadge, DayFlowScreen } from "./DayFlowScreen";
 import { PlayerStatusBanner } from "./PlayerStatusBanner";
 import { PlayerRosterDialog } from "./PlayerRosterDialog";
-import { getPhasePresentation } from "../game/phase-presentation";
 import { useScreenWakeLock } from "../shared/useScreenWakeLock";
 import { GuardActionPanel, WitchActionPanel, WolfChatPanel } from "./NightActionPanels";
 import { GameIcon } from "../shared/GameIcon";
@@ -87,8 +86,6 @@ function PlayerLobby({ invitation }: { invitation: NonNullable<ReturnType<typeof
   const roleGuide = useRoleGuide(lobby?.phase);
   useScene(lobby?.phase, lobby?.gameResult);
   useScrollToTopOnPhase(lobby?.phase);
-  const presentation = getPhasePresentation(lobby?.phase, lobby?.gameResult?.outcome, lobby?.dayState);
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     join(nickname);

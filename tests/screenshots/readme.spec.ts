@@ -111,7 +111,6 @@ test("generate README screenshots from a complete game", async ({ browser, page 
     const seer = players[roles.indexOf("预言家")] as Page;
     const villager = players[roles.indexOf("村民")] as Page;
     const wolfNickname = nicknames[roles.indexOf("狼人")] as string;
-    const playerByNickname = new Map(nicknames.map((nickname, index) => [nickname, players[index] as Page]));
 
     const wolfArtwork = wolf.locator(".role-flip-face-front img");
     await expect(wolfArtwork).toBeVisible();
