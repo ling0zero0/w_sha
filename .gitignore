@@ -17,5 +17,5 @@ incoming-assets/external/
 temp/
 .ruff_cache/
 
-# 仅忽略本地代理计划与规格草稿；docs/ 下的正式文档随仓库管理
-docs/superpowers/
+# 文档仅保留在本地，不随仓库上传
+docs/

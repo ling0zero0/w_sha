@@ -8,7 +8,7 @@ This repository is a pnpm workspace for a LAN Werewolf game.
 - `apps/server/`: Fastify and Socket.IO server. Room state, network selection, runtime controls, and socket handlers live in `src/`.
 - `packages/shared/`: Zod schemas, shared types, and client/server event contracts. Add cross-boundary payload definitions here before using them in either app.
 - `tests/e2e/`: Playwright workflows spanning the host and mobile player views.
-- `docs/`: product requirements, game rules, architecture, and the staged roadmap.
+- `docs/`: product requirements, game rules, architecture, and the staged roadmap. This folder is local-only and git-ignored; it is not published to GitHub.
 - `incoming-assets/`: source artwork awaiting integration; do not reference it directly from production UI.
 
 Keep unit and integration tests next to their implementation as `*.test.ts` or `*.test.tsx`. End-to-end Playwright tests use `*.spec.ts` under `tests/e2e/`. Avoid committing generated `dist/`, Playwright output, or dependency directories.

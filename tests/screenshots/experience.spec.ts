@@ -1,7 +1,7 @@
 import { expect, test, devices } from "@playwright/test";
 import path from "node:path";
 
-const screenshotDirectory = path.resolve(process.env.SCREENSHOT_OUTPUT_DIR ?? "docs/screenshots");
+const screenshotDirectory = path.resolve(process.env.SCREENSHOT_OUTPUT_DIR ?? "screenshots");
 
 test("capture the village stage, invitations and occupied seats", async ({ browser, page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });

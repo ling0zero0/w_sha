@@ -44,7 +44,6 @@ const requiredPaths = [
   "tests/e2e/lobby.spec.ts",
   "packaging/installer/W_SHA.iss",
   "packaging/release-template/使用说明.txt",
-  "docs/release-acceptance.md",
   "scripts/verify-packaged-ui.cjs",
   "scripts/verify-release-artifacts.cjs"
 ];

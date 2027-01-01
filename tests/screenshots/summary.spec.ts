@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const screenshotDirectory = path.resolve(process.env.SCREENSHOT_OUTPUT_DIR ?? "docs/screenshots");
+const screenshotDirectory = path.resolve(process.env.SCREENSHOT_OUTPUT_DIR ?? "screenshots");
 
 function dataUrl(name: string): string {
   const file = path.join(screenshotDirectory, name);

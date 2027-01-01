@@ -4,7 +4,7 @@
 
 ## 界面总览
 
-![W_SHA 界面总览：主机大厅、手机加入、私密身份、放逐投票与对局结算](docs/screenshots/overview.png)
+![W_SHA 界面总览：主机大厅、手机加入、私密身份、放逐投票与对局结算](screenshots/overview.png)
 
 主机公共屏幕负责入席、二维码、身份配置、阶段控制与结算；玩家手机端只显示本人有权查看的信息。月夜村庄场景贯穿入席、夜幕、议事、裁决与终章。
 
@@ -12,23 +12,23 @@
 
 电脑作为房主公共屏幕，用于创建房间、展示二维码、配置身份和控制游戏流程。
 
-![房主大厅：二维码、身份配置和玩家名册](docs/screenshots/host-lobby.jpg)
+![房主大厅：二维码、身份配置和玩家名册](screenshots/host-lobby.jpg)
 
 房主可在开局前微调每个身份的数量，并在**屠边**（狼人杀光全部村民或全部神职获胜，默认）与**屠城**（狼人杀光全部好人获胜）之间选择胜利条件。
 
-![房主身份配置：一键推荐阵容、新角色数量与屠边/屠城胜利条件](docs/screenshots/host-setup.jpg)
+![房主身份配置：一键推荐阵容、新角色数量与屠边/屠城胜利条件](screenshots/host-setup.jpg)
 
 玩家通过手机浏览器查看自己的私密身份，并完成夜间行动、白天发言和放逐投票；对局中可随时打开角色说明查看当前身份与阶段规则。
 
 <p align="center">
-  <img src="docs/screenshots/player-role.jpg" width="42%" alt="手机端狼人身份界面">
+  <img src="screenshots/player-role.jpg" width="42%" alt="手机端狼人身份界面">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/player-vote.jpg" width="42%" alt="手机端放逐投票界面">
+  <img src="screenshots/player-vote.jpg" width="42%" alt="手机端放逐投票界面">
 </p>
 
 对局结束后，公共屏幕统一公布胜负、全部身份和关键行动记录。
 
-![对局结算：胜负结果、玩家身份和行动记录](docs/screenshots/game-result.jpg)
+![对局结算：胜负结果、玩家身份和行动记录](screenshots/game-result.jpg)
 
 ## 主要功能
 
@@ -189,7 +189,7 @@ $env:LAN_ADDRESS = "192.168.1.20"
 corepack pnpm verify:lan
 ```
 
-真实设备验收请按 [docs/release-acceptance.md](docs/release-acceptance.md) 记录结果。
+真实设备验收按本地文档 `docs/release-acceptance.md` 记录结果。
 
 如需确认便携发布包中的生产静态资源能在桌面、Android 尺寸、iPhone 尺寸和微信 User-Agent 下实际启动，可运行：
 
@@ -206,7 +206,7 @@ apps/web/          React + Vite 前端
 apps/server/       Fastify + Socket.IO 服务端
 packages/shared/   前后端共享类型、Schema 和事件协议
 tests/e2e/         Playwright 端到端测试
-docs/              产品、规则、架构和路线文档
+screenshots/       README 界面截图
 scripts/           清理、验证和打包脚本
 packaging/         发布打包配置（Inno Setup 脚本、便携版启动文件与使用说明）
 ```
@@ -222,14 +222,7 @@ packaging/         发布打包配置（Inno Setup 脚本、便携版启动文�
 - Vitest + Playwright
 - pnpm workspace
 
-更详细的说明见：
-
-- [产品说明](docs/product.md)
-- [游戏规则](docs/game-rules.md)
-- [技术架构](docs/architecture.md)
-- [开发路线](docs/roadmap.md)
-- [升级历史索引](docs/upgrade-history.md)
-- [v0.2.0 发布说明](docs/releases/release-notes-0.2.0.md)
+产品说明、游戏规则、技术架构、开发路线和发布说明等文档仅保留在本地 `docs/` 目录，不随仓库上传。
 
 ## 注意事项
 

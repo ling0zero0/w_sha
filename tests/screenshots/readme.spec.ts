@@ -1,7 +1,7 @@
 import { expect, test, devices, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import path from "node:path";
 
-const screenshotDirectory = path.resolve(process.env.SCREENSHOT_OUTPUT_DIR ?? "docs/screenshots");
+const screenshotDirectory = path.resolve(process.env.SCREENSHOT_OUTPUT_DIR ?? "screenshots");
 const nicknames = ["林野", "阿岚", "青禾"];
 
 async function getLocalJoinUrl(page: Page): Promise<string> {
