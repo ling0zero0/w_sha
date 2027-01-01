@@ -28,6 +28,52 @@ function copyDirectory(source, destination) {
   fs.cpSync(source, destination, { recursive: true, dereference: true });
 }
 
+function summarizeTree(directory) {
+  const summary = { directories: 0, files: 0, bytes: 0 };
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      summary.directories += 1;
+      const nested = summarizeTree(entryPath);
+      summary.directories += nested.directories;
+      summary.files += nested.files;
+      summary.bytes += nested.bytes;
+    } else if (entry.isFile()) {
+      summary.files += 1;
+      summary.bytes += fs.statSync(entryPath).size;
+    }
+  }
+  return summary;
+}
+
+function pruneRuntimeDependencyTests(dependencyRoot) {
+  const testDirectoryNames = new Set(["__tests__", "test", "tests"]);
+  const testFilePattern = /(?:^|[.-])(?:test|spec)\.[^.]+$/i;
+  const removed = { directories: 0, files: 0, bytes: 0 };
+
+  function visit(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const entryPath = path.join(directory, entry.name);
+      if (entry.isDirectory() && testDirectoryNames.has(entry.name.toLowerCase())) {
+        const summary = summarizeTree(entryPath);
+        removed.directories += summary.directories + 1;
+        removed.files += summary.files;
+        removed.bytes += summary.bytes;
+        fs.rmSync(entryPath, { recursive: true, force: true });
+      } else if (entry.isDirectory()) {
+        visit(entryPath);
+      } else if (entry.isFile() && testFilePattern.test(entry.name)) {
+        removed.files += 1;
+        removed.bytes += fs.statSync(entryPath).size;
+        fs.rmSync(entryPath, { force: true });
+      }
+    }
+  }
+
+  visit(dependencyRoot);
+  return removed;
+}
+
 if (process.platform !== "win32") {
   console.error("Portable packaging currently supports Windows only.");
   process.exit(1);
@@ -52,6 +98,10 @@ copyDirectory(path.join(projectRoot, "packaging", "release-template"), productRo
 copyDirectory(path.join(projectRoot, "apps", "web", "dist"), path.join(productRoot, "app", "public"));
 copyDirectory(deployRoot, path.join(productRoot, "app", "server"));
 copyDirectory(path.join(deployRoot, "node_modules", ".pnpm", "node_modules"), path.join(productRoot, "app", "server", "node_modules"));
+const removedDependencyTests = pruneRuntimeDependencyTests(path.join(productRoot, "app", "server", "node_modules"));
+console.log(
+  `Removed ${removedDependencyTests.files} runtime dependency test files and ${removedDependencyTests.directories} test directories (${removedDependencyTests.bytes} bytes).`
+);
 for (const entry of [".bin", ".modules.yaml", ".pnpm"]) {
   fs.rmSync(path.join(productRoot, "app", "server", "node_modules", entry), {
     recursive: true,

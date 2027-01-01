@@ -9,8 +9,24 @@ const productRoot = path.resolve(process.argv[2] ?? "");
 const nodePath = path.join(productRoot, "node.exe");
 const entryPath = path.join(productRoot, "app", "server", "dist", "index.js");
 const webRoot = path.join(productRoot, "app", "public");
+const dependencyRoot = path.join(productRoot, "app", "server", "node_modules");
 const verificationRoot = path.join(productRoot, ".verification");
 const databasePath = path.join(verificationRoot, "werewolf.sqlite");
+const testDirectoryNames = new Set(["__tests__", "test", "tests"]);
+const testFilePattern = /(?:^|[.-])(?:test|spec)\.[^.]+$/i;
+
+function findDependencyTestArtifact(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (entry.isDirectory() && testDirectoryNames.has(entry.name.toLowerCase())) return path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      const nestedArtifact = findDependencyTestArtifact(path.join(directory, entry.name));
+      if (nestedArtifact) return nestedArtifact;
+    } else if (entry.isFile() && testFilePattern.test(entry.name)) {
+      return path.join(directory, entry.name);
+    }
+  }
+  return null;
+}
 
 async function getAvailablePort() {
   return new Promise((resolve, reject) => {
@@ -45,8 +61,12 @@ async function stopChild(child) {
 }
 
 async function main() {
-  if (!fs.existsSync(nodePath) || !fs.existsSync(entryPath) || !fs.existsSync(webRoot)) {
+  if (!fs.existsSync(nodePath) || !fs.existsSync(entryPath) || !fs.existsSync(webRoot) || !fs.existsSync(dependencyRoot)) {
     throw new Error("Portable package is incomplete.");
+  }
+  const dependencyTestArtifact = findDependencyTestArtifact(dependencyRoot);
+  if (dependencyTestArtifact) {
+    throw new Error(`Portable package includes a runtime dependency test artifact: ${path.relative(productRoot, dependencyTestArtifact)}`);
   }
 
   fs.rmSync(verificationRoot, { recursive: true, force: true });
