@@ -41,7 +41,6 @@ import {
   type TakeoverReceipt,
   type DayVoteTarget,
   type WitchSubmitActionRequest,
-  type WolfChatMessage,
   type WolfSendMessageRequest,
   type WolfVoteTarget
 } from "@werewolf/shared";
@@ -57,11 +56,7 @@ import {
 import { advanceSpeaker, continueFromDawn, continueFromExile, isCurrentSpeaker } from "./room/day-procedure.js";
 import {
   advanceTimedStage,
-  correctPlayerLife,
-  markPlayerDeparted,
-  reconcileUnavailablePlayer,
-  recordHostIntervention,
-  terminateGame
+  reconcileUnavailablePlayer
 } from "./room/lifecycle.js";
 import {
   advanceFromGuardStage,
@@ -107,7 +102,6 @@ import {
   type TimedStage,
   publicPlayers
 } from "./room/state.js";
-import { cancelTakeoverRequests, reattachTakeoverRequest, requestTakeover, resolveTakeover } from "./room/takeover.js";
 import { createJoinToken, createReconnectToken, createRoomCode, hashReconnectToken, tokenMatches } from "./room/tokens.js";
 import { createSession, getHostView, getPlayerView } from "./room/views.js";
 import { isTimedStageComplete, onlineEligibleVoters, settleDayVote } from "./room/voting.js";
@@ -220,80 +214,26 @@ export class LobbyRoom {
     }
 
     const reconnectToken = createReconnectToken();
-    const player: InternalPlayer = {
-      id: randomUUID(),
-      number: this.state.players.length + 1,
-      nickname,
-      connection: "online",
-      controller: "human",
-      botKind: null,
-      botProfileId: null,
-      socketId,
-      reconnectTokenHash: hashReconnectToken(reconnectToken),
-      role: null,
-      roleConfirmed: false,
-      wolfVoteTarget: null,
-      wolfVoteConfirmed: false,
-      seerInspectedPlayerId: null,
-      witchAntidoteAvailable: true,
-      witchPoisonAvailable: true,
-      lastChatMessageAtMs: null,
-      alive: true,
-      dayVoteTarget: null,
-      dayVoteConfirmed: false,
-      idiotRevealed: false,
-      aiConfigurationLocked: false,
-      aiBotProfileRevision: null,
-      aiModelProfileId: null,
-      aiModelProfileRevision: null,
-      aiModelChainRevision: null
-    };
+    const player = createHumanPlayer(this.state, { nickname, socketId, reconnectToken });
     this.state.players.push(player);
     this.state.revision += 1;
     return { ok: true, data: createSession(this.state, player.id, reconnectToken, this.viewContext()) };
   }
 
-  addBot(request: HostAddBotRequest): RoomActionResult<HostLobbyView>;
-  addBot(nickname: string, botKind: "deterministic"): RoomActionResult<HostLobbyView>;
-  addBot(requestOrNickname: HostAddBotRequest | string, legacyBotKind?: "deterministic"): RoomActionResult<HostLobbyView> {
+  addBot(request: HostAddBotRequest): RoomActionResult<HostLobbyView> {
     if (this.state.phase !== "lobby") return failures.gameAlreadyStarted();
-    const request = hostAddBotRequestSchema.parse(
-      typeof requestOrNickname === "string" ? { nickname: requestOrNickname, botKind: legacyBotKind } : requestOrNickname
-    );
-    const nickname = nicknameSchema.parse(request.nickname);
-    const botKind = botKindSchema.parse(request.botKind);
+    const validatedRequest = hostAddBotRequestSchema.parse(request);
+    const nickname = nicknameSchema.parse(validatedRequest.nickname);
+    const botKind = botKindSchema.parse(validatedRequest.botKind);
     if (this.state.players.some((player) => player.nickname.toLocaleLowerCase() === nickname.toLocaleLowerCase())) {
       return failures.nicknameTaken();
     }
 
-    this.state.players.push({
-      id: randomUUID(),
-      number: this.state.players.length + 1,
+    this.state.players.push(createBotPlayer(this.state, {
       nickname,
-      connection: "online",
-      controller: "bot",
       botKind,
-      botProfileId: request.botKind === "llm" ? request.botProfileId : null,
-      socketId: null,
-      reconnectTokenHash: hashReconnectToken(createReconnectToken()),
-      role: null,
-      roleConfirmed: false,
-      wolfVoteTarget: null,
-      wolfVoteConfirmed: false,
-      seerInspectedPlayerId: null,
-      witchAntidoteAvailable: true,
-      witchPoisonAvailable: true,
-      lastChatMessageAtMs: null,
-      alive: true,
-      dayVoteTarget: null,
-      dayVoteConfirmed: false,
-      idiotRevealed: false,
-      aiConfigurationLocked: false,
-      aiBotProfileRevision: null,
-      aiModelProfileId: null,
-      aiModelProfileRevision: null,
-      aiModelChainRevision: null
-    });
+      botProfileId: validatedRequest.botKind === "llm" ? validatedRequest.botProfileId : null
+    }));
     this.state.revision += 1;
     return { ok: true, data: this.getHostView() };
   }

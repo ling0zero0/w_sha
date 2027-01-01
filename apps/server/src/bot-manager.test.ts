@@ -15,7 +15,7 @@ function createRoom(): LobbyRoom {
 
 function addBots(room: LobbyRoom, count: number): PlayerId[] {
   for (let index = 0; index < count; index += 1) {
-    expect(room.addBot(`Bot ${index + 1}`, "deterministic")).toMatchObject({ ok: true });
+    expect(room.addBot({ nickname: `Bot ${index + 1}`, botKind: "deterministic" })).toMatchObject({ ok: true });
   }
   return room.getBotSeats().map((seat) => seat.playerId);
 }
@@ -57,7 +57,7 @@ class CallbackAdapter implements BotAdapter {
 describe("bot seats", () => {
   it("adds lobby-only bot seats and restores them online without exposing reconnect takeover", () => {
     const room = createRoom();
-    const added = room.addBot("Atlas", "deterministic");
+    const added = room.addBot({ nickname: "Atlas", botKind: "deterministic" });
     expect(added).toMatchObject({
       ok: true,
       data: {
@@ -71,7 +71,7 @@ describe("bot seats", () => {
         ]
       }
     });
-    expect(room.addBot("atlas", "deterministic")).toMatchObject({
+    expect(room.addBot({ nickname: "atlas", botKind: "deterministic" })).toMatchObject({
       ok: false,
       code: "NICKNAME_TAKEN"
     });
@@ -121,7 +121,7 @@ describe("bot seats", () => {
     expect(wolfViews.every((view) => view.wolfAction !== null)).toBe(true);
     expect(goodViews.every((view) => view.wolfAction === null)).toBe(true);
     expect(room.getHostView().players.every((player) => !("role" in player))).toBe(true);
-    expect(room.addBot("Late Bot", "deterministic")).toMatchObject({
+    expect(room.addBot({ nickname: "Late Bot", botKind: "deterministic" })).toMatchObject({
       ok: false,
       code: "GAME_ALREADY_STARTED"
     });
