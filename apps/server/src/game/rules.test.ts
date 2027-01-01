@@ -67,6 +67,14 @@ describe("game rules", () => {
     expect(evaluateGameOutcome([player("wolf", false), player("villager", true), player("hunter", false)])).toBe("draw");
   });
 
+  it("excludes departed players from victory counts without treating departure as death", () => {
+    const player = (role: Role, connection: "online" | "departed", alive = true) => ({ role, connection, alive });
+
+    expect(evaluateGameOutcome([player("wolf", "departed"), player("villager", "online"), player("seer", "online")])).toBe("good-win");
+    expect(evaluateGameOutcome([player("wolf", "online"), player("villager", "departed"), player("seer", "online")])).toBe("wolf-win");
+    expect(evaluateGameOutcome([player("wolf", "online"), player("villager", "departed"), player("seer", "departed")], "slaughter-city")).toBe("wolf-win");
+  });
+
   it("requires every good role dead under the slaughter-city win condition", () => {
     const player = (role: Role, alive = true) => ({
       role,

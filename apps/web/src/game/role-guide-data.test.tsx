@@ -22,10 +22,17 @@ describe("role guide", () => {
     expect(roleGuides.knight.rules.join(" ")).toContain("不会公开具体角色");
   });
 
+  it("explains tied wolf votes and the timeout outcome for every wolf role", () => {
+    for (const role of ["wolf", "wolf-king", "white-wolf-king"] as const) {
+      const rules = roleGuides[role].rules.join(" ");
+
+      expect(rules).toContain("要求重新协商");
+      expect(rules).toContain("超时平票时视为空刀");
+    }
+  });
+
   it("shows a role list and the selected role details inside an accessible drawer", () => {
-    const html = renderToStaticMarkup(
-      <RoleGuideDrawer open selectedRole="knight" onSelectRole={() => undefined} onClose={() => undefined} />
-    );
+    const html = renderToStaticMarkup(<RoleGuideDrawer open selectedRole="knight" onSelectRole={() => undefined} onClose={() => undefined} />);
 
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-modal="true"');
