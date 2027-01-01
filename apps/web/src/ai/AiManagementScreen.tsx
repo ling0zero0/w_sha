@@ -1,3 +1,4 @@
+import "../styles/ai.css";
 import { Bot, Cpu, LoaderCircle, RefreshCw, Server, ShieldCheck } from "lucide-react";
 import { useRef, useState } from "react";
 import { BotProfilePanel } from "./BotProfilePanel";
