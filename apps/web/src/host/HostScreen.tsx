@@ -7,7 +7,6 @@ import {
   Maximize2,
   MessageSquareText,
   Minimize2,
-  PawPrint,
   RefreshCw,
   Settings2,
   Skull,
@@ -29,7 +28,6 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { GameOverPanel } from "../game/GameOverPanel";
 import { getPhasePresentation, phaseIconSrc } from "../game/phase-presentation";
-import { roleLabels } from "../game/role-meta";
 import { RoleConfigurationPanel } from "./RoleConfigurationPanel";
 import { DawnNews } from "./DawnNews";
 import { useHostLobby } from "./useHostLobby";
@@ -37,6 +35,7 @@ import { Brand, HostConnectionStatus, PhaseClockDisplay } from "../shared/AppChr
 import { QrCode } from "../shared/QrCode";
 import { ChatTimeline } from "../shared/ChatTimeline";
 import { BotBadge } from "../shared/BotBadge";
+import { DeathClaws } from "../shared/DeathClaws";
 import { HostPhaseControls } from "./HostPhaseControls";
 import { HostBotControls } from "./HostBotControls";
 import { HostPublicSeat } from "./HostPublicSeat";
@@ -135,9 +134,6 @@ export function PlayerOrbit({
       aria-hidden={decorative ? true : undefined}
     >
       <svg className="player-orbit-arrows" viewBox={`0 0 ${box.width} ${box.height}`} preserveAspectRatio="none" aria-hidden="true">
-        {interactive || hasArrows ? (
-          <ellipse className="vote-orbit-guide" cx={center.x} cy={center.y} rx={box.width * 0.36} ry={box.height * 0.375} />
-        ) : null}
         {arrows.map((arrow, index) => {
           const from = points.get(arrow.from);
           const to = points.get(arrow.to);
@@ -166,7 +162,7 @@ export function PlayerOrbit({
         const state = player.id === currentId ? " is-current" : doneIds.includes(player.id) ? " is-done" : "";
         const dead = player.alive === false;
         const focused = player.id === focusedId;
-        const seatLabel = String(player.number).padStart(2, "0");
+        const seatLabel = String(player.number);
         return (
           <button
             aria-label={`${player.number} 号${dead ? "，已死亡" : ""}${interactive ? focused ? "，已聚焦票线" : "，点击聚焦票线" : ""}`}
@@ -182,6 +178,11 @@ export function PlayerOrbit({
             type="button"
           >
             <span className="player-orbit-avatar" aria-hidden="true">
+              {dead ? (
+                <span className="death-claws-overlay player-orbit-claws">
+                  <DeathClaws />
+                </span>
+              ) : null}
               <span className="player-orbit-initial">{seatLabel}</span>
             </span>
           </button>
@@ -192,29 +193,6 @@ export function PlayerOrbit({
 }
 
 /** 夜间有行动的角色：按本局配置列出，并标注当前阶段对应角色。 */
-const NIGHT_STAGE_ROLE: Record<string, string> = {
-  wolf: "wolf",
-  seer: "seer",
-  guard: "guard",
-  witch: "witch"
-};
-
-type NightRole = "wolf" | "seer" | "guard" | "witch";
-function configuredNightRoles(configuration: {
-  wolf: number;
-  wolfKing?: number | undefined;
-  whiteWolfKing?: number | undefined;
-  seer: number;
-  guard: number;
-  witch: number;
-}): NightRole[] {
-  const roles: NightRole[] = [];
-  if (configuration.wolf + (configuration.wolfKing ?? 0) + (configuration.whiteWolfKing ?? 0) > 0) roles.push("wolf");
-  if (configuration.seer > 0) roles.push("seer");
-  if (configuration.guard > 0) roles.push("guard");
-  if (configuration.witch > 0) roles.push("witch");
-  return roles;
-}
 
 const PHASE_DURATION_FIELDS: Array<{ stage: TimedStage; label: string }> = [
   { stage: "role-reveal", label: "身份确认" },
@@ -260,10 +238,13 @@ export function HostScreen() {
   const [copyFailed, setCopyFailed] = useState(false);
   const [targetPlayerCount, setTargetPlayerCount] = useState(DEFAULT_TARGET_PLAYER_COUNT);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [durationDraft, setDurationDraft] = useState<PhaseDurations>(() => ({ ...DEFAULT_PHASE_DURATION_SECONDS }));
   const [draggingPlayerId, setDraggingPlayerId] = useState<string | null>(null);
   const [dragOverPlayerId, setDragOverPlayerId] = useState<string | null>(null);
   const [projectionMode, setProjectionMode] = useState(false);
+  const [projectionTransition, setProjectionTransition] = useState<"closing" | "opening" | null>(null);
+  const projectionTimers = useRef<number[]>([]);
   const [audioEnabled, setAudioEnabled] = useState(() => stageAudio.isEnabled());
   const [stagePrefs, setStagePrefs] = useState<{ showChat: boolean; showVotes: boolean }>(() => {
     if (typeof window === "undefined") return { showChat: true, showVotes: true };
@@ -301,7 +282,7 @@ export function HostScreen() {
     const key = ballot.target?.id ?? "abstain";
     const entry = tallyMap.get(key) ?? {
       id: key,
-      label: ballot.target ? `${ballot.target.number} 号 ${ballot.target.nickname}` : "弃票",
+      label: ballot.target ? `${ballot.target.number} 号` : "弃票",
       shortLabel: ballot.target ? `${ballot.target.number} 号` : "弃票",
       count: 0,
       voters: []
@@ -351,6 +332,7 @@ export function HostScreen() {
 
   useEffect(() => {
     setSettingsOpen(false);
+    setInviteOpen(false);
   }, [phase]);
 
   useEffect(() => {
@@ -375,6 +357,15 @@ export function HostScreen() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [settingsOpen]);
+
+  useEffect(() => {
+    if (!inviteOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setInviteOpen(false);
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [inviteOpen]);
 
   useEffect(() => {
     stageAudio.setScene(scene, true);
@@ -423,16 +414,58 @@ export function HostScreen() {
     setAudioEnabled(next);
   }
 
-  function toggleProjectionMode() {
-    const next = !projectionMode;
+  useEffect(() => {
+    return () => {
+      for (const timer of projectionTimers.current) window.clearTimeout(timer);
+      projectionTimers.current = [];
+    };
+  }, []);
+
+  async function applyProjectionMode(next: boolean): Promise<void> {
     setProjectionMode(next);
+    let fullscreenChange: Promise<void> = Promise.resolve();
     if (next) {
       if (typeof document !== "undefined" && document.documentElement.requestFullscreen) {
-        void document.documentElement.requestFullscreen().catch(() => undefined);
+        fullscreenChange = document.documentElement.requestFullscreen().catch(() => undefined);
       }
     } else if (typeof document !== "undefined" && document.fullscreenElement && document.exitFullscreen) {
-      void document.exitFullscreen().catch(() => undefined);
+      fullscreenChange = document.exitFullscreen().catch(() => undefined);
     }
+    await Promise.race([
+      fullscreenChange,
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 650);
+      })
+    ]);
+    // 等待浏览器完成全屏尺寸变化并至少完成两帧绘制，避免幕布过早掀开时内容仍在跳变。
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+  }
+
+  function toggleProjectionMode() {
+    if (projectionTransition || projectionTimers.current.length > 0) return;
+    const next = !projectionMode;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      void applyProjectionMode(next);
+      return;
+    }
+    setProjectionTransition("closing");
+    const closeTimer = window.setTimeout(() => {
+      void applyProjectionMode(next).then(() => {
+        setProjectionTransition("opening");
+        const openTimer = window.setTimeout(() => {
+          setProjectionTransition(null);
+          projectionTimers.current = [];
+        }, 420);
+        projectionTimers.current.push(openTimer);
+      });
+    }, 240);
+    projectionTimers.current.push(closeTimer);
   }
 
   function finishReorder(targetId: string, draggedId: string) {
@@ -449,6 +482,13 @@ export function HostScreen() {
     reorderPlayers(next);
   }
 
+  function openInvite() {
+    setSettingsOpen(false);
+    setCopied(false);
+    setCopyFailed(false);
+    setInviteOpen(true);
+  }
+
   async function copyJoinUrl() {
     if (!lobby) return;
     try {
@@ -463,11 +503,26 @@ export function HostScreen() {
   }
 
   return (
-    <main className={`host-shell${projectionMode ? " is-projection is-live-game" : isActivePhase ? " is-live-game" : ""}`} data-phase={lobby?.phase ?? "lobby"} data-stage={presentation.kind} data-player-count={lobby?.players.length ?? 0}>
+    <main className={`host-shell${projectionMode ? " is-projection is-live-game" : isActivePhase ? " is-live-game" : ""}${projectionTransition === "opening" ? " is-projection-revealing" : ""}`} data-phase={lobby?.phase ?? "lobby"} data-stage={presentation.kind} data-player-count={lobby?.players.length ?? 0}>
+      {projectionTransition ? (
+        <div className={`projection-curtain is-${projectionTransition}`} data-testid="projection-curtain" aria-hidden="true" />
+      ) : null}
       <div key={scene} className="lobby-scene" data-scene={scene} aria-hidden="true" />
       <header className="topbar">
         <Brand />
         <div className="topbar-actions">
+          {lobby ? (
+            <button
+              className="settings-toggle invite-toggle"
+              type="button"
+              aria-label="邀请玩家"
+              data-testid="invite-toggle"
+              onClick={openInvite}
+            >
+              <Smartphone size={17} aria-hidden="true" />
+              <span className="settings-toggle-label">邀请玩家</span>
+            </button>
+          ) : null}
           {lobby ? (
             <div className="topbar-room">
               <span>房间号</span>
@@ -482,7 +537,6 @@ export function HostScreen() {
               aria-label="设置"
               aria-expanded={settingsOpen}
               aria-controls="host-settings-panel"
-              title="设置"
               onClick={() => setSettingsOpen((open) => !open)}
             >
               <Settings2 size={17} aria-hidden="true" />
@@ -564,13 +618,66 @@ export function HostScreen() {
             aria-pressed={projectionMode}
             aria-label={projectionMode ? "退出投屏模式" : "进入投屏模式"}
             onClick={toggleProjectionMode}
-            title={projectionMode ? "退出投屏模式" : "进入投屏模式（全屏并隐藏多余控件）"}
           >
             {projectionMode ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
-            <span className="projection-toggle-label">{projectionMode ? "退出投屏" : "投屏模式"}</span>
+            <span className="projection-toggle-label">{projectionMode ? "退出投屏" : "投屏"}</span>
           </button>
         </div>
       </header>
+
+      {inviteOpen && lobby ? (
+        <div
+          className="invite-modal-backdrop"
+          role="presentation"
+          onPointerDown={(event) => {
+            if (event.target === event.currentTarget) setInviteOpen(false);
+          }}
+        >
+          <section className="invite-modal" role="dialog" aria-modal="true" aria-labelledby="invite-title">
+            <header className="invite-modal-header">
+              <div className="section-title">
+                <span className="section-icon">
+                  <Smartphone size={19} aria-hidden="true" />
+                </span>
+                <h2 id="invite-title">扫码加入</h2>
+              </div>
+              <button
+                className="icon-command invite-modal-close"
+                type="button"
+                aria-label="关闭邀请弹窗"
+                onClick={() => setInviteOpen(false)}
+                autoFocus
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </header>
+            <div className="qr-frame invite-qr-frame" data-testid="join-qr">
+              <QrCode value={lobby.joinUrl} />
+            </div>
+            <div className="join-address">
+              <span>局域网地址</span>
+              <code>{new URL(lobby.joinUrl).host}</code>
+            </div>
+            <div className="join-tools">
+              <button className="icon-command" type="button" aria-label="复制加入链接" onClick={() => void copyJoinUrl()}>
+                <Copy size={18} aria-hidden="true" />
+                <span>{copied ? "已复制" : "复制链接"}</span>
+              </button>
+              <button className="icon-command" type="button" aria-label="刷新二维码" onClick={refreshJoin}>
+                <RefreshCw size={18} aria-hidden="true" />
+                <span>刷新二维码</span>
+              </button>
+            </div>
+            {copyFailed ? (
+              <div className="copy-fallback">
+                <p role="status">浏览器无法自动复制，请选中下方完整链接后手动复制。</p>
+                <label htmlFor="manual-join-url">完整加入链接</label>
+                <input id="manual-join-url" readOnly value={lobby.joinUrl} onFocus={(event) => event.currentTarget.select()} />
+              </div>
+            ) : null}
+          </section>
+        </div>
+      ) : null}
 
       <section className="lobby-workspace host-workspace">
         {error ? (
@@ -668,7 +775,12 @@ export function HostScreen() {
                           className={`host-vote-seat-chip${day?.voteResult?.exiledPlayer?.id === player.id ? " is-exiled" : ""}${player.alive === false ? " is-dead" : ""}`}
                           key={player.id}
                         >
-                          {player.number}
+                          {player.alive === false ? (
+                            <span className="death-claws-overlay host-vote-seat-claws" aria-hidden="true">
+                              <DeathClaws />
+                            </span>
+                          ) : null}
+                          <span className="host-vote-seat-number">{player.number}</span>
                         </li>
                       ))}
                     </ol>
@@ -680,19 +792,14 @@ export function HostScreen() {
             <div className="host-info-column">
             {lobby.phase === "first-night" ? (
               <section className="role-confirmation-panel night-stage-panel" aria-live="polite">
-                <div className="night-stage-roles" aria-label="夜间可行动角色">
-                  <ul className="night-stage-role-list">
-                    {configuredNightRoles(lobby.roleConfiguration).map((role) => (
-                      <li
-                        className={NIGHT_STAGE_ROLE[lobby.nightStage ?? "wolf"] === role ? "is-active" : undefined}
-                        key={role}
-                      >
-                        {roleLabels[role]}
-                      </li>
-                    ))}
-                  </ul>
+                <div>
+                  <h2>请查看手机，按提示完成夜间行动</h2>
                 </div>
-
+                <span className="night-progress-dots" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
               </section>
             ) : null}
 
@@ -749,7 +856,7 @@ export function HostScreen() {
                       players={lobby.players}
                       currentId={currentSpeaker?.id}
                       doneIds={currentSpeakerIndex > 0 ? speechOrder.slice(0, currentSpeakerIndex).map((player) => player.id) : []}
-                      label={`圆桌发言顺序，共 ${lobby.players.length} 位玩家，本轮 ${speechOrder.length} 位发言${currentSpeaker ? `，当前 ${currentSpeaker.number} 号 ${currentSpeaker.nickname}` : ""}`}
+                      label={`圆桌发言顺序，共 ${lobby.players.length} 位玩家，本轮 ${speechOrder.length} 位发言${currentSpeaker ? `，当前 ${currentSpeaker.number} 号` : ""}`}
                     />
                   )}
                 </div>
@@ -794,49 +901,7 @@ export function HostScreen() {
 
         {lobby ? (
           <div className="lobby-grid">
-            {lobby.phase === "lobby" ? (
-              <section className="join-station" aria-labelledby="join-title">
-                <p className="step-label">第 1 步 · 让玩家扫码加入</p>
-                <div className="section-title">
-                  <span className="section-icon">
-                    <Smartphone size={19} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h2 id="join-title">扫码加入</h2>
-                    <p>手机连接同一 Wi-Fi 后扫描</p>
-                  </div>
-                </div>
-
-                <div className="qr-frame" data-testid="join-qr">
-                  <QrCode value={lobby.joinUrl} />
-                </div>
-
-                <div className="join-address">
-                  <span>局域网地址</span>
-                  <code>{new URL(lobby.joinUrl).host}</code>
-                </div>
-                <div className="join-tools">
-                  <button className="icon-command" type="button" onClick={() => void copyJoinUrl()} title="复制加入链接">
-                    <Copy size={18} aria-hidden="true" />
-                    <span>{copied ? "已复制" : "复制链接"}</span>
-                  </button>
-                  <button className="icon-command" type="button" onClick={refreshJoin} title="刷新二维码">
-                    <RefreshCw size={18} aria-hidden="true" />
-                    <span>刷新二维码</span>
-                  </button>
-                </div>
-                {copyFailed ? (
-                  <div className="copy-fallback">
-                    <p role="status">浏览器无法自动复制，请选中下方完整链接后手动复制。</p>
-                    <label htmlFor="manual-join-url">完整加入链接</label>
-                    <input id="manual-join-url" readOnly value={lobby.joinUrl} onFocus={(event) => event.currentTarget.select()} />
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-
             <section className="roster" aria-labelledby="roster-title">
-              <p className="step-label">第 2 步 · 凑齐玩家（可一键补机器人）</p>
               <div className="roster-header">
                 <div className="section-title">
                   <span className="section-icon">
@@ -844,11 +909,11 @@ export function HostScreen() {
                   </span>
                   <div>
                     <h1 id="roster-title">玩家名册</h1>
-                    <p>{lobby.phase === "lobby" ? "拖拽卡片可调整座位顺序。" : "玩家状态实时同步。"}</p>
                   </div>
                 </div>
-                <strong className="player-count" data-testid="player-count">
-                  {lobby.players.length}
+                <strong className="player-count" data-testid="player-count" aria-label={`房间人数 ${lobby.players.length}`}>
+                  <span className="player-count-label">房间人数</span>
+                  <b>{lobby.players.length}</b>
                 </strong>
               </div>
 
@@ -860,13 +925,13 @@ export function HostScreen() {
                         <Smartphone size={17} aria-hidden="true" />
                       </span>
                       <p>
-                        <strong>{request.nickname}</strong>
+                        <strong>{lobby.phase === "lobby" ? request.nickname : `${lobby.players.find((player) => player.id === request.playerId)?.number ?? "?"} 号`}</strong>
                         <small>申请在新设备上接管</small>
                       </p>
-                      <button type="button" className="approve-button" onClick={() => resolveTakeover(request.id, true)} title="批准设备接管">
+                      <button type="button" className="approve-button" aria-label="批准设备接管" onClick={() => resolveTakeover(request.id, true)}>
                         <Check size={17} aria-hidden="true" />
                       </button>
-                      <button type="button" onClick={() => resolveTakeover(request.id, false)} title="拒绝设备接管">
+                      <button type="button" aria-label="拒绝设备接管" onClick={() => resolveTakeover(request.id, false)}>
                         <X size={17} aria-hidden="true" />
                       </button>
                     </div>
@@ -927,7 +992,7 @@ export function HostScreen() {
                     >
                       {lobby.phase === "lobby" ? (
                         <>
-                          <span className="seat-number">{String(player.number).padStart(2, "0")}</span>
+                          <span className="seat-number">{player.number}</span>
                           <span className="host-roster-avatar" aria-hidden="true">
                             <span>{Array.from(player.nickname)[0] ?? String(player.number)}</span>
                           </span>
@@ -950,21 +1015,24 @@ export function HostScreen() {
                         </>
                       ) : (
                         <span className="host-roster-avatar" aria-hidden="true">
-                          <span>{String(player.number).padStart(2, "0")}</span>
-                          {!player.alive ? <PawPrint className="host-roster-paw" size={44} /> : null}
+                          <span>{player.number}</span>
+                          {!player.alive ? (
+                            <span className="death-claws-overlay host-roster-claws" aria-hidden="true">
+                              <DeathClaws />
+                            </span>
+                          ) : null}
                         </span>
                       )}
                       <div className="row-actions">
                         {lobby.phase === "lobby" ? (
-                          <button className="danger-button" type="button" onClick={() => removePlayer(player.id)} title="移除玩家">
+                          <button className="danger-button" type="button" aria-label="移除玩家" onClick={() => removePlayer(player.id)}>
                             <Trash2 size={17} aria-hidden="true" />
                           </button>
                         ) : null}
                         {!["lobby", "game-over"].includes(lobby.phase) ? (
                           <span
                             className={`life-status-badge${player.alive ? "" : " is-dead"}`}
-                            aria-label={`${player.number} 号${player.nickname}${player.alive ? "存活" : "已死亡"}`}
-                            title={player.alive ? "存活" : "已死亡"}
+                            aria-label={`${player.number} 号${player.alive ? "存活" : "已死亡"}`}
                           >
                             {player.alive ? <HeartPulse size={17} aria-hidden="true" /> : <Skull size={17} aria-hidden="true" />}
                           </span>

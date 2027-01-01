@@ -34,7 +34,7 @@ export type PhasePresentation = {
 const presentations: Record<RoomPhase, Omit<PhasePresentation, "scene" | "chapterIndex" | "chapterLabel">> = {
   lobby: { phase: "lobby", label: "等待玩家加入", narration: "玩家加入后，主持人可以配置并开始游戏。", kind: "lobby", icon: "village" },
   "role-reveal": { phase: "role-reveal", label: "玩家确认身份", narration: "请在手机上查看并确认个人身份。", kind: "identity", icon: "drama-masks" },
-  "first-night": { phase: "first-night", label: "夜间行动进行中", narration: "请闭眼，等待主持人提示。", kind: "night", icon: "moon" },
+  "first-night": { phase: "first-night", label: "夜间行动进行中", narration: "请在手机上完成夜间行动，等待其他玩家。", kind: "night", icon: "moon" },
   dawn: { phase: "dawn", label: "天亮了", narration: "请查看昨夜结果，再开始讨论。", kind: "dawn", icon: "sunrise" },
   "last-words": { phase: "last-words", label: "第一夜遗言", narration: "请死亡玩家完成最后发言。", kind: "speech", icon: "scroll-unfurled" },
   "day-speech": { phase: "day-speech", label: "白天发言", narration: "请按顺序发言。", kind: "speech", icon: "public-speaker" },

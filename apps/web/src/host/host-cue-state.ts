@@ -37,6 +37,7 @@ export function syncHostCue(state: HostCueState, snapshot: HostCueSnapshot): Hos
     const celestial = getHostStageTransition(previous.phase, snapshot.phase);
     if (celestial) return start(cleared, celestial);
     if (snapshot.phase === "day-vote") return start(cleared, "vote-opening");
+    if (snapshot.phase === "exile-result" && snapshot.verdict) return start(cleared, "vote-verdict");
     return cleared;
   }
   if (snapshot.phase === "first-night" && previous.nightStage === "wolf" && snapshot.nightStage && snapshot.nightStage !== "wolf") {

@@ -291,13 +291,14 @@
 /* ---------- 形状系统：金属牌双层边 + 四角包角 + 切角 ---------- */
 :is(.host-phase-panel, .role-configuration, .join-station, .roster) {
   position: relative;
-  border: 1px solid var(--edge-silver);
+  border: 1px solid rgba(184, 196, 210, 0.32);
   border-radius: var(--shape-panel-radius);
   background-color: rgba(12, 20, 30, 0.9);
+  background-image: linear-gradient(180deg, rgba(19, 33, 49, 0.72), rgba(7, 13, 22, 0.9));
   box-shadow:
     inset 0 0 0 1px var(--edge-inner),
-    inset 0 1px rgba(232, 237, 242, 0.07),
-    var(--elevation-1);
+    inset 0 1px rgba(232, 237, 242, 0.12),
+    0 16px 40px rgba(0, 0, 0, 0.32);
 }
 
 /* 四角包角：纯 CSS 多重渐变，复用卡背的金属件语言，不新增素材。 */

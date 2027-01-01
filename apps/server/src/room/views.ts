@@ -7,6 +7,10 @@ import { canWhiteWolfKingExplode } from "./day-actions.js";
 import { hostLobbyViewSchema, isWolfRole, playerLobbyViewSchema, playerSessionSchema } from "@werewolf/shared";
 import type { HostLobbyView, PlayerId, PlayerLobbyView, PlayerSession } from "@werewolf/shared";
 
+function getRevealedHunterId(state: GameState): PlayerId | null {
+  return state.players.find((player) => player.role === "hunter" && !player.alive)?.id ?? null;
+}
+
 export function createSession(state: GameState, playerId: PlayerId, reconnectToken: string, context: RoomViewContext): PlayerSession {
   return playerSessionSchema.parse({
     credentials: { roomCode: context.roomCode, playerId, reconnectToken },
@@ -23,6 +27,7 @@ export function getHostView(state: GameState, context: RoomViewContext): HostLob
     chatMode: state.chatMode,
     phaseDurations: { ...state.phaseDurations },
     revealedIdiotId: state.revealedIdiotId,
+    revealedHunterId: getRevealedHunterId(state),
     joinUrl: context.joinUrl,
     localAddress: context.localAddress,
     takeoverRequests: state.takeoverRequests.map(({ id, playerId, nickname, requestedAt }) => ({ id, playerId, nickname, requestedAt })),
@@ -58,6 +63,7 @@ export function getPlayerView(state: GameState, playerId: PlayerId, context: Roo
     players: publicPlayers(state),
     chatMode: state.chatMode,
     revealedIdiotId: state.revealedIdiotId,
+    revealedHunterId: getRevealedHunterId(state),
     selfId: playerId,
     privateRole: player.role
       ? {

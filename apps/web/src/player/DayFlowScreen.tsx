@@ -1,16 +1,17 @@
-import { Send } from "lucide-react";
+import { MessageSquareText, Send, X } from "lucide-react";
 import type { ChatSendRequest, DaySkillRequest, PlayerLobbyView, PublicGameState } from "@werewolf/shared";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { RoleGuideButton, RoleGuideDrawer, useRoleGuide } from "../game/RoleGuide";
 import { getPhasePresentation, phaseIconSrc } from "../game/phase-presentation";
 import { Brand, PhaseClockDisplay } from "../shared/AppChrome";
 import { ChatTimeline } from "../shared/ChatTimeline";
 import { PublicPlayerRoster } from "../shared/PublicPlayerRoster";
 import { HunterActionPanel } from "./NightActionPanels";
-import { StageEffect } from "../shared/StageEffect";
 import { PlayerStatusBanner } from "./PlayerStatusBanner";
 import { roleLabels } from "../game/role-meta";
 import { buildPrivateRoleHints } from "../shared/player-intel";
+import { dawnHeadline, DawnNewsSeats } from "../shared/DawnReport";
+import { PlayerVoteTally } from "./VoteTally";
 
 export function ConnectionBadge({ connected }: { connected: boolean }) {
   return (
@@ -46,16 +47,19 @@ export function DayFlowScreen({
   const self = lobby.players.find((player) => player.id === lobby.selfId);
   const isCurrentSpeaker = day?.currentSpeaker?.id === lobby.selfId;
   const alive = day?.alivePlayerIds.includes(lobby.selfId) ?? false;
-  const deadObserver = Boolean(self && !self.alive);
+  const isDead = Boolean(self && !self.alive);
   const revealedIdiot = lobby.revealedIdiotId ? lobby.players.find((player) => player.id === lobby.revealedIdiotId) : null;
   const hunterAction = lobby.hunterAction;
   const hunterActionActive = hunterAction?.active ?? false;
   const roleGuide = useRoleGuide(lobby.phase);
   const [message, setMessage] = useState("");
   const [voteHistoryOpen, setVoteHistoryOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const paused = game?.clock.status === "paused";
   const actionsDisabled = !connected || paused;
   const showHunterAction = Boolean(hunterAction && (hunterActionActive || hunterAction.submitted));
+  const deathSkillRole = lobby.privateRole?.role === "wolf-king" ? "狼王" : "猎人";
+  const deadObserver = isDead && !(lobby.phase === "last-words" && isCurrentSpeaker) && !showHunterAction;
   const daySkill = lobby.daySkillAction;
   const presentation = getPhasePresentation(lobby.phase, lobby.gameResult?.outcome, day);
   const speakerIndex = day && day.currentSpeaker ? day.speechOrder.findIndex((player) => player.id === day.currentSpeaker?.id) : -1;
@@ -81,6 +85,19 @@ export function DayFlowScreen({
     setMessage("");
   }
 
+  useEffect(() => {
+    setChatOpen(false);
+  }, [lobby.phase, day?.currentSpeaker?.id]);
+
+  useEffect(() => {
+    if (!chatOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setChatOpen(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [chatOpen]);
+
   const taskEyebrow = deadObserver
     ? "你已经死亡"
     : showHunterAction
@@ -101,16 +118,6 @@ export function DayFlowScreen({
 
   return (
     <main className="player-shell day-shell">
-      {lobby.phase === "dawn" ? <StageEffect kind="dawn" variant="player" /> : null}
-      {lobby.phase === "day-vote" ? <StageEffect kind="vote-start" variant="player" /> : null}
-      {lobby.phase === "exile-result" ? (
-        <StageEffect
-          key={`exile-${day?.dayNumber ?? 1}-${day?.voteResult?.exiledPlayer?.id ?? "tie"}`}
-          kind="exile"
-          variant="player"
-          hasExile={Boolean(day?.voteResult?.exiledPlayer)}
-        />
-      ) : null}
       <div className="player-topbar">
         <header className="player-header">
           <Brand />
@@ -170,22 +177,31 @@ export function DayFlowScreen({
           ) : null
         ) : (
         <section className="player-task-panel" data-testid="player-task-panel" aria-label="当前任务">
-          {deadObserver ? (
+          {showHunterAction && hunterAction ? (
             <div className="player-task-card">
-              <h1>{presentation.label}</h1>
-              <p className="player-task-hint">{presentation.narration}</p>
-              <p className="player-task-hint">你已死亡，只能查看公开流程，不能聊天、投票或执行角色技能。</p>
-            </div>
-          ) : showHunterAction && hunterAction ? (
-            <div className="player-task-card">
-              <h1>选择是否开枪</h1>
+              <h1>{`${deathSkillRole}技能`}</h1>
               <HunterActionPanel
                 action={hunterAction}
                 connected={connected}
                 paused={paused}
-                roleLabel={lobby.privateRole?.role === "wolf-king" ? "狼王技能" : "猎人技能"}
+                roleLabel={`${deathSkillRole}技能`}
                 onSubmit={onHunterShoot}
               />
+            </div>
+          ) : lobby.phase === "dawn" ? (
+            <div className="player-task-card player-dawn-card">
+              <h1>天亮了</h1>
+              <p className="player-task-lead">{dawnHeadline(lobby.dawnResult?.deaths ?? [], Boolean(day?.hunterPending))}</p>
+              <DawnNewsSeats
+                players={lobby.players}
+                aliveCount={lobby.players.filter((player) => player.alive).length}
+                totalPlayers={lobby.players.length}
+              />
+              {deadObserver ? <p className="player-task-hint">你已死亡，只能查看公开流程。</p> : null}
+            </div>
+          ) : deadObserver ? (
+            <div className="player-task-card player-dead-card">
+              <p className="player-task-lead">你已死亡，只能查看公开流程。</p>
             </div>
           ) : daySkill?.active ? (
             <div className="player-task-card">
@@ -200,16 +216,6 @@ export function DayFlowScreen({
                   </button>
                 ))}
               </div>
-            </div>
-          ) : lobby.phase === "dawn" ? (
-            <div className="player-task-card">
-              <h1>天亮了</h1>
-              <p className="player-task-lead">
-                {lobby.dawnResult?.deaths.length
-                  ? lobby.dawnResult.deaths.map((player) => `${player.number} 号 · ${player.nickname}`).join("、")
-                  : "昨夜平安"}
-              </p>
-              {!lobby.dawnResult?.deaths.length ? <p className="player-task-hint">昨夜没有玩家死亡。</p> : null}
             </div>
           ) : voting ? (
             <div className="player-task-card player-vote-card">
@@ -267,20 +273,10 @@ export function DayFlowScreen({
           ) : lobby.phase === "exile-result" ? (
             <div className="player-task-card player-result-card">
               <h1>{day?.voteResult?.exiledPlayer ? `${day.voteResult.exiledPlayer.number} 号被放逐` : "平票，无人放逐"}</h1>
-              <p className="player-task-hint">{day?.voteResult?.exiledPlayer ? "投票结果已公布，请查看完整票型并等待下一步提示。" : "本轮无人死亡，请查看完整票型并等待下一步提示。"}</p>
+              <p className="player-task-hint">{day?.voteResult?.exiledPlayer ? "投票结果已公布，请查看票数统计并等待下一步提示。" : "本轮无人死亡，请查看票数统计并等待下一步提示。"}</p>
               {day?.voteResult ? (
                 <>
-                  <div className="ballot-result" aria-label="完整投票明细">
-                    {day.voteResult.ballots.map((ballot) => (
-                      <div key={ballot.voter.id}>
-                        <strong>
-                          {ballot.voter.number} 号 {ballot.voter.nickname}
-                        </strong>
-                        <span>投给</span>
-                        <b>{ballot.target ? `${ballot.target.number} 号 ${ballot.target.nickname}` : "弃票"}</b>
-                      </div>
-                    ))}
-                  </div>
+                  <PlayerVoteTally ballots={day.voteResult.ballots} />
                   <button className="player-secondary-action vote-history-button" type="button" onClick={() => setVoteHistoryOpen((open) => !open)} aria-expanded={voteHistoryOpen}>
                     {voteHistoryOpen ? "收起每日票型" : "查看每日票型"}
                   </button>
@@ -289,12 +285,7 @@ export function DayFlowScreen({
                       {day.voteHistory && day.voteHistory.length > 0 ? day.voteHistory.map((record) => (
                         <section key={record.dayNumber}>
                           <h2>第 {record.dayNumber} 天 · 放逐票型</h2>
-                          {record.ballots.map((ballot) => (
-                            <div key={ballot.voter.id}>
-                              <span>{ballot.voter.number} 号 {ballot.voter.nickname}</span>
-                              <b>{ballot.target ? `→ ${ballot.target.number} 号 ${ballot.target.nickname}` : "→ 弃票"}</b>
-                            </div>
-                          ))}
+                          <PlayerVoteTally ballots={record.ballots} />
                         </section>
                       )) : <p>暂时没有更多已公开票型。</p>}
                     </div>
@@ -306,6 +297,21 @@ export function DayFlowScreen({
         </section>
         )}
 
+        <button
+          className={`day-chat-entry${speaking && isCurrentSpeaker ? " is-my-turn" : ""}`}
+          type="button"
+          aria-label="打开公开发言记录"
+          onClick={() => setChatOpen(true)}
+        >
+          <span className="day-chat-entry-label">
+            <MessageSquareText size={18} aria-hidden="true" />
+            <strong>公开发言记录</strong>
+          </span>
+          <small>
+            {lobby.publicChat.messages.length} 条 · {chatStatus()}
+          </small>
+        </button>
+
         <RoleGuideDrawer
           open={roleGuide.open}
           selectedRole={roleGuide.selectedRole}
@@ -316,58 +322,55 @@ export function DayFlowScreen({
         {revealedIdiot ? (
           <div className="idiot-reveal-notice" role="status">
             <strong>
-              {revealedIdiot.number} 号 · {revealedIdiot.nickname} 是白痴
+              {revealedIdiot.number} 号 是白痴
             </strong>
             <span>身份已公开，本局不再拥有投票权。</span>
           </div>
         ) : null}
 
-        {speaking ? (
-          <>
-            <section className="day-chat" aria-label="白天公开聊天">
-              <header>
-                <strong>公开发言记录</strong>
-                <small>{chatStatus()}</small>
-              </header>
-              <ChatTimeline messages={lobby.publicChat.messages} emptyText="本局还没有公开文字发言。" />
-              {lobby.publicChat.canSend ? (
-                <form className="day-chat-form" onSubmit={submitChat}>
-                  <textarea
-                    value={message}
-                    maxLength={200}
-                    rows={3}
-                    disabled={actionsDisabled}
-                    aria-label="公开发言内容"
-                    placeholder="输入你的公开发言"
-                    onChange={(event) => setMessage(event.target.value)}
-                  />
-                  <div className="day-chat-submit-row">
-                    <small className="day-chat-counter" aria-live="off">
-                      {message.length} / 200
-                    </small>
-                    <button type="submit" disabled={actionsDisabled || !message.trim()} title="发送公开发言">
-                      <Send size={18} aria-hidden="true" />
-                      <span>发送</span>
-                    </button>
-                  </div>
-                </form>
-              ) : null}
-            </section>
-          </>
-        ) : null}
-
-        {!speaking && lobby.publicChat.messages.length > 0 ? (
-          <section className="day-chat day-chat-readonly" aria-label="白天公开聊天记录">
-            <header>
-              <strong>公开发言记录</strong>
-              <small>只读</small>
-            </header>
-            <ChatTimeline messages={lobby.publicChat.messages} emptyText="本局还没有公开文字发言。" />
-          </section>
-        ) : null}
-
         </PublicPlayerRoster>
       </section>
+
+      {chatOpen ? (
+        <div className="day-chat-overlay" role="dialog" aria-modal="true" aria-label="公开发言记录">
+          <header className="day-chat-overlay-head">
+            <div>
+              <strong>公开发言记录</strong>
+              <small>
+                {lobby.publicChat.messages.length} 条 · {chatStatus()}
+              </small>
+            </div>
+            <button type="button" className="day-chat-overlay-close" aria-label="关闭公开发言记录" onClick={() => setChatOpen(false)}>
+              <X size={20} aria-hidden="true" />
+            </button>
+          </header>
+          <section className="day-chat-overlay-body" aria-label="白天公开聊天">
+            <ChatTimeline messages={lobby.publicChat.messages} emptyText="本局还没有公开文字发言。" />
+          </section>
+          {lobby.publicChat.canSend ? (
+            <form className="day-chat-form day-chat-overlay-form" onSubmit={submitChat}>
+              <textarea
+                value={message}
+                maxLength={200}
+                rows={3}
+                disabled={actionsDisabled}
+                aria-label="公开发言内容"
+                placeholder="输入你的公开发言"
+                onChange={(event) => setMessage(event.target.value)}
+              />
+              <div className="day-chat-submit-row">
+                <small className="day-chat-counter" aria-live="off">
+                  {message.length} / 200
+                </small>
+                <button type="submit" aria-label="发送公开发言" disabled={actionsDisabled || !message.trim()}>
+                  <Send size={18} aria-hidden="true" />
+                  <span>发送</span>
+                </button>
+              </div>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
     </main>
   );
 }

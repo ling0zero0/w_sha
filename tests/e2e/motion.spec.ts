@@ -16,7 +16,7 @@ async function removePlayers(page: Page, nicknames: string[]): Promise<void> {
   for (const nickname of nicknames) {
     const row = page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`);
     if (await row.count()) {
-      await row.getByTitle("移除玩家").click({ force: true });
+      await row.getByLabel("移除玩家").click({ force: true });
       await expect(row).toHaveCount(0);
     }
   }

@@ -61,6 +61,7 @@ function createView(selfId = "11111111-1111-4111-8111-111111111111"): PlayerLobb
     dayVote: { eligible: true, target: null, confirmed: false, candidates: [{ id: "22222222-2222-4222-8222-222222222222", number: 2, nickname: "P2" }] },
     chatMode: "off",
     revealedIdiotId: null,
+    revealedHunterId: null,
     roleConfirmation: { confirmedCount: 2, totalCount: 2 },
     nightProgress: null,
     dawnResult: null,

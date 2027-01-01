@@ -16,8 +16,16 @@ const baselinePath = path.join(__dirname, "design-token-baseline.json");
 const tokenFileName = "tokens.css";
 
 // 也检查 font 简写，避免用 font: 700 13px/... 绕过令牌约束。
-const checkedProperties = ["font-size", "font-family", "border-radius", "font"];
-const allowedValues = /^(?:var\(|inherit|initial|unset|revert|0|50%|100%)/;
+const checkedProperties = [
+  "font-size",
+  "font-family",
+  "font-weight",
+  "line-height",
+  "letter-spacing",
+  "border-radius",
+  "font"
+];
+const allowedValues = /^(?:var\(|inherit|initial|unset|revert|normal|none|0(?:\b|$)|50%|100%)/;
 const requiredTokens = [
   "--font-display",
   "--font-body",
@@ -90,7 +98,7 @@ const added = current.filter((signature) => !known.has(signature));
 assert(
   added.length === 0,
   `${added.length} new raw design value(s) outside tokens.css:\n${added.map((item) => `  ${item}`).join("\n")}\n` +
-    "Use var(--type-*-size), .type-* utilities, var(--font-*) or var(--shape-*). " +
+    "Use var(--type-*-*), .type-* utilities, var(--font-*) or var(--shape-*). " +
     "If a legacy exception is truly unavoidable, review it and run verify:design --update."
 );
 

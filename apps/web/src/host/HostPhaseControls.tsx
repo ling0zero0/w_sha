@@ -42,11 +42,11 @@ export function HostPhaseControls({
             {game.clock.status === "paused" ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
             {game.clock.status === "paused" ? "继续" : "暂停"}
           </button>
-          <button type="button" title="减少 15 秒" aria-label="减少 15 秒" onClick={() => onAdjustTime(-15_000)} disabled={!canControlClock}>
+          <button type="button" aria-label="减少 15 秒" onClick={() => onAdjustTime(-15_000)} disabled={!canControlClock}>
             <CircleMinus size={16} aria-hidden="true" />
             15 秒
           </button>
-          <button type="button" title="增加 15 秒" aria-label="增加 15 秒" onClick={() => onAdjustTime(15_000)} disabled={!canControlClock}>
+          <button type="button" aria-label="增加 15 秒" onClick={() => onAdjustTime(15_000)} disabled={!canControlClock}>
             <CirclePlus size={16} aria-hidden="true" />
             15 秒
           </button>

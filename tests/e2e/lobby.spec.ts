@@ -40,7 +40,7 @@ async function openHostControls(page: Page): Promise<void> {
 async function removePlayer(page: Page, nickname: string): Promise<void> {
   const row = page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`);
   if ((await row.count()) === 0) return;
-  await row.getByTitle("移除玩家").click();
+  await row.getByLabel("移除玩家").click();
   await expect(page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`)).toHaveCount(0);
 }
 
@@ -101,6 +101,7 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
   await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   await expect(page.getByTestId("socket-status")).toContainText("实时已连接");
   await expect(page.getByTestId("room-code")).toHaveText(/^\d{6}$/);
+  await page.getByRole("button", { name: "邀请玩家" }).click();
   await expect(page.getByTestId("join-qr").getByRole("img")).toBeVisible();
   await expect(page.getByTestId("phase-clock")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "暂停" })).toHaveCount(0);
@@ -120,6 +121,7 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
   expect(invitation.port).toBe(new URL(page.url()).port);
   expect(invitation.pathname).toMatch(/^\/join\/\d{6}$/);
   await expect(page.getByText(`${invitation.hostname}:${invitation.port}`, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "关闭邀请弹窗" }).click();
 
   const localJoinUrl = `${new URL(page.url()).origin}${invitation.pathname}${invitation.search}`;
   const mobileOne = await browser.newContext(deviceOptions(browser, devices["Pixel 7"]));
@@ -159,7 +161,7 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
     await expect(takeoverPlayer.getByLabel("昵称")).toHaveValue("林野");
     await expect(takeoverPlayer.getByRole("button", { name: "等待主机批准" })).toBeDisabled();
     await expect(page.getByTestId("takeover-request")).toContainText("林野");
-    await page.getByTitle("批准设备接管").click();
+    await page.getByLabel("批准设备接管").click();
     await expect(takeoverPlayer.getByRole("heading", { name: "已进入大厅" })).toBeVisible();
     await expect(takeoverPlayer.getByText(originalSeat ?? "1 号 · 林野")).toBeVisible();
     await expect(playerOne.getByRole("heading", { name: "会话已被接管" })).toBeVisible();
@@ -177,22 +179,24 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
     await page.getByLabel("村民数量").fill("1");
     await page.getByLabel("预言家数量").fill("0");
     await page.getByLabel("女巫数量").fill("1");
-    await expect(page.getByTestId("participant-count")).toHaveText("2");
-    await expect(page.getByTestId("configured-role-count")).toHaveText("3");
     await expect(page.getByTestId("start-readiness")).toHaveText("待调整");
 
     await playerThree.goto(localJoinUrl);
     await playerThree.getByLabel("昵称").fill("青禾");
     await playerThree.getByRole("button", { name: "进入大厅" }).click();
     await expect(playerThree.getByRole("heading", { name: "已进入大厅" })).toBeVisible();
-    await expect(page.getByTestId("participant-count")).toHaveText("3");
     await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
 
     await page.getByLabel("村民数量").fill("0");
-    await expect(page.getByRole("list", { name: "开局阻塞原因" })).toContainText("至少需要 1 名村民");
+    await page.getByTestId("start-readiness").click();
+    const readinessDialog = page.getByRole("dialog", { name: "入夜之前" });
+    await expect(readinessDialog.getByRole("list", { name: "开局阻塞原因" })).toContainText("至少需要 1 名村民");
+    await readinessDialog.getByRole("button", { name: "返回配置" }).click();
     await page.getByLabel("村民数量").fill("1");
     await page.getByLabel("女巫数量").fill("0");
-    await expect(page.getByRole("list", { name: "开局阻塞原因" })).toContainText("至少需要 1 名神职");
+    await page.getByTestId("start-readiness").click();
+    await expect(readinessDialog.getByRole("list", { name: "开局阻塞原因" })).toContainText("至少需要 1 名神职");
+    await readinessDialog.getByRole("button", { name: "返回配置" }).click();
     await page.getByLabel("预言家数量").fill("1");
     await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
     await expect(takeoverPlayer.locator("body")).not.toContainText("身份配置");
@@ -203,11 +207,13 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
     await expect(page.getByTestId("host-player").first()).toContainText("阿岚");
     await expect(takeoverPlayer.getByLabel("当前玩家").locator("> div").first()).toContainText("阿岚");
 
-    await page.locator('[data-testid="host-player"][data-nickname="阿岚"]').getByTitle("移除玩家").click();
+    await page.locator('[data-testid="host-player"][data-nickname="阿岚"]').getByLabel("移除玩家").click();
     await expect(playerTwo.getByRole("heading", { name: "已离开房间" })).toBeVisible();
     await expect(page.getByTestId("host-player")).toHaveCount(2);
 
+    await page.getByRole("button", { name: "邀请玩家" }).click();
     await page.getByRole("button", { name: "刷新二维码" }).click();
+    await page.getByRole("button", { name: "关闭邀请弹窗" }).click();
     const staleContext = await browser.newContext(deviceOptions(browser, devices["Pixel 7"]));
     const stalePlayer = await staleContext.newPage();
     try {
@@ -221,7 +227,7 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
 
     for (const nickname of ["林野", "青禾"]) {
       const count = await page.getByTestId("host-player").count();
-      await page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`).getByTitle("移除玩家").click({ force: true });
+      await page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`).getByLabel("移除玩家").click({ force: true });
       await expect(page.getByTestId("host-player")).toHaveCount(count - 1);
     }
     await expect(page.getByTestId("host-player")).toHaveCount(0);
@@ -309,7 +315,6 @@ test("configures a guard and renders its role artwork", async ({ browser, page }
     await page.getByLabel("守卫数量").fill("1");
     await page.getByLabel("猎人数量").fill("0");
     await page.getByLabel("白痴数量").fill("0");
-    await expect(page.getByTestId("configured-role-count")).toHaveText("3");
     await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
 
     page.on("dialog", (dialog) => dialog.accept());
@@ -344,7 +349,7 @@ test("configures a guard and renders its role artwork", async ({ browser, page }
     await expect(page.getByRole("heading", { name: "对局终止" })).toBeVisible();
     await page.getByRole("button", { name: "返回大厅调整" }).click();
     for (const nickname of ["林野", "阿岚", "青禾"]) {
-      await page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`).getByTitle("移除玩家").click();
+      await page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`).getByLabel("移除玩家").click();
     }
     await expect(page.getByTestId("host-player")).toHaveCount(0);
   } finally {
@@ -456,7 +461,7 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
   await page.getByRole("button", { name: "返回大厅调整" }).click();
   await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   for (let remaining = 5; remaining > 0; remaining -= 1) {
-    await page.getByTestId("host-player").last().getByTitle("移除玩家").click();
+    await page.getByTestId("host-player").last().getByLabel("移除玩家").click();
     await expect(page.getByTestId("host-player")).toHaveCount(remaining - 1);
   }
 });
@@ -537,8 +542,8 @@ test("three mobile players complete a full game and start a clean rematch", asyn
     await expectIdentityHidden(seer);
     await revealIdentity(seer);
     await expect(seer.getByRole("heading", { name: "选择一名玩家查验" })).toBeVisible();
-    const wolfNickname = ["林野", "阿岚", "青禾"][roles.indexOf("狼人")]!;
-    await seer.getByRole("button", { name: new RegExp(wolfNickname) }).click();
+    const wolfSeat = roles.indexOf("狼人") + 1;
+    await seer.getByRole("button", { name: `${wolfSeat} 号` }).click();
     await expect(page.getByRole("heading", { name: "天亮了" })).toBeVisible();
     await expect(page.locator("body")).not.toContainText("查验");
 
@@ -570,13 +575,16 @@ test("three mobile players complete a full game and start a clean rematch", asyn
       await expect(hostOrder.locator(".is-current")).toHaveClass(/player-orbit-seat/);
       await expect(page.locator(".host-stage-clock .phase-clock")).toBeVisible();
       const currentSeatNumber = Number.parseInt((await currentSeat.locator(".host-public-seat-number").textContent()) ?? "", 10);
-      const currentSeatLabel = String(currentSeatNumber).padStart(2, "0");
+      const currentSeatLabel = String(currentSeatNumber);
       const speaker = players[currentSeatNumber - 1];
       if (!speaker) throw new Error(`无法识别当前发言座位 ${currentSeatLabel}`);
 
       for (const player of players) {
         await expect(player.locator(".day-clock .phase-clock")).toBeVisible();
+        await expect(player.getByRole("button", { name: "打开公开发言记录" })).toBeVisible();
         if (player === speaker) {
+          await player.getByRole("button", { name: "打开公开发言记录" }).click();
+          await expect(player.getByRole("dialog", { name: "公开发言记录" })).toBeVisible();
           await expect(player.getByLabel("公开发言内容")).toBeVisible();
         } else {
           await expect(player.getByLabel("公开发言内容")).toHaveCount(0);
@@ -588,19 +596,16 @@ test("three mobile players complete a full game and start a clean rematch", asyn
         await speaker.getByLabel("公开发言内容").fill(publicChatTexts[0]!);
         await openHostControls(page);
         await page.getByRole("button", { name: "暂停", exact: true }).click();
-        await expect(speaker.getByRole("button", { name: "结束我的发言" })).toBeDisabled();
-        await expect(speaker.getByTitle("发送公开发言")).toBeDisabled();
+        await expect(speaker.getByLabel("发送公开发言")).toBeDisabled();
         await expect(otherSpeaker.getByLabel("公开发言内容")).toHaveCount(0);
         await page.getByRole("button", { name: "继续", exact: true }).click();
         await expect(speaker.getByLabel("公开发言内容")).toHaveValue(publicChatTexts[0]!);
-        await speaker.getByTitle("发送公开发言").click();
+        await speaker.getByLabel("发送公开发言").click();
         await expect(page.getByLabel("公开文字发言").locator(".chat-message")).toHaveCount(1);
         await expect(page.getByLabel("公开文字发言").locator(".chat-message").nth(0)).toContainText(publicChatTexts[0]!);
         await expect(page.getByLabel("公开文字发言")).toContainText(publicChatTexts[0]!);
-        for (const player of players) {
-          for (const text of publicChatTexts) {
-            await expect(player.getByLabel("白天公开聊天").getByText(text, { exact: true })).toBeVisible();
-          }
+        for (const text of publicChatTexts) {
+          await expect(speaker.getByLabel("白天公开聊天").getByText(text, { exact: true })).toBeVisible();
         }
 
         const history = speaker.getByRole("log", { name: "聊天记录" });
@@ -611,11 +616,25 @@ test("three mobile players complete a full game and start a clean rematch", asyn
         await expect(history).toBeFocused();
         await expect(history).toHaveCSS("outline-style", "solid");
         await speaker.keyboard.press("PageUp");
+        await speaker.getByLabel("关闭公开发言记录").click();
+        for (const player of players) {
+          if (player !== speaker) {
+            await player.getByRole("button", { name: "打开公开发言记录" }).click();
+          }
+          for (const text of publicChatTexts) {
+            await expect(player.getByLabel("白天公开聊天").getByText(text, { exact: true })).toBeVisible();
+          }
+          await player.getByLabel("关闭公开发言记录").click();
+        }
         await speaker.reload();
+        await speaker.getByRole("button", { name: "打开公开发言记录" }).click();
         await expect(speaker.getByLabel("公开发言内容")).toBeVisible();
         for (const text of publicChatTexts) {
           await expect(speaker.getByLabel("白天公开聊天").getByText(text, { exact: true })).toBeVisible();
         }
+        await speaker.getByLabel("关闭公开发言记录").click();
+      } else {
+        await speaker.getByLabel("关闭公开发言记录").click();
       }
 
       await speaker.getByRole("button", { name: "结束我的发言" }).click();

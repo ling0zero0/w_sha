@@ -1,8 +1,9 @@
 /* 月下村庄：场景舞台、公共篇章与玩家邀请函。放在旧视觉层之后。 */
 .host-shell .lobby-scene {
   position: fixed;
-  background-image: linear-gradient(180deg, rgba(6, 12, 21, 0.72), #080e17 90%), var(--scene-panorama);
+  background-image: linear-gradient(180deg, rgba(6, 12, 21, 0.5), rgba(8, 14, 23, 0.94) 92%), var(--scene-panorama);
   background-position: center top;
+  background-size: cover;
 }
 .host-shell .lobby-workspace {
   padding-top: 28px;
@@ -110,7 +111,7 @@
 }
 .host-shell .lobby-grid {
   min-height: 0;
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   margin-bottom: 24px;
 }
@@ -165,9 +166,10 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   gap: 8px 12px;
-  border: 1px solid rgba(184, 196, 210, 0.16);
-  border-radius: var(--shape-panel-radius);
-  background: linear-gradient(145deg, rgba(184, 196, 210, 0.06), transparent), var(--surface-stage-soft);
+  border: 1px solid rgba(184, 196, 210, 0.2);
+  border-radius: var(--shape-card-radius);
+  background: linear-gradient(150deg, rgba(184, 196, 210, 0.08), rgba(10, 18, 28, 0.86) 55%), var(--surface-stage-soft);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.05);
 }
 .host-shell .seat-number {
   grid-row: span 2;
@@ -180,7 +182,7 @@
   font-family: var(--font-number);
   font-size: var(--type-seat-size);
   font-weight: var(--type-body-weight);
-  color: var(--candle-300);
+  color: var(--text-secondary);
 }
 .host-shell .roster-row .presence {
   grid-column: 2;
@@ -198,8 +200,8 @@
 }
 .host-shell .roster-row.is-dead {
   border-style: dashed;
-  opacity: 0.58;
-  filter: grayscale(0.45);
+  opacity: 0.9;
+  filter: none;
   background: rgba(8, 14, 23, 0.75);
 }
 .host-shell .roster-row.is-dead .seat-number {
@@ -353,7 +355,7 @@
   border-color: var(--stage-border);
 }
 .player-shell:not(.day-shell) .mobile-roster > div > span {
-  color: var(--candle-300);
+  color: var(--text-primary);
 }
 .player-shell:not(.day-shell) .mobile-roster > div.is-self {
   background: rgba(237, 198, 136, 0.08);
@@ -379,6 +381,11 @@
 }
 .player-shell.day-shell {
   --scene-scrim: linear-gradient(180deg, rgba(18, 25, 30, 0.2), rgba(240, 233, 221, 0.95) 45%, #f0e9dd);
+  display: flex;
+  flex-direction: column;
+}
+.player-shell.day-shell .day-flow {
+  flex: 1 0 auto;
 }
 .player-shell.day-shell .day-flow {
   padding-top: 24px;

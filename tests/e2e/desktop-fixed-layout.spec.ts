@@ -24,7 +24,7 @@ async function assertPageFitsViewport(page: Page): Promise<void> {
 
 async function assertLobbyPanelsInsideViewport(page: Page): Promise<void> {
   const rects = await page.evaluate(() => {
-    const selectors = [".join-station", ".roster", ".role-configuration"];
+    const selectors = [".roster", ".role-configuration"];
     return {
       viewportHeight: window.innerHeight,
       panels: selectors.map((selector) => {

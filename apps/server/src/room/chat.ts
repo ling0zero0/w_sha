@@ -2,7 +2,7 @@ import { findPlayer } from "./state.js";
 import { roomFailures as failures } from "../room-failures.js";
 import { canSendPublicChat } from "./day-procedure.js";
 import { getActiveWolf } from "./night-resolution.js";
-import { toNightCandidate, type ChatHistoryReader, type GameState } from "./state.js";
+import { toNightCandidate, type ChatHistoryReader, type GameState, type InternalPlayer } from "./state.js";
 import type { ChatMessage, ChatSendRequest, ChatChannel, PlayerId, RoomActionResult } from "@werewolf/shared";
 import { isWolfRole } from "@werewolf/shared";
 import { randomUUID } from "node:crypto";
@@ -66,11 +66,25 @@ export function sendChat(state: GameState, playerId: PlayerId, input: ChatSendRe
     content = input.content;
   }
 
+  const message = appendPlayerChatMessage(state, player, input.channel, content, now);
+  if (!message) return failures.invalidPhaseControl();
+  player.lastChatMessageAtMs = now.getTime();
+  return { ok: true, data: message };
+}
+
+export function appendPlayerChatMessage(
+  state: GameState,
+  player: InternalPlayer,
+  channel: ChatChannel,
+  content: ChatMessage["content"],
+  now: Date
+): ChatMessage | null {
+  if (!state.gameSessionId) return null;
   const nextSequence = state.chatSequence + 1;
   const message: ChatMessage = {
     id: randomUUID(),
     sequence: nextSequence,
-    channel: input.channel,
+    channel,
     day: state.dayNumber,
     phase: state.phase,
     sender: {
@@ -82,14 +96,12 @@ export function sendChat(state: GameState, playerId: PlayerId, input: ChatSendRe
     content,
     createdAt: now.toISOString()
   };
-  if (!state.gameSessionId) return failures.invalidPhaseControl();
   state.chatPersistence?.appendMessage(state.gameSessionId, message);
   state.chatSequence = nextSequence;
   state.chatMessages.push(message);
   state.chatMessages = state.chatMessages.slice(-300);
-  player.lastChatMessageAtMs = now.getTime();
   state.revision += 1;
-  return { ok: true, data: message };
+  return message;
 }
 
 export function getChannelMessages(state: GameState, channel: ChatChannel): ChatMessage[] {

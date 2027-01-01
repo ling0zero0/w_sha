@@ -61,7 +61,7 @@ export function applyWhiteWolfKingExplosion(state: GameState, submission: DaySki
   recordDeathCause(state, target.id, "self-explode");
   recordGameEvent(state, "death", `${actor.number} 号自爆，带走 ${target.number} 号`);
   const targetFaction = isWolfRole(target.role) ? "狼人阵营" : "好人阵营";
-  appendSystemMessage(state, `白狼王 ${actor.number} 号${actor.nickname}自爆并带走 ${target.number} 号${target.nickname}，目标为${targetFaction}`);
+  appendSystemMessage(state, `白狼王 ${actor.number} 号自爆并带走 ${target.number} 号，目标为${targetFaction}`);
   startNextNight(state);
   evaluateWinner(state);
 }
@@ -75,7 +75,7 @@ export function applyKnightDuel(state: GameState, submission: DaySkillSubmission
     target.alive = false;
     recordDeathCause(state, target.id, "duel");
     recordGameEvent(state, "death", `${actor.number} 号决斗 ${target.number} 号，目标为狼人并死亡`);
-    appendSystemMessage(state, `骑士 ${actor.number} 号${actor.nickname}发动决斗，${target.number} 号${target.nickname}为狼人并死亡`);
+    appendSystemMessage(state, `骑士 ${actor.number} 号发动决斗，${target.number} 号为狼人并死亡`);
     startNextNight(state);
     evaluateWinner(state);
     return;
@@ -84,7 +84,7 @@ export function applyKnightDuel(state: GameState, submission: DaySkillSubmission
   actor.alive = false;
   recordDeathCause(state, actor.id, "duel");
   recordGameEvent(state, "death", `${actor.number} 号决斗 ${target.number} 号，目标为好人，骑士死亡`);
-  appendSystemMessage(state, `骑士 ${actor.number} 号${actor.nickname}发动决斗，${target.number} 号${target.nickname}为好人，骑士死亡`);
+  appendSystemMessage(state, `骑士 ${actor.number} 号发动决斗，${target.number} 号为好人，骑士死亡`);
   reconcileUnavailableSpeaker(state, actor.id);
   evaluateWinner(state);
 }

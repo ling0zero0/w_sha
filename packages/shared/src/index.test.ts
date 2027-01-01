@@ -108,6 +108,7 @@ describe("shared transport schemas", () => {
     expect(Object.keys(view)).not.toContain("joinToken");
     expect(view.chatMode).toBe("ordered");
     expect(view.revealedIdiotId).toBeNull();
+    expect(view.revealedHunterId).toBeNull();
     expect(view.roleConfiguration).toEqual({
       wolf: 0,
       villager: 0,

@@ -45,7 +45,7 @@ test("capture the village stage, invitations and occupied seats", async ({ brows
     for (const nickname of ["月下旅人", "烛火旅人", "钟楼守夜人"]) {
       const row = page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`);
       if (await row.count()) {
-        await row.getByTitle("移除玩家").click();
+        await row.getByLabel("移除玩家").click();
         await expect(row).toHaveCount(0);
       }
     }

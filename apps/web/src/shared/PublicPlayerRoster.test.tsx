@@ -53,11 +53,48 @@ describe("PublicPlayerRoster", () => {
   it("uses only public player metadata during the game", () => {
     const html = renderToStaticMarkup(<PublicPlayerRoster players={[human, bot, otherHuman]} selfId={humanId} phase="day-speech" />);
 
-    expect(html).toContain("Alice");
-    expect(html).toContain("小灰");
+    expect(html).not.toContain("Alice");
+    expect(html).not.toContain("小灰");
+    expect(html).not.toContain("Bob");
+    expect(html).toContain("1 号");
+    expect(html).toContain("2 号");
+    expect(html).toContain("3 号");
     expect(html).toContain("存活");
     expect(html).not.toContain("村民");
     expect(html).not.toContain("狼人");
+  });
+
+  it("overlays a microphone badge on the current speaker avatar", () => {
+    const html = renderToStaticMarkup(
+      <PublicPlayerRoster players={[human, bot]} selfId={humanId} phase="day-speech" layout="table" currentSpeakerId={bot.id as PlayerId} />
+    );
+
+    expect(html).toContain("player-table-seat is-current");
+    expect(html).toContain('class="player-table-mic"');
+    expect(html.match(/class="player-table-mic"/g)).toHaveLength(1);
+  });
+
+  it("does not show the microphone or current-speaker highlight on a dead last-words speaker", () => {
+    const deadSpeaker = { ...bot, alive: false };
+    const html = renderToStaticMarkup(
+      <PublicPlayerRoster players={[human, deadSpeaker]} selfId={humanId} phase="last-words" layout="table" currentSpeakerId={deadSpeaker.id as PlayerId} />
+    );
+
+    expect(html).not.toContain("player-table-mic");
+    expect(html).not.toContain("is-current");
+    expect(html).toContain("is-dead");
+  });
+
+  it("uses only the death claws on dead table seats without a visible 死亡 label", () => {
+    const deadPlayer = { ...bot, alive: false };
+    const html = renderToStaticMarkup(
+      <PublicPlayerRoster players={[human, deadPlayer]} selfId={humanId} phase="day-speech" layout="table" />
+    );
+
+    expect(html).toContain("player-table-claws");
+    expect(html).not.toContain("player-table-tag is-dead");
+    expect(html).not.toContain(">死亡<");
+    expect(html).toContain('class="sr-only">已死亡</span>');
   });
 
   it("renders private role hints only for the relevant seats on the table layout", () => {
@@ -78,6 +115,23 @@ describe("PublicPlayerRoster", () => {
     expect(html).not.toContain("Alice");
     expect(html).not.toContain("小灰");
     expect(html).not.toContain("Bob");
+  });
+
+  it("adapts seat spacing density to the player count", () => {
+    const manyPlayers = Array.from({ length: 12 }, (_, index) => ({
+      ...human,
+      id: `player-${index + 1}` as PlayerId,
+      number: index + 1
+    }));
+    const crowdedPlayers = Array.from({ length: 18 }, (_, index) => ({
+      ...human,
+      id: `crowded-${index + 1}` as PlayerId,
+      number: index + 1
+    }));
+
+    expect(renderToStaticMarkup(<PublicPlayerRoster players={[human, bot, otherHuman]} selfId={humanId} phase="day-speech" layout="table" />)).toContain("is-spacious");
+    expect(renderToStaticMarkup(<PublicPlayerRoster players={manyPlayers} selfId={humanId} phase="day-speech" layout="table" />)).toContain("is-standard");
+    expect(renderToStaticMarkup(<PublicPlayerRoster players={crowdedPlayers} selfId={humanId} phase="day-speech" layout="table" />)).toContain("is-compact");
   });
 
   it("keeps dead players in the two-column roster with a visible death marker", () => {

@@ -409,6 +409,16 @@ describe("lobby room", () => {
       ok: true,
       data: { wolfAction: { target: wolves[0]!.selfId, confirmed: false } }
     });
+    expect(room.getPlayerView(wolves[0]!.selfId)?.wolfAction?.messages).toEqual([
+      expect.objectContaining({
+        content: {
+          kind: "target-suggestion",
+          target: expect.objectContaining({ id: wolves[0]!.selfId })
+        }
+      })
+    ]);
+    room.selectWolfTarget(wolves[0]!.selfId, wolves[0]!.selfId);
+    expect(room.getPlayerView(wolves[0]!.selfId)?.wolfAction?.messages).toHaveLength(1);
     expect(room.confirmWolfVote(wolves[0]!.selfId, true)).toMatchObject({
       ok: true,
       data: { wolfAction: { confirmed: true, locked: false } }
@@ -639,6 +649,27 @@ describe("lobby room", () => {
     const restoredSnapshot = restored.createSnapshot();
     expect(restored.shootAsHunter(hunter.selfId, wolf.selfId)).toMatchObject({ ok: false, code: "INVALID_NIGHT_ACTION" });
     expect(restored.createSnapshot()).toEqual(restoredSnapshot);
+  });
+
+  it("publicly reveals a dead hunter in host and player views without exposing other roles", () => {
+    const { room, views } = startConfiguredRoom({ wolf: 1, villager: 2, seer: 0, witch: 0, hunter: 1 }, ["林野", "阿岚", "青禾", "南星"]);
+    const wolf = views.find((view) => view.privateRole?.role === "wolf")!;
+    const hunter = views.find((view) => view.privateRole?.role === "hunter")!;
+
+    expect(room.getHostView().revealedHunterId).toBeNull();
+    expect(room.getPlayerView(wolf.selfId)?.revealedHunterId).toBeNull();
+    expect(room.correctPlayerLife(hunter.selfId, false)).toMatchObject({ ok: true });
+    expect(room.getHostView().revealedHunterId).toBe(hunter.selfId);
+    expect(room.getPlayerView(wolf.selfId)?.revealedHunterId).toBe(hunter.selfId);
+    expect(room.getPlayerView(hunter.selfId)?.revealedHunterId).toBe(hunter.selfId);
+    expect(room.getHostView().players.every((player) => !("role" in player))).toBe(true);
+
+    const restored = new LobbyRoom({
+      localAddress: "192.168.1.20",
+      webPort: 5173,
+      snapshot: room.createSnapshot()
+    });
+    expect(restored.getHostView().revealedHunterId).toBe(hunter.selfId);
   });
 
   it("does not let a poisoned hunter shoot", () => {
@@ -943,6 +974,47 @@ describe("lobby room", () => {
     });
     room.submitWitchAction(witch.selfId, { action: "none" });
     expect(room.getHostView().dawnResult).toEqual({ deaths: [] });
+  });
+
+  it("requires every online wolf to confirm the same target before locking", () => {
+    const room = createRoom();
+    const sessions = ["林野", "阿岚", "青禾", "南星", "石川", "云舒"].map((nickname, index) =>
+      room.join({ roomCode: "123456", joinToken: token, nickname }, `socket-${index}`)
+    );
+    if (sessions.some((session) => !session.ok)) throw new Error("test setup failed");
+    room.updateRoleConfiguration({ wolf: 3, villager: 1, seer: 1, witch: 1 });
+    room.startGame();
+    for (const session of sessions) {
+      if (!session.ok) throw new Error("test setup failed");
+      room.confirmRole(session.data.lobby.selfId);
+    }
+    const views = sessions.map((session) => {
+      if (!session.ok) throw new Error("test setup failed");
+      return room.getPlayerView(session.data.lobby.selfId)!;
+    });
+    const wolves = views.filter((view) => view.privateRole?.role === "wolf");
+    const villager = views.find((view) => view.privateRole?.role === "villager")!;
+    expect(wolves).toHaveLength(3);
+
+    room.selectWolfTarget(wolves[0]!.selfId, villager.selfId);
+    room.confirmWolfVote(wolves[0]!.selfId, true);
+    room.selectWolfTarget(wolves[1]!.selfId, villager.selfId);
+    room.confirmWolfVote(wolves[1]!.selfId, true);
+    expect(room.getPlayerView(wolves[0]!.selfId)?.wolfAction).toMatchObject({ locked: false, rejected: false });
+
+    room.selectWolfTarget(wolves[2]!.selfId, "no-kill");
+    expect(room.confirmWolfVote(wolves[2]!.selfId, true)).toMatchObject({
+      ok: true,
+      data: { wolfAction: { locked: false, rejected: true, target: null, confirmed: false } }
+    });
+    for (const wolf of wolves) {
+      expect(room.getPlayerView(wolf.selfId)?.wolfAction).toMatchObject({
+        locked: false,
+        rejected: true,
+        target: null,
+        confirmed: false
+      });
+    }
   });
 
   it("keeps rate-limited wolf chat private and restores it on reconnect", () => {

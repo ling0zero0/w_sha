@@ -14,23 +14,24 @@ type Props = {
   nightStage: HostLobbyView["nightStage"];
   verdict: string | null;
   targetNumber: number | null;
+  audio?: boolean;
 };
 
-export function HostStageCues({ connected, phase, nightStage, verdict, targetNumber }: Props) {
+export function HostStageCues({ connected, phase, nightStage, verdict, targetNumber, audio = true }: Props) {
   const [state, setState] = useState(initialHostCueState);
   const previousAudioStage = useRef<{ connected: boolean; phase: RoomPhase | null; nightStage: HostLobbyView["nightStage"] } | null>(null);
 
   useEffect(() => {
     const previous = previousAudioStage.current;
     previousAudioStage.current = { connected, phase, nightStage };
-    if (!connected || !previous?.connected) return;
+    if (!audio || !connected || !previous?.connected) return;
     if (previous.phase !== phase) {
       if (phase === "day-vote") stageAudio.playSfx("gavel");
       else if (phase === "exile-result") stageAudio.playSfx("death");
     } else if (phase === "first-night" && previous.nightStage === "wolf" && nightStage && nightStage !== "wolf") {
       stageAudio.playSfx("creature");
     }
-  }, [connected, phase, nightStage]);
+  }, [audio, connected, phase, nightStage]);
 
   useLayoutEffect(() => {
     const preference = window.matchMedia(reducedMotion);

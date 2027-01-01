@@ -14,8 +14,11 @@
   justify-content: space-between;
   gap: var(--space-2);
   color: var(--muted);
-  font-size: var(--type-caption-size);
-  line-height: 1.6;
+  font-family: var(--type-note-family);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-note-weight);
+  line-height: var(--type-note-leading);
+  letter-spacing: var(--type-note-tracking);
 }
 .bot-profile-help p {
   flex: 1 1 150px;
@@ -28,12 +31,15 @@
   gap: var(--space-2);
   min-height: 44px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--edge-gold);
+  border: 1px solid var(--button-secondary-border);
   border-radius: var(--shape-control-radius);
-  background: rgba(227, 184, 95, 0.08);
-  color: var(--candle-300);
+  background: var(--button-secondary-bg);
+  color: var(--button-secondary-text);
+  font-family: var(--type-label-family);
   font-size: var(--type-label-size);
-  font-weight: 700;
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-leading);
+  letter-spacing: var(--type-label-tracking);
   white-space: nowrap;
   text-decoration: none;
   transition:
@@ -43,8 +49,8 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .bot-manage-button:hover {
-    border-color: var(--amber);
-    background: rgba(227, 184, 95, 0.14);
+    border-color: var(--button-secondary-border-hover);
+    background: var(--button-secondary-bg-hover);
     color: var(--text-primary);
   }
 }
@@ -197,7 +203,6 @@ button:enabled:active {
 .role-reveal-state > .role-artwork,
 .role-configuration,
 .role-confirmation-panel,
-.wolf-action-panel,
 .night-role-panel,
 .hunter-action-panel,
 .day-vote-panel,

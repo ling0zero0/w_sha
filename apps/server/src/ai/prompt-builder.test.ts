@@ -49,6 +49,7 @@ function createView(): PlayerLobbyView {
     ],
     chatMode: "ordered",
     revealedIdiotId: null,
+    revealedHunterId: null,
     privateRole: {
       role: "villager",
       confirmed: true,

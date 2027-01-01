@@ -157,9 +157,6 @@ export function HostBotControls({
             <Bot size={16} aria-hidden="true" />
             规则机器人补位
           </strong>
-          <small className="bot-quick-fill-summary">
-            目标 {targetPlayerCount} 人 · 已入座 {seatedCount} 人
-          </small>
         </div>
         <div className="bot-quick-fill-actions">
           <button className="icon-command" type="button" data-testid="quick-fill-bots" aria-label="一键补规则机器人" disabled={!canFill} onClick={fillToTarget}>
@@ -180,20 +177,20 @@ export function HostBotControls({
             <ChevronDown size={16} aria-hidden="true" className="bot-add-trigger-chevron" />
           </button>
         </div>
-        <p
-          className={atTarget ? "bot-quick-fill-status sr-only" : "bot-quick-fill-status"}
-          role="status"
-          aria-live="polite"
-          data-testid="quick-fill-status"
-        >
-          {!connected
-            ? "连接已断开，恢复后可补位。"
-            : shortfall === 0
-              ? seatedCount > targetPlayerCount
+        {!connected || shortfall === 0 ? (
+          <p
+            className={atTarget ? "bot-quick-fill-status sr-only" : "bot-quick-fill-status"}
+            role="status"
+            aria-live="polite"
+            data-testid="quick-fill-status"
+          >
+            {!connected
+              ? "连接已断开，恢复后可补位。"
+              : seatedCount > targetPlayerCount
                 ? "席位已超过目标人数。"
-                : "席位已满足目标人数。"
-              : `将一次补入 ${shortfall} 个规则机器人（不调用 AI）。`}
-        </p>
+                : "席位已满足目标人数。"}
+          </p>
+        ) : null}
       </section>
       {open
         ? (() => {

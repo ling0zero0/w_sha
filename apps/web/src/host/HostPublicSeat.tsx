@@ -1,4 +1,5 @@
 import { Check, Clock, Mic } from "lucide-react";
+import { DeathClaws } from "../shared/DeathClaws";
 
 type HostPublicSeatProps = {
   number: number;
@@ -29,9 +30,7 @@ export function HostPublicSeat({ number, alive, isSpeaker, identityConfirmed, vo
     >
       {!alive ? (
         <div className="host-public-seat-claws" aria-hidden="true">
-          <svg viewBox="0 0 200 90" preserveAspectRatio="none" fill="currentColor" focusable="false">
-            <path d="M30 86Q53 48 99 7Q70 44 47 75ZM70 89Q94 49 142 6Q104 55 86 78ZM113 89Q142 46 186 8Q153 52 130 78Z" />
-          </svg>
+          <DeathClaws />
         </div>
       ) : null}
       <span className="host-public-seat-number">{number}</span>

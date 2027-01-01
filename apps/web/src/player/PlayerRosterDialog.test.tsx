@@ -61,9 +61,12 @@ describe("player roster dialog", () => {
     expect(html).toContain('aria-modal="true"');
     expect(html).toContain("当前玩家");
     expect(html).toContain("已确认 1 / 3");
-    expect(html).toContain("林野");
-    expect(html).toContain("阿岚");
-    expect(html).toContain("青禾");
+    expect(html).toContain("1 号");
+    expect(html).toContain("2 号");
+    expect(html).toContain("3 号");
+    expect(html).not.toContain("林野");
+    expect(html).not.toContain("阿岚");
+    expect(html).not.toContain("青禾");
     expect(html).toContain("死亡");
     expect(html).not.toContain("预言家");
     expect(html).not.toContain("狼人");

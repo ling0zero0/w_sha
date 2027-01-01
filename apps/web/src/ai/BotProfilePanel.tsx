@@ -40,7 +40,7 @@ export function BotProfilePanel({ profiles, models, client, onChanged }: BotProf
             <span>{profiles.length}</span>
             <strong>机器人档案</strong>
           </div>
-          <button type="button" className="ai-icon-button" aria-label="新建机器人档案" title="新建机器人档案" onClick={() => setSelectedId("new")}>
+          <button type="button" className="ai-icon-button" aria-label="新建机器人档案" onClick={() => setSelectedId("new")}>
             <Plus size={18} aria-hidden="true" />
           </button>
         </div>
@@ -140,7 +140,6 @@ function BotProfileForm({
             type="button"
             className="ai-icon-button ai-delete-button"
             aria-label="删除机器人档案"
-            title="删除机器人档案"
             disabled={saving}
             onClick={() => void remove()}
           >

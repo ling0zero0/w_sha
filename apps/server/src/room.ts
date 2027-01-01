@@ -45,7 +45,7 @@ import {
   type WolfVoteTarget
 } from "@werewolf/shared";
 import { randomInt, randomUUID } from "node:crypto";
-import { getChatHistory, sendChat } from "./room/chat.js";
+import { appendPlayerChatMessage, getChatHistory, sendChat } from "./room/chat.js";
 import {
   applyKnightDuel,
   applyWhiteWolfKingExplosion,
@@ -577,15 +577,25 @@ export class LobbyRoom {
     return this.commitPlayerView(playerId);
   }
 
-  selectWolfTarget(playerId: PlayerId, target: WolfVoteTarget): RoomActionResult<PlayerLobbyView> {
+  selectWolfTarget(playerId: PlayerId, target: WolfVoteTarget, now = new Date()): RoomActionResult<PlayerLobbyView> {
     const player = getActiveWolf(this.state, playerId);
     if (!player) return failures.invalidNightAction();
     if (this.state.wolfVoteLocked) return failures.nightActionLocked();
     if (target !== null && target !== "no-kill" && !isLivePlayer(findPlayer(this.state, target))) return failures.playerNotFound();
 
+    const previousTarget = player.wolfVoteTarget;
     player.wolfVoteTarget = target;
     player.wolfVoteConfirmed = false;
     this.state.wolfVoteRejected = false;
+    if (target !== previousTarget) {
+      const suggestion =
+        target === "no-kill"
+          ? ({ kind: "quick", code: "no-kill" } as const)
+          : target === null
+            ? null
+            : ({ kind: "target-suggestion", target: toNightCandidate(this.state, target)! } as const);
+      if (suggestion) appendPlayerChatMessage(this.state, player, "wolf-private", suggestion, now);
+    }
     return this.commitPlayerView(playerId);
   }
 

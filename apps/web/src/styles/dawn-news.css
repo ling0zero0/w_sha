@@ -150,10 +150,21 @@
 }
 
 .dawn-news-seat.is-dead {
-  border-color: #8e9498;
-  background: radial-gradient(circle at 35% 28%, #5a6064, #3a3f42 72%);
-  color: #d3d7d9;
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(223, 119, 106, 0.5);
+  background: radial-gradient(circle at 35% 28%, rgba(72, 34, 34, 0.72), rgba(11, 17, 26, 0.96) 72%);
+  color: var(--candle-300);
   box-shadow: none;
+}
+.dawn-news-seat-claws {
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0.88;
+}
+.dawn-news-seat-claws ~ span {
+  position: relative;
+  z-index: 3;
 }
 
 .dawn-news-seat.is-dead > span {

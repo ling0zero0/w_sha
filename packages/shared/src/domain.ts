@@ -90,7 +90,8 @@ export const lobbyViewBaseSchema = z.object({
   revision: z.number().int().nonnegative(),
   players: z.array(lobbyPlayerSchema),
   chatMode: chatModeSchema,
-  revealedIdiotId: playerIdSchema.nullable().default(null)
+  revealedIdiotId: playerIdSchema.nullable().default(null),
+  revealedHunterId: playerIdSchema.nullable().default(null)
 });
 
 export const takeoverRequestSchema = z.object({

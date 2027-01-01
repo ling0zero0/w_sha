@@ -56,6 +56,20 @@ describe("GameOverPanel", () => {
     expect(html).not.toContain("夜色吞没了最后的火光");
   });
 
+  it("puts rematch actions before the folded final identities and records", () => {
+    const result: NonNullable<GameResult> = {
+      outcome: "good-win",
+      revealedPlayers: [{ id: "player-1", number: 1, nickname: "林野", role: "villager", alive: true, departed: false }],
+      records: []
+    };
+    const html = renderToStaticMarkup(
+      <GameOverPanel result={result} publicMessages={[]} hostActions={{ playAgain: vi.fn(), returnToLobby: vi.fn() }} />
+    );
+
+    expect(html.indexOf("game-over-actions")).toBeLessThan(html.indexOf("revealed-roles-block"));
+    expect(html).toContain('<details class="game-over-block revealed-roles-block" open="">');
+  });
+
   it("does not count a departed player among the final active factions", () => {
     const result: NonNullable<GameResult> = {
       outcome: "good-win",

@@ -32,7 +32,7 @@ export function ProviderPanel({ providers, models, client, onChanged }: Provider
             <span>{providers.length}</span>
             <strong>服务连接</strong>
           </div>
-          <button type="button" className="ai-icon-button" aria-label="新建服务连接" title="新建服务连接" onClick={() => setSelectedId("new")}>
+          <button type="button" className="ai-icon-button" aria-label="新建服务连接" onClick={() => setSelectedId("new")}>
             <Plus size={18} aria-hidden="true" />
           </button>
         </div>
@@ -155,7 +155,6 @@ function ProviderForm({
             type="button"
             className="ai-icon-button ai-delete-button"
             aria-label="删除服务连接"
-            title="删除服务连接"
             disabled={saving || testing}
             onClick={() => void remove()}
           >

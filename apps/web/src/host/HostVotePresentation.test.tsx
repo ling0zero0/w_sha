@@ -21,7 +21,7 @@ describe("host stage ceremonies", () => {
     const html = renderToStaticMarkup(<HostVoteVerdict targetNumber={2} />);
     expect(html).toContain("host-verdict-gavel");
     expect(html).toContain("host-verdict-ripple");
-    expect(html).toContain("<strong>02</strong>");
+    expect(html).toContain("<strong>2</strong>");
     expect(html).toContain("号被放逐");
   });
 

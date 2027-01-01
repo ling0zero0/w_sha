@@ -4,7 +4,7 @@
   aspect-ratio: 3 / 4;
   margin: 20px auto 18px;
   overflow: hidden;
-  border: 1px solid rgba(184, 196, 210, 0.44);
+  border: 0;
   border-radius: var(--shape-card-radius);
   background: var(--night-900);
   box-shadow:
@@ -143,6 +143,7 @@
   width: 100%;
   height: 100%;
   margin: 0;
+  border: 0;
   animation: none;
 }
 .private-identity-gate:not(:has(.privacy-card-back)) {

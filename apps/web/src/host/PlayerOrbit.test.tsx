@@ -45,7 +45,7 @@ describe("PlayerOrbit", () => {
     expect(html).toContain("--vote-route-delay:0ms");
     expect(html).toContain("--vote-route-delay:50ms");
     expect(html).toMatch(/class="vote-arrow-shaft" d="M[^\"]+ Q/);
-    expect(html).toContain('class="vote-orbit-guide"');
+    expect(html).not.toContain('class="vote-orbit-guide"');
     expect(html).toContain('class="vote-arrowhead"');
     expect(html).toContain('pathLength="1"');
   });

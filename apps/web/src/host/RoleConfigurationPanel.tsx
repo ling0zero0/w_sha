@@ -1,6 +1,7 @@
-import { Play, ShieldCheck, Skull, Sparkles, Users } from "lucide-react";
-import type { NormalizedRoleConfiguration, RoleConfiguration, StartReadiness, WinCondition } from "@werewolf/shared";
+import { Play, ShieldCheck, Skull, Sparkles, Users, X } from "lucide-react";
+import type { NormalizedRoleConfiguration, RoleConfiguration, StartReadiness, StartReadinessIssue, WinCondition } from "@werewolf/shared";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { MIN_RECOMMENDED_PLAYER_COUNT, normalizeTargetPlayerCount, QUICK_START_TARGET_OPTIONS, recommendedRoleConfiguration } from "./quick-start";
 import { TargetCountSelect } from "./TargetCountSelect";
 import "./quick-start.css";
@@ -36,6 +37,21 @@ function normalizeConfiguration(configuration: RoleConfiguration): NormalizedRol
   };
 }
 
+export function readinessIssueGuidance(issue: StartReadinessIssue, readiness: Pick<StartReadiness, "participantCount" | "configuredRoleCount">): string {
+  switch (issue.code) {
+    case "WOLF_REQUIRED":
+      return "至少需要 1 名狼人";
+    case "VILLAGER_REQUIRED":
+      return "至少需要 1 名村民";
+    case "GOD_REQUIRED":
+      return "至少需要 1 名神职";
+    case "ROLE_TOTAL_MISMATCH":
+      return `人数不一致：身份总数 ${readiness.configuredRoleCount}，参赛人数 ${readiness.participantCount}`;
+    default:
+      return issue.message;
+  }
+}
+
 export function RoleConfigurationPanel({
   configuration,
   readiness,
@@ -54,11 +70,22 @@ export function RoleConfigurationPanel({
   onStart: () => void;
 }) {
   const [draft, setDraft] = useState(() => normalizeConfiguration(configuration));
+  const [issuesOpen, setIssuesOpen] = useState(false);
   const winCondition: WinCondition = configuration.winCondition ?? "slaughter-side";
+  const showIssues = issuesOpen && readiness.issues.length > 0;
 
   useEffect(() => {
     setDraft(normalizeConfiguration(configuration));
   }, [configuration]);
+
+  useEffect(() => {
+    if (!showIssues) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setIssuesOpen(false);
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [showIssues]);
 
   const targetOptions = [...new Set([...QUICK_START_TARGET_OPTIONS, targetPlayerCount, readiness.participantCount])]
     .filter((value) => value >= MIN_RECOMMENDED_PLAYER_COUNT)
@@ -83,7 +110,6 @@ export function RoleConfigurationPanel({
     <section id="game-setup" className="role-configuration" aria-labelledby="role-configuration-title" tabIndex={-1}>
       <div className="role-configuration-heading">
         <div>
-          <p className="step-label">第 3 步 · 开始游戏</p>
           <div className="section-title">
             <span className="section-icon">
               <ShieldCheck size={19} aria-hidden="true" />
@@ -93,9 +119,15 @@ export function RoleConfigurationPanel({
             </div>
           </div>
         </div>
-        <span className={readiness.ready ? "readiness-ready" : "readiness-blocked"} data-testid="start-readiness">
+        <button
+          type="button"
+          className={readiness.ready ? "readiness-ready" : "readiness-blocked"}
+          data-testid="start-readiness"
+          disabled={readiness.ready || !connected}
+          onClick={() => setIssuesOpen(true)}
+        >
           {readiness.ready ? "可开局" : "待调整"}
-        </span>
+        </button>
       </div>
 
       <div className="quick-start-primary">
@@ -106,7 +138,6 @@ export function RoleConfigurationPanel({
         </div>
         <div className="quick-start-primary-controls">
           <div className="quick-start-target">
-            <span>目标</span>
             <TargetCountSelect
               testId="quick-start-target"
               ariaLabel="快速开局目标人数"
@@ -204,31 +235,50 @@ export function RoleConfigurationPanel({
         </div>
       </div>
 
-      <div className="readiness-summary">
-        <span>
-          参赛人数 <strong data-testid="participant-count">{readiness.participantCount}</strong>
-        </span>
-        <span>
-          身份总数 <strong data-testid="configured-role-count">{readiness.configuredRoleCount}</strong>
-        </span>
-      </div>
-
-      {readiness.issues.length > 0 ? (
-        <ul className="readiness-issues" aria-label="开局阻塞原因">
-          {readiness.issues.map((issue) => (
-            <li key={issue.code}>{issue.message}</li>
-          ))}
-        </ul>
-      ) : null}
       <button
-        className="start-game-button"
+        className={`start-game-button${readiness.ready ? "" : " is-blocked"}`}
         type="button"
-        disabled={!connected || !readiness.ready}
-        onClick={() => window.confirm("开始后将锁定名单并随机分配身份，确定开始吗？") && onStart()}
+        disabled={!connected}
+        onClick={() => {
+          if (!readiness.ready) {
+            setIssuesOpen(true);
+            return;
+          }
+          if (window.confirm("开始后将锁定名单并随机分配身份，确定开始吗？")) onStart();
+        }}
       >
         <Play size={17} aria-hidden="true" />
         开始游戏
       </button>
+      {showIssues && (() => {
+        const modal = (
+        <div className="readiness-modal-backdrop" role="presentation" onClick={() => setIssuesOpen(false)}>
+          <div
+            className="readiness-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="readiness-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="readiness-modal-head">
+              <h3 id="readiness-modal-title">入夜之前</h3>
+              <button type="button" className="readiness-modal-close" aria-label="关闭" onClick={() => setIssuesOpen(false)}>
+                <X size={16} aria-hidden="true" />
+              </button>
+            </header>
+            <ul className="readiness-modal-list" aria-label="开局阻塞原因">
+              {readiness.issues.map((issue) => (
+                <li key={issue.code}>{readinessIssueGuidance(issue, readiness)}</li>
+              ))}
+            </ul>
+            <button type="button" className="readiness-modal-confirm" onClick={() => setIssuesOpen(false)}>
+              返回配置
+            </button>
+          </div>
+        </div>
+        );
+        return typeof document === "undefined" ? modal : createPortal(modal, document.body);
+      })()}
     </section>
   );
 }

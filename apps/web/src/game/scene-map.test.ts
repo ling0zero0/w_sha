@@ -20,7 +20,7 @@ describe("sceneForPhase", () => {
   });
 
   it("gives every phase a clear player instruction", () => {
-    expect(sceneNarration("first-night")).toBe("请闭眼，等待主持人提示。");
+    expect(sceneNarration("first-night")).toBe("请在手机上完成夜间行动，等待其他玩家。");
     expect(sceneNarration("dawn")).toBe("请查看昨夜结果，再开始讨论。");
     expect(sceneNarration(null)).toBe("玩家加入后，主持人可以配置并开始游戏。");
   });

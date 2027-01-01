@@ -11,7 +11,7 @@ import { ConnectionBadge, DayFlowScreen } from "./DayFlowScreen";
 import { PlayerStatusBanner } from "./PlayerStatusBanner";
 import { PlayerRosterDialog } from "./PlayerRosterDialog";
 import { useScreenWakeLock } from "../shared/useScreenWakeLock";
-import { GuardActionPanel, WitchActionPanel, WolfChatPanel } from "./NightActionPanels";
+import { GuardActionPanel, WitchActionPanel, WolfActionPanel } from "./NightActionPanels";
 import { GameIcon } from "../shared/GameIcon";
 import { PrivacyCardBack, usePlayerPrivacy } from "./PlayerPrivacy";
 import { usePlayerLobby } from "./usePlayerLobby";
@@ -19,7 +19,7 @@ import { useScene } from "../shared/useScene";
 import { VillageInvitation } from "../shared/SceneAtmosphere";
 import { useScrollToTopOnPhase } from "../shared/useScrollToTopOnPhase";
 import { isWolfRole } from "@werewolf/shared";
-import { StageEffect } from "../shared/StageEffect";
+import { PlayerStageCues } from "./PlayerStageCues";
 
 function InvalidInvitation() {
   return (
@@ -114,7 +114,9 @@ function PlayerLobby({ invitation }: { invitation: NonNullable<ReturnType<typeof
     const self = lobby.players.find((player) => player.id === lobby.selfId);
     if (lobby.phase === "game-over" && lobby.gameResult) {
       return (
-        <main className="player-shell day-shell">
+        <>
+          <PlayerStageCues lobby={lobby} connected={connected} />
+          <main className="player-shell day-shell">
           <header className="player-header">
             <Brand />
             <ConnectionBadge connected={connected} />
@@ -123,12 +125,14 @@ function PlayerLobby({ invitation }: { invitation: NonNullable<ReturnType<typeof
             <PublicPlayerRoster players={lobby.players} selfId={lobby.selfId} phase={lobby.phase} />
             <GameOverPanel result={lobby.gameResult} publicMessages={lobby.publicChat.messages} selfId={lobby.selfId} />
           </section>
-        </main>
+          </main>
+        </>
       );
     }
     if (["dawn", "last-words", "day-speech", "day-vote", "exile-result"].includes(lobby.phase) || lobby.hunterAction?.active) {
       return (
         <>
+          <PlayerStageCues lobby={lobby} connected={connected} />
           <DayFlowScreen
             lobby={lobby}
             game={game}
@@ -147,151 +151,97 @@ function PlayerLobby({ invitation }: { invitation: NonNullable<ReturnType<typeof
       const privateRole = lobby.privateRole;
       if (self && !self.alive && lobby.phase !== "dawn") {
         return (
-          <DayFlowScreen
-            lobby={lobby}
-            game={game}
-            connected={connected}
-            onFinishSpeaking={finishSpeaking}
-            onSendChat={sendChatMessage}
-            onSelectVote={selectDayVote}
-            onConfirmVote={confirmDayVote}
-            onHunterShoot={shootAsHunter}
-            onDaySkill={submitDaySkill}
-          />
+          <>
+            <PlayerStageCues lobby={lobby} connected={connected} />
+            <DayFlowScreen
+              lobby={lobby}
+              game={game}
+              connected={connected}
+              onFinishSpeaking={finishSpeaking}
+              onSendChat={sendChatMessage}
+              onSelectVote={selectDayVote}
+              onConfirmVote={confirmDayVote}
+              onHunterShoot={shootAsHunter}
+              onDaySkill={submitDaySkill}
+            />
+          </>
         );
       }
-      return (
-        <main className={`player-shell role-screen ${privacy.revealed ? `role-${privateRole.role}` : "role-private"}`}>
-          <header className="player-header">
-            <Brand />
-            <span className="player-header-actions">
-              <RoleGuideButton onClick={() => roleGuide.openGuide(privacy.revealed ? privateRole.role : undefined)} />
-              <ConnectionBadge connected={connected} />
-            </span>
-          </header>
-          <PlayerStatusBanner connected={connected} paused={paused} />
-          {lobby.phase === "first-night" ? <StageEffect kind="nightfall" variant="player" /> : null}
-          <section className="mobile-state role-reveal-state">
-            {lobby.phase === "first-night" && game ? (
-              <div className="private-night-clock">
-                <PhaseClockDisplay clock={game.clock} variant="player" showProgress vibrateOnUrgent heartbeatOnUrgent={false} />
-              </div>
-            ) : null}
-            <p className="eyebrow">{self ? `${self.number} 号 · ${self.nickname}` : `房间 ${lobby.roomCode}`}</p>
-            <button
-              type="button"
-              className={`role-flip-card${privacy.revealed ? " is-revealed" : ""}`}
-              aria-label={privacy.revealed ? "收起身份" : "查看身份"}
-              aria-pressed={privacy.revealed}
-              onClick={() => (privacy.revealed ? privacy.hide() : privacy.reveal())}
-            >
-              <span className="role-flip-inner">
-                <span className="role-flip-face role-flip-face-back" aria-hidden={privacy.revealed}>
-                  <PrivacyCardBack />
-                </span>
-                {privacy.revealed ? (
-                  <span className="role-flip-face role-flip-face-front">
-                    <RoleArtwork role={privateRole.role} className="role-artwork" plate />
-                  </span>
-                ) : null}
-              </span>
-            </button>
-            {privacy.revealed ? (
+      const nightActionPanel = lobby.phase !== "first-night" ? null : (
+               {isWolfRole(privateRole.role) && lobby.wolfAction ? (
+          <WolfActionPanel
+            action={lobby.wolfAction}
+            selfId={lobby.selfId}
+            connected={connected}
+            paused={paused}
+            onSend={sendChatMessage}
+            onSelectTarget={selectWolfTarget}
+            onConfirm={confirmWolfVote}
+          />
+        ) : privateRole.role === "seer" && (lobby.seerAction?.active || lobby.seerAction?.result) ? (
+          <div className="night-role-panel seer-action-panel">
+            <h2>
+              <GameIcon name="all-seeing-eye" />
+              选择一名玩家查验
+            </h2>
+            <p>查验结果只有你能看到。</p>
+            {lobby.seerAction.result && lobby.seerAction.inspectedPlayer ? (
               <>
-                <span className="sr-only" data-testid="private-role">
-                  {roleLabels[privateRole.role]}
-                </span>
-                {isWolfRole(privateRole.role) ? (
-                  <div className="wolf-teammates">
-                    <span>狼人队友</span>
-                    {privateRole.wolfTeammates.length > 0 ? (
-                      privateRole.wolfTeammates.map((teammate) => (
-                        <strong key={teammate.id}>
-                          {teammate.number} 号 · {teammate.nickname}
-                        </strong>
-                      ))
-                    ) : (
-                      <strong>你是唯一的狼人</strong>
-                    )}
-                  </div>
-                ) : null}
-                {lobby.phase === "first-night" ? (
-                  <div className="night-action-shell" aria-label="夜间行动">
-                  {isWolfRole(privateRole.role) && lobby.wolfAction ? (
-                    <div className="wolf-action-panel">
-                      {lobby.wolfAction.confirmed ? (
-                        <div className="wolf-lock-flash" aria-hidden="true">
-                          <i />
-                          <i />
-                          <i />
-                        </div>
-                      ) : null}
-                      <WolfChatPanel action={lobby.wolfAction} connected={connected} paused={paused} onSend={sendChatMessage} />
-                      <h2>
-                        <GameIcon name="werewolf" />
-                        选择今晚的目标
-                      </h2>
-                      <p>选择目标或空刀，所有狼人确认后生效。</p>
-                      {lobby.wolfAction.rejected ? (
-                        <p className="night-revote-alert" role="alert">
-                          狼人意见不一致，已清空选择，请重新协商并确认目标。
-                        </p>
-                      ) : null}
-                      <div className="night-targets">
-                        {lobby.wolfAction.candidates.map((candidate) => (
-                          <button
-                            aria-pressed={lobby.wolfAction?.target === candidate.id}
-                            className={lobby.wolfAction?.target === candidate.id ? "is-selected" : ""}
-                            type="button"
-                            key={candidate.id}
-                            disabled={lobby.wolfAction?.locked || actionsDisabled}
-                            onClick={() => selectWolfTarget(candidate.id)}
-                          >
-                            <span>{String(candidate.number).padStart(2, "0")}</span>
-                            {candidate.nickname}
-                          </button>
-                        ))}
-                        <button
-                          aria-pressed={lobby.wolfAction.target === "no-kill"}
-                          className={lobby.wolfAction.target === "no-kill" ? "is-selected" : ""}
-                          type="button"
-                          disabled={lobby.wolfAction.locked || actionsDisabled}
-                          onClick={() => selectWolfTarget("no-kill")}
-                        >
-                          空刀
-                        </button>
-                      </div>
-                      {lobby.wolfAction.locked ? (
-                        <div className="role-confirmed">
-                          <Check size={18} aria-hidden="true" />
-                          狼人行动已锁定
-                        </div>
-                      ) : (
-                        <button
-                          className="confirm-role-button"
-                          type="button"
-                          disabled={lobby.wolfAction.target === null || actionsDisabled}
-                          onClick={() => confirmWolfVote(!lobby.wolfAction?.confirmed)}
-                        >
-                          {lobby.wolfAction.confirmed ? "取消确认并修改" : "确认本次选择"}
-                        </button>
-                      )}
-                      <small className="confirmation-count">
-                        {lobby.wolfAction.confirmed ? "等待其他角色行动" : "夜间行动进行中"}
-                      </small>
+                <div className={`inspection-result result-${lobby.seerAction.result}`}>
+                  <span>
+                    {lobby.seerAction.inspectedPlayer.number} 号
+                  </span>
+                  <strong>{lobby.seerAction.result === "wolf" ? "狼人" : "好人"}</strong>
+                </div>
+                <small className="confirmation-count">已查验，等待其他角色行动</small>
+              </>
+            ) : (
+              <div className="night-targets">
+                {lobby.seerAction.candidates.map((candidate) => (
+                  <button
+                    type="button"
+                    aria-label={`${candidate.number} 号`}
+                    disabled={actionsDisabled}
+                    key={candidate.id}
+                    onClick={() => inspectAsSeer(candidate.id)}
+                  >
+                    <span>{candidate.number}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : privateRole.role === "witch" && lobby.witchAction?.active ? (
+          <WitchActionPanel action={lobby.witchAction} disabled={actionsDisabled} onSubmit={submitWitchAction} />
+        ) : privateRole.role === "guard" && (lobby.guardAction?.active || lobby.guardAction?.submitted) ? (
+          <GuardActionPanel action={lobby.guardAction} paused={paused} connected={connected} onSubmit={protectAsGuard} />
+        ) : privateRole.role === "gravekeeper" && lobby.gravekeeperInsight ? (
+          <div className="night-role-panel gravekeeper-insight" aria-live="polite">
+            <p className="eyebrow">守墓人 · 盖棺</p>
+            <h2>
+              <GameIcon name="tombstone" />
+              上一白天的放逐结果
+            </h2>
+            <strong>
+              {lobby.gravekeeperInsight === "wolf"
+                ? "被放逐者属于狼人阵营"
+                : lo                {lobby.phase === "first-night" ? (
+                  nightActionPanel ? (
+                    <div className="night-action-shell" aria-label="夜间行动">
+                      {nightActionPanel}
                     </div>
-                  ) : privateRole.role === "seer" && (lobby.seerAction?.active || lobby.seerAction?.result) ? (
-                    <div className="night-role-panel seer-action-panel">
-                      <h2>
-                        <GameIcon name="all-seeing-eye" />
-                        选择一名玩家查验
-                      </h2>
+                  ) : (
+                    <div className="role-confirmed">
+                      <RefreshCw size={18} aria-hidden="true" />
+                      夜间行动进行中
+                    </div>
+                  )
                       <p>查验结果只有你能看到。</p>
                       {lobby.seerAction.result && lobby.seerAction.inspectedPlayer ? (
                         <>
                           <div className={`inspection-result result-${lobby.seerAction.result}`}>
                             <span>
-                              {lobby.seerAction.inspectedPlayer.number} 号 · {lobby.seerAction.inspectedPlayer.nickname}
+                              {lobby.seerAction.inspectedPlayer.number} 号
                             </span>
                             <strong>{lobby.seerAction.result === "wolf" ? "狼人" : "好人"}</strong>
                           </div>
@@ -300,9 +250,14 @@ function PlayerLobby({ invitation }: { invitation: NonNullable<ReturnType<typeof
                       ) : (
                         <div className="night-targets">
                           {lobby.seerAction.candidates.map((candidate) => (
-                            <button type="button" disabled={actionsDisabled} key={candidate.id} onClick={() => inspectAsSeer(candidate.id)}>
-                              <span>{String(candidate.number).padStart(2, "0")}</span>
-                              {candidate.nickname}
+                            <button
+                              type="button"
+                              aria-label={`${candidate.number} 号`}
+                              disabled={actionsDisabled}
+                              key={candidate.id}
+                              onClick={() => inspectAsSeer(candidate.id)}
+                            >
+                              <span>{candidate.number}</span>
                             </button>
                           ))}
                         </div>
@@ -342,7 +297,7 @@ function PlayerLobby({ invitation }: { invitation: NonNullable<ReturnType<typeof
                     <p className="eyebrow">天亮公布</p>
                     <h2>
                       {lobby.dawnResult?.deaths.length
-                        ? lobby.dawnResult.deaths.map((player) => `${player.number} 号 · ${player.nickname}`).join("、")
+                        ? lobby.dawnResult.deaths.map((player) => `${player.number} 号`).join("、")
                         : "昨夜平安夜"}
                     </h2>
                     {!lobby.dawnResult?.deaths.length ? <p>昨夜没有玩家死亡。</p> : null}
@@ -382,9 +337,12 @@ function PlayerLobby({ invitation }: { invitation: NonNullable<ReturnType<typeof
             <PlayerRosterDialog lobby={lobby} />
           </section>
         </main>
+        </>
       );
     }
     return (
+      <>
+      <PlayerStageCues lobby={lobby} connected={connected} />
       <main className="player-shell">
         <header className="player-header">
           <Brand />
@@ -414,6 +372,7 @@ function PlayerLobby({ invitation }: { invitation: NonNullable<ReturnType<typeof
           </div>
         </section>
       </main>
+      </>
     );
   }
 

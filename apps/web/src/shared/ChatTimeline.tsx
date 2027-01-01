@@ -1,17 +1,27 @@
 import type { ChatMessage } from "@werewolf/shared";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 export function chatMessageText(message: ChatMessage): string {
   if (message.content.kind === "text" || message.content.kind === "system") {
     return message.content.text;
   }
   if (message.content.kind === "target-suggestion") {
-    return `建议选择 ${message.content.target.number} 号${message.content.target.nickname}`;
+    return `建议选择 ${message.content.target.number} 号`;
   }
-  return message.content.code === "agree" ? "赞同" : message.content.code === "disagree" ? "反对" : "建议空刀";
+  return message.content.code === "agree" ? "支持" : message.content.code === "disagree" ? "反对" : "建议空刀";
 }
 
-export function ChatTimeline({ messages, emptyText, className = "" }: { messages: ChatMessage[]; emptyText: string; className?: string }) {
+export function ChatTimeline({
+  messages,
+  emptyText,
+  className = "",
+  renderMessageActions
+}: {
+  messages: ChatMessage[];
+  emptyText: string;
+  className?: string;
+  renderMessageActions?: (message: ChatMessage) => ReactNode;
+}) {
   const timelineRef = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
   const timelineId = useId();
@@ -56,8 +66,9 @@ export function ChatTimeline({ messages, emptyText, className = "" }: { messages
       ) : (
         messages.map((message) => (
           <article className="chat-message" key={message.id}>
-            <span>{message.sender.kind === "system" ? message.sender.label : `${message.sender.number} 号 · ${message.sender.nickname}`}</span>
+            <span>{message.sender.kind === "system" ? message.sender.label : `${message.sender.number} 号`}</span>
             <p>{chatMessageText(message)}</p>
+            {renderMessageActions?.(message)}
           </article>
         ))
       )}

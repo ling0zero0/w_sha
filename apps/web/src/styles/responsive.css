@@ -29,8 +29,7 @@
     grid-column: 1;
     grid-row: auto;
   }
-  .chat-mode-setting,
-  .readiness-issues {
+  .chat-mode-setting {
     grid-column: 1;
   }
   .join-station {
@@ -101,7 +100,6 @@
   .hunter-action-panel {
     padding: 16px;
   }
-  .hunter-targets,
   .hunter-action-buttons {
     grid-template-columns: 1fr;
   }

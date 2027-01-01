@@ -36,7 +36,7 @@ export function ModelPanel({ models, providers, client, onChanged }: ModelPanelP
             <span>{models.length}</span>
             <strong>模型</strong>
           </div>
-          <button type="button" className="ai-icon-button" aria-label="新建模型" title="新建模型" onClick={() => setSelectedId("new")}>
+          <button type="button" className="ai-icon-button" aria-label="新建模型" onClick={() => setSelectedId("new")}>
             <Plus size={18} aria-hidden="true" />
           </button>
         </div>
@@ -154,7 +154,6 @@ function ModelForm({
             type="button"
             className="ai-icon-button ai-delete-button"
             aria-label="删除模型"
-            title="删除模型"
             disabled={saving || testing}
             onClick={() => void remove()}
           >

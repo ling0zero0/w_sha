@@ -59,7 +59,9 @@ describe("PhaseClockDisplay markup", () => {
     const clock = { status: "running" as const, deadlineAt: new Date(Date.now() + remaining).toISOString(), remainingMs: remaining };
     const html = renderToStaticMarkup(<PhaseClockDisplay clock={clock} variant="player" showProgress heartbeatOnUrgent />);
     expect(html).toContain('data-state="urgent"');
-    expect(html).toContain("最后 10 秒");
+    expect(html).toContain('aria-label="最后 10 秒，剩余 00:05"');
+    expect(html).not.toContain('class="phase-clock-status"');
+    expect(html).not.toContain(">最后 10 秒<");
     expect(html).not.toContain("phase-clock-heart-slot");
     expect(html).not.toContain('class="phase-clock-heart"');
     expect(html).not.toContain("phase-clock-hourglass");

@@ -38,6 +38,12 @@ describe("host stage cues", () => {
     expect(syncHostCue(verdict, stage("exile-result")).active).toBeNull();
   });
 
+  it("starts the verdict cue immediately when exile result already carries a verdict", () => {
+    const vote = syncHostCue(initialHostCueState, stage("day-vote"));
+    const result = syncHostCue(syncHostCue(vote, stage("day-speech")), stage("exile-result", { verdict: "day-1:all" }));
+    expect(result.active?.kind).toBe("vote-verdict");
+  });
+
   it("does not replay a current-phase cue on connection, reconnection or after reduced motion", () => {
     const vote = syncHostCue(initialHostCueState, stage("day-vote"));
     expect(vote.active).toBeNull();

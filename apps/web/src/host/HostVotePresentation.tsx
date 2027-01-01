@@ -79,7 +79,7 @@ export function HostVoteVerdict({ targetNumber, ...props }: CueEvents & { target
             </svg>
           </div>
           <div className="host-verdict-number">
-            <strong>{String(targetNumber).padStart(2, "0")}</strong>
+            <strong>{targetNumber}</strong>
             <span>号被放逐</span>
           </div>
         </div>

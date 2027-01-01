@@ -8,17 +8,20 @@
   min-width: 0;
   min-height: 44px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-default);
   border-radius: var(--shape-input-radius);
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--surface-night);
   color: var(--text-primary);
   color-scheme: dark;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  font-family: inherit;
+  font-family: var(--type-label-family);
   font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-leading);
+  letter-spacing: var(--type-label-tracking);
   text-align: left;
   cursor: pointer;
 }
@@ -36,8 +39,18 @@
   transition: transform var(--motion-quick) var(--motion-ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .select-menu-trigger:hover:not(:disabled) {
+    border-color: var(--border-accent);
+    background: var(--interactive-bg-hover);
+  }
+}
+.select-menu-trigger:enabled:active {
+  background: var(--interactive-bg-active);
+}
 .select-menu-trigger[aria-expanded="true"] {
-  border-color: var(--edge-gold);
+  border-color: var(--border-accent);
+  background: rgba(227, 184, 95, 0.1);
 }
 
 .select-menu-trigger[aria-expanded="true"] > svg {
@@ -83,8 +96,11 @@
   border-radius: var(--shape-card-inset-radius);
   background: transparent;
   color: var(--text-primary);
-  font-family: inherit;
+  font-family: var(--type-label-family);
   font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-leading);
+  letter-spacing: var(--type-label-tracking);
   text-align: left;
   cursor: pointer;
 }

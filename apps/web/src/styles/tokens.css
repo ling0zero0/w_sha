@@ -110,6 +110,10 @@
 
   /* 语义色：业务样式只允许引用这一层 */
   --text-primary: var(--moon-100);
+  --text-muted: var(--silver-400);
+  --text-disabled: rgba(232, 237, 242, 0.38);
+  --text-accent: var(--candle-300);
+  --text-danger: var(--signal-urgent);
   --text-secondary: var(--moon-300);
   --text-on-paper: #1b2733;
   --text-muted-on-paper: #68716e;
@@ -125,6 +129,28 @@
   --edge-silver: rgba(184, 196, 210, 0.38);
   --edge-inner: rgba(8, 12, 18, 0.85);
   --edge-gold: rgba(237, 198, 136, 0.55);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: var(--line);
+  --border-strong: rgba(195, 171, 124, 0.38);
+  --border-accent: var(--edge-gold);
+  --interactive-bg-hover: rgba(255, 255, 255, 0.06);
+  --interactive-bg-active: rgba(255, 255, 255, 0.1);
+  --interactive-disabled-opacity: 0.42;
+  --button-primary-bg: var(--button-gold);
+  --button-primary-bg-hover: var(--button-gold-hover);
+  --button-primary-bg-active: linear-gradient(180deg, #c9904b, #b47a38);
+  --button-primary-text: #191d1b;
+  --button-primary-border: rgba(227, 184, 95, 0.55);
+  --button-secondary-bg: rgba(8, 14, 23, 0.55);
+  --button-secondary-bg-hover: rgba(227, 184, 95, 0.08);
+  --button-secondary-bg-active: rgba(227, 184, 95, 0.14);
+  --button-secondary-border: rgba(195, 171, 124, 0.28);
+  --button-secondary-border-hover: var(--edge-gold);
+  --button-secondary-text: var(--moon-100);
+  --button-danger-bg: rgba(223, 119, 106, 0.12);
+  --button-danger-bg-hover: rgba(223, 119, 106, 0.2);
+  --button-danger-border: rgba(223, 119, 106, 0.45);
+  --button-danger-text: #f0b1a8;
   --accent: var(--candle-400);
   --danger: var(--blood-400);
 
@@ -193,6 +219,17 @@
   --type-caption-tracking: 0.18em;
   --type-caption-family: var(--font-body);
 
+  --type-dialog-title-size: 24px;
+  --type-dialog-title-leading: 1.25;
+  --type-dialog-title-weight: 700;
+  --type-dialog-title-tracking: 0.05em;
+
+  --type-note-size: 12px;
+  --type-note-leading: 1.55;
+  --type-note-weight: 400;
+  --type-note-tracking: 0;
+  --type-note-family: var(--font-body);
+
   --type-number-size: clamp(28px, 3vw, 43px);
   --type-number-leading: 1;
   --type-number-weight: 700;
@@ -217,6 +254,7 @@
   --type-stage-seat-size: clamp(72px, 8.5vw, 140px);
   --type-player-task-size: clamp(28px, 8vw, 40px);
   --type-player-seat-size: clamp(44px, 12vw, 64px);
+  --type-player-table-seat-size: clamp(16px, 4.6vw, 20px);
   --type-public-seat-size: clamp(42px, 4.6vw, 68px);
   --type-public-seat-name-size: clamp(16px, 1.45vw, 24px);
   --type-public-seat-status-size: clamp(12px, 1vw, 16px);

@@ -14,6 +14,7 @@ function createView(overrides: Partial<PlayerLobbyView> = {}): PlayerLobbyView {
     players: [],
     chatMode: "ordered",
     revealedIdiotId: null,
+    revealedHunterId: null,
     privateRole: null,
     roleConfirmation: { confirmed: 0, total: 0 },
     nightProgress: null,

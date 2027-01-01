@@ -217,7 +217,23 @@
   line-height: 1.16;
 }
 .host-day-panel .host-continue-button {
+  min-height: 52px;
   margin: 0 0 var(--space-4);
+  border: 1px solid var(--edge-gold);
+  border-radius: var(--shape-control-radius);
+  background: var(--button-gold);
+  box-shadow: 0 10px 26px rgba(227, 184, 95, 0.24);
+  color: #191d1b;
+  font-size: var(--type-label-size);
+  letter-spacing: 0.06em;
+}
+@media (hover: hover) and (pointer: fine) {
+  .host-day-panel .host-continue-button:enabled:hover {
+    background: var(--button-gold-hover);
+  }
+}
+.host-day-panel .host-continue-button:enabled:active {
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.24);
 }
 .host-day-details {
   margin-top: var(--space-4);
@@ -319,42 +335,41 @@
   font-size: var(--type-section-size);
 }
 .night-stage-panel {
-  flex-wrap: wrap;
+  justify-content: space-between;
 }
-.night-stage-roles {
-  min-width: 0;
-  flex: 1 1 100%;
-  display: grid;
-  gap: var(--space-2);
+.night-stage-panel h2 {
+  margin-top: var(--space-1);
 }
-.night-stage-role-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.night-stage-role-list li {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 4px 12px;
-  display: flex;
+.night-progress-dots {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(237, 198, 136, 0.28);
-  border-radius: var(--shape-control-radius);
-  background: rgba(8, 14, 23, 0.6);
-  color: var(--moon-300);
-  font-size: var(--type-label-size);
-  font-weight: 700;
-  text-align: center;
+  gap: var(--space-2);
+  color: var(--candle-300);
 }
-.night-stage-role-list li.is-active {
-  border-color: var(--amber);
-  background: rgba(227, 184, 95, 0.16);
-  color: var(--amber);
+.night-progress-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--shape-avatar-radius);
+  background: currentColor;
+  opacity: 0.35;
+  animation: night-progress-pulse 1800ms var(--scene-ease) infinite;
+}
+.night-progress-dots i:nth-child(2) {
+  animation-delay: 240ms;
+}
+.night-progress-dots i:nth-child(3) {
+  animation-delay: 480ms;
+}
+@keyframes night-progress-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: none;
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
 }
 
 .host-stage .host-day-panel h2 {
@@ -1345,19 +1360,34 @@
 .settings-toggle {
   min-height: 44px;
   padding: 0 var(--space-3);
-  border: 1px solid rgba(195, 171, 124, 0.28);
+  border: 1px solid var(--button-secondary-border);
+  border-radius: var(--shape-control-radius);
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  background: rgba(8, 14, 23, 0.6);
-  color: var(--moon-300);
+  background: var(--button-secondary-bg);
+  color: var(--button-secondary-text);
   font-size: var(--type-label-size);
   font-weight: 700;
   cursor: pointer;
+  transition:
+    border-color var(--motion-quick) var(--motion-ease),
+    background var(--motion-quick) var(--motion-ease),
+    color var(--motion-quick) var(--motion-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .settings-toggle:hover {
+    border-color: var(--button-secondary-border-hover);
+    background: var(--button-secondary-bg-hover);
+  }
+}
+.settings-toggle:active {
+  background: var(--button-secondary-bg-active);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.24);
 }
 .settings-toggle[aria-expanded="true"] {
-  border-color: rgba(227, 184, 95, 0.55);
-  color: var(--amber);
+  border-color: var(--border-accent);
+  color: var(--text-primary);
 }
 .topbar-room {
   min-height: 44px;
@@ -1462,19 +1492,21 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--candle-400);
+  accent-color: var(--silver-400);
   cursor: pointer;
 }
 .host-setting-toggle > svg {
   flex: none;
   color: var(--muted);
 }
-.host-setting-toggle:has(input:checked) {
-  border-color: rgba(227, 184, 95, 0.55);
-  color: var(--amber);
+@media (hover: hover) and (pointer: fine) {
+  .host-setting-toggle:hover {
+    border-color: var(--border-strong);
+    background: var(--interactive-bg-hover);
+  }
 }
-.host-setting-toggle:has(input:checked) > svg {
-  color: var(--candle-300);
+.host-setting-toggle:active {
+  background: var(--interactive-bg-active);
 }
 .host-setting-toggle:has(input:focus-visible) {
   outline: 2px solid var(--edge-gold);
@@ -1715,7 +1747,15 @@
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.9));
 }
 .host-shell:not([data-phase="lobby"]) .roster-row.is-dead .host-roster-avatar {
-  filter: grayscale(1) brightness(0.58);
+  border-color: rgba(223, 119, 106, 0.45);
+  background: radial-gradient(circle at 35% 28%, rgba(72, 34, 34, 0.6), rgba(9, 17, 27, 0.96) 76%);
+  color: var(--moon-100);
+  filter: none;
+}
+.host-roster-claws {
+  inset: 2px;
+  border-radius: inherit;
+  opacity: 0.86;
 }
 .host-shell:not([data-phase="lobby"]) .roster-row .row-actions {
   grid-area: actions;
@@ -1788,16 +1828,25 @@
     filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9));
   }
   .public-player-roster > div.is-dead {
-    opacity: 0.52;
-    filter: grayscale(0.82);
+    opacity: 1;
+    filter: none;
     border-style: dashed;
+    background: rgba(8, 14, 23, 0.55);
   }
   .public-player-roster > div.is-dead .mobile-player-name > strong,
   .public-player-roster > div.is-dead > small {
     color: var(--silver-400);
   }
   .public-player-roster > div.is-dead .mobile-roster-avatar {
-    filter: grayscale(1) brightness(0.58);
+    border-color: rgba(223, 119, 106, 0.45);
+    background: radial-gradient(circle at 35% 28%, rgba(72, 34, 34, 0.6), rgba(9, 17, 27, 0.96) 76%);
+    color: var(--moon-100);
+    filter: none;
+  }
+  .mobile-roster-claws {
+    inset: 1px;
+    border-radius: inherit;
+    opacity: 0.86;
   }
   .player-shell .public-player-roster .mobile-player-name {
     min-width: 0;
@@ -2011,8 +2060,10 @@
 .host-vote-board-foot {
   display: grid;
   gap: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid rgba(195, 171, 124, 0.22);
+  padding: var(--space-3);
+  border: 1px solid rgba(195, 171, 124, 0.22);
+  border-radius: var(--shape-card-radius);
+  background: rgba(8, 14, 23, 0.5);
 }
 .host-vote-board-seats {
   margin: 0;
@@ -2021,31 +2072,48 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 .host-vote-seat-chip {
-  width: 34px;
-  height: 34px;
+  position: relative;
+  overflow: hidden;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(237, 198, 136, 0.38);
+  border: 1px solid rgba(237, 198, 136, 0.55);
   border-radius: 50%;
-  background: rgba(10, 18, 29, 0.85);
-  color: var(--moon-300);
+  background: rgba(16, 28, 42, 0.9);
+  color: var(--text-primary);
   font-family: var(--type-number-family);
-  font-size: var(--type-label-size);
+  font-size: var(--type-body-size);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.host-vote-seat-number {
+  position: relative;
+  z-index: 3;
+}
 .host-vote-seat-chip.is-exiled {
-  border-color: var(--vote-route-top);
-  background: var(--vote-result-gold-tint);
-  color: var(--moon-100);
-  box-shadow: 0 0 var(--space-4) var(--vote-result-gold-tint);
+  border-color: var(--amber);
+  background: var(--button-primary-bg);
+  color: var(--button-primary-text);
+  box-shadow:
+    0 0 0 2px rgba(227, 184, 95, 0.35),
+    0 0 18px rgba(227, 184, 95, 0.35);
+  transform: scale(1.08);
 }
 .host-vote-seat-chip.is-dead:not(.is-exiled) {
-  filter: grayscale(1);
-  opacity: 0.45;
+  border-style: dashed;
+  border-color: rgba(223, 119, 106, 0.5);
+  background: radial-gradient(circle at 35% 28%, rgba(72, 34, 34, 0.72), rgba(11, 17, 26, 0.96) 72%);
+  color: var(--candle-300);
+  opacity: 0.95;
+}
+.host-vote-seat-claws {
+  inset: 2px;
+  border-radius: inherit;
+  opacity: 0.86;
 }
 
 
@@ -2104,7 +2172,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 2px var(--candle-300), inset 0 0 24px rgba(227, 184, 95, 0.2);
+  box-shadow: inset 0 0 0 2px var(--green), inset 0 0 24px rgba(102, 189, 142, 0.24);
   pointer-events: none;
   opacity: 0;
   animation: seat-focus var(--motion-ritual) var(--scene-ease) both;
@@ -2470,21 +2538,21 @@
   font-size: var(--type-section-size);
   letter-spacing: 0.06em;
 }
-.game-over-block.game-records {
+.game-over-block:is(.revealed-roles-block, .game-records) {
   margin-top: 0;
   padding: var(--space-2) var(--space-4);
   border: 1px solid rgba(227, 184, 95, 0.22);
   border-radius: var(--shape-card-radius);
   background: rgba(7, 10, 10, 0.38);
 }
-.game-over-block.game-records[open] {
+.game-over-block:is(.revealed-roles-block, .game-records)[open] {
   display: flex;
   flex-direction: column;
   max-height: min(36vh, 320px);
   padding-bottom: var(--space-3);
   overflow: hidden;
 }
-.game-over-block.game-records > summary {
+.game-over-block:is(.revealed-roles-block, .game-records) > summary {
   position: relative;
   min-height: 42px;
   display: flex;
@@ -2494,14 +2562,40 @@
   cursor: pointer;
   list-style: none;
 }
-.game-over-block.game-records > summary::-webkit-details-marker {
+.game-over-block:is(.revealed-roles-block, .game-records) > summary::-webkit-details-marker {
   display: none;
 }
 .game-over-block.game-records > summary h3 {
   margin: 0;
 }
-.game-over-block.game-records[open] > summary {
+.game-over-block:is(.revealed-roles-block, .game-records)[open] > summary {
   margin-bottom: var(--space-2);
+}
+.game-over-block.revealed-roles-block[open] {
+  padding-bottom: var(--space-3);
+}
+.game-over-block.revealed-roles-block[open] > summary {
+  margin-bottom: var(--space-2);
+}
+.revealed-roles-block .revealed-roles {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(237, 198, 136, 0.45) transparent;
+}
+.revealed-roles-block .revealed-roles::-webkit-scrollbar {
+  width: 8px;
+}
+.revealed-roles-block .revealed-roles::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--shape-pill-radius);
+}
+.revealed-roles-block .revealed-roles::-webkit-scrollbar-thumb {
+  border-radius: var(--shape-pill-radius);
+  background: rgba(237, 198, 136, 0.45);
 }
 .game-over-fold-body {
   flex: 1 1 auto;
@@ -2522,7 +2616,7 @@
   border-radius: var(--shape-pill-radius);
   background: rgba(237, 198, 136, 0.45);
 }
-.game-over-block.game-records > summary::after {
+.game-over-block:is(.revealed-roles-block, .game-records) > summary::after {
   content: "";
   position: absolute;
   right: var(--space-2);
@@ -2536,10 +2630,10 @@
   transform: rotate(45deg);
   transition: transform var(--motion-quick) var(--motion-ease);
 }
-.game-over-block.game-records[open] > summary::after {
+.game-over-block:is(.revealed-roles-block, .game-records)[open] > summary::after {
   transform: rotate(-135deg);
 }
-.game-over-block.game-records[open] > summary::after {
+.game-over-block:is(.revealed-roles-block, .game-records)[open] > summary::after {
   margin-top: -4px;
 }
 .game-record-days {
@@ -2588,6 +2682,16 @@
 @media (max-width: 700px) {
   .game-history-columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 850px) {
+  .game-over-block.revealed-roles-block[open] {
+    max-height: none;
+    overflow: visible;
+  }
+  .revealed-roles-block .revealed-roles {
+    overflow: visible;
   }
 }
 .revealed-roles {
@@ -2652,11 +2756,10 @@
   background: radial-gradient(circle at center, rgba(5, 10, 19, 0.08), rgba(5, 10, 19, 0.5));
 }
 .revealed-role-fallen svg {
-  width: 38%;
+  width: 92%;
   height: auto;
-  transform: rotate(-18deg);
-  color: #e8edf2;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
+  color: var(--blood-400);
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
 }
 
 /* 玩家端：状态条、夜间统一壳、揭示仪式、死亡旁观、聊天输入 */
@@ -2698,9 +2801,6 @@
   margin-top: 0;
   padding-top: 0;
   border-top: 0;
-}
-.night-action-shell .role-confirmed {
-  margin-top: 0;
 }
 .role-reveal-state .role-artwork {
   animation: reveal-flip var(--motion-ritual) var(--motion-ease) both;
@@ -2931,13 +3031,6 @@
   height: 100%;
   pointer-events: none;
 }
-.vote-orbit-guide {
-  fill: none;
-  stroke: var(--edge-gold);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.23;
-}
 .player-orbit-arrows .vote-arrow {
   --arrow-color: var(--vote-route-blue);
   opacity: 0.84;
@@ -3029,6 +3122,10 @@
   outline-offset: 4px;
   border-radius: var(--shape-avatar-radius);
 }
+.player-orbit-initial {
+  position: relative;
+  z-index: 3;
+}
 .player-orbit-avatar {
   --orbit-avatar-size: clamp(62px, 7.3vw, 82px);
   position: relative;
@@ -3051,7 +3148,15 @@
   font-variant-numeric: tabular-nums;
 }
 .player-orbit-seat.is-dead .player-orbit-avatar {
-  filter: grayscale(1) brightness(0.58);
+  border-color: rgba(223, 119, 106, 0.45);
+  background: radial-gradient(circle at 35% 28%, rgba(72, 34, 34, 0.6), rgba(9, 17, 27, 0.96) 76%);
+  color: var(--moon-100);
+  filter: none;
+}
+.player-orbit-claws {
+  inset: 1px;
+  border-radius: inherit;
+  opacity: 0.86;
 }
 .player-orbit-seat.is-current .player-orbit-avatar,
 .player-orbit-seat.is-focused .player-orbit-avatar {
@@ -3139,16 +3244,6 @@
   width: max-content;
   flex: none;
 }
-.readiness-summary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-6);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--shape-control-radius);
-  background: rgba(8, 14, 23, 0.42);
-}
 .role-configuration .start-game-button {
   align-self: flex-end;
   min-width: 220px;
@@ -3191,11 +3286,22 @@
   gap: var(--space-3);
   align-content: start;
 }
+/* 玩家较少时拉开座位间距，人数增多后逐步收紧。 */
+.player-table.is-spacious .player-table-side {
+  gap: calc(var(--space-4) + var(--space-1));
+}
+.player-table.is-compact .player-table-side {
+  gap: var(--space-1);
+}
 .player-table-seat {
   min-width: 0;
   display: grid;
   justify-items: center;
   gap: 4px;
+}
+.player-table-avatar > span:first-child {
+  position: relative;
+  z-index: 3;
 }
 .player-table-avatar {
   position: relative;
@@ -3208,7 +3314,7 @@
   background: radial-gradient(circle at 35% 28%, rgba(111, 92, 62, 0.7), rgba(9, 17, 27, 0.95) 76%);
   color: var(--moon-100);
   font-family: var(--type-number-family);
-  font-size: var(--type-label-size);
+  font-size: var(--type-player-table-seat-size);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -3217,13 +3323,45 @@
   box-shadow: 0 0 0 2px rgba(237, 198, 136, 0.55);
 }
 .player-table-seat.is-current .player-table-avatar {
-  border-color: var(--amber);
+  border-color: var(--green);
   box-shadow:
-    0 0 0 2px rgba(227, 184, 95, 0.62),
-    0 0 18px rgba(227, 184, 95, 0.28);
+    0 0 0 2px rgba(102, 189, 142, 0.62),
+    0 0 18px rgba(102, 189, 142, 0.28);
+}
+.player-table-mic {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 24px;
+  height: 24px;
+  z-index: 4;
+  border: 1px solid var(--green);
+  border-radius: var(--shape-avatar-radius);
+  display: grid;
+  place-items: center;
+  background: rgba(9, 24, 17, 0.94);
+  color: var(--green);
+  box-shadow: 0 0 12px rgba(102, 189, 142, 0.45);
+}
+.player-table-mic::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: seat-speaking-pulse var(--motion-heartbeat) var(--scene-ease) infinite;
 }
 .player-table-seat.is-dead .player-table-avatar {
-  filter: grayscale(1) brightness(0.58);
+  border-color: rgba(223, 119, 106, 0.45);
+  background: radial-gradient(circle at 35% 28%, rgba(72, 34, 34, 0.6), rgba(9, 17, 27, 0.96) 76%);
+  color: var(--moon-100);
+  filter: none;
+}
+.player-table-claws {
+  inset: 1px;
+  border-radius: inherit;
+  opacity: 0.86;
 }
 .player-table-avatar .mobile-roster-paw {
   position: absolute;
@@ -3271,8 +3409,8 @@
   color: #0d2419;
 }
 .player-table-tag.is-current {
-  background: var(--amber);
-  color: #171b1a;
+  background: var(--green);
+  color: #0d1a12;
   font-weight: 700;
 }
 .player-table-tag.is-dead {
@@ -3371,6 +3509,29 @@
   width: 42px;
   height: 42px;
 }
+.player-table.is-room.is-spacious .player-table-side {
+  gap: calc(var(--space-4) + var(--space-1));
+  padding-top: var(--space-2);
+}
+.player-table.is-room.is-standard .player-table-side {
+  gap: calc(var(--space-2) + var(--space-1));
+}
+.player-table.is-room.is-compact .player-table-side {
+  gap: var(--space-1);
+  padding-top: 0;
+}
+.player-table.is-room.is-spacious .player-table-avatar {
+  width: 58px;
+  height: 58px;
+}
+.player-table.is-room.is-standard .player-table-avatar {
+  width: 52px;
+  height: 52px;
+}
+.player-table.is-room.is-compact .player-table-avatar {
+  width: 46px;
+  height: 46px;
+}
 .player-table.is-room .player-table-center-scroll {
   min-width: 0;
   min-height: 0;
@@ -3378,7 +3539,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: 0 2px var(--space-6);
+  padding: 0 var(--space-2) var(--space-6);
   overscroll-behavior: contain;
 }
 .player-table.is-room .player-table-center-scroll > * {
@@ -3421,7 +3582,7 @@
 }
 .player-table.is-room .player-task-panel {
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-4);
 }
 .player-table.is-room .day-chat {
   margin-top: 0;
@@ -3431,7 +3592,7 @@
 }
 .player-table.is-room .day-vote-options {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: var(--space-2);
+  gap: 10px;
 }
 .player-table.is-room .player-secondary-row {
   margin-top: 0;
@@ -3840,10 +4001,10 @@
     min-height: 0;
   }
 
-  /* ---- 大厅：标题条 + 三栏（扫码 / 名册 / 身份配置），三栏各自占满剩余高度 ---- */
+  /* ---- 大厅：标题条 + 两栏（名册 / 身份配置），两栏各自占满剩余高度 ---- */
   .host-shell[data-phase="lobby"] .host-workspace {
     display: grid;
-    grid-template-columns: clamp(200px, 18vw, 270px) minmax(0, 1fr) minmax(360px, 0.9fr);
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 0.9fr);
     grid-template-rows: auto minmax(0, 1fr);
     gap: clamp(8px, 1.3vh, 16px) clamp(10px, 1.4vw, 20px);
     align-items: stretch;
@@ -3909,19 +4070,6 @@
     scrollbar-color: #68706d transparent;
   }
 
-  .host-shell[data-phase="lobby"] .step-label {
-    margin-bottom: clamp(4px, 0.7vh, 8px);
-  }
-
-  .host-shell[data-phase="lobby"] .roster > .step-label {
-    margin: 0;
-    padding: clamp(10px, 1.5vh, 18px) clamp(10px, 1.2vw, 18px) clamp(4px, 0.7vh, 8px);
-  }
-
-  .host-shell[data-phase="lobby"] .roster > .step-label + .roster-header {
-    padding-top: 0;
-  }
-
   .host-shell[data-phase="lobby"] .join-station .section-title,
   .host-shell[data-phase="lobby"] .roster-header .section-title,
   .host-shell[data-phase="lobby"] .role-configuration-heading .section-title {
@@ -3953,7 +4101,7 @@
   }
 
   .host-shell[data-phase="lobby"] .roster {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 2;
     min-height: 0;
     min-width: 0;
@@ -4005,7 +4153,7 @@
   }
 
   .host-shell[data-phase="lobby"] .role-configuration {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 2;
     min-height: 0;
     margin: 0;
@@ -4044,35 +4192,22 @@
     padding: 0 4px;
   }
 
-  .host-shell[data-phase="lobby"] .readiness-summary {
-    gap: 4px 12px;
-    padding: 6px 10px;
-  }
-
-  .host-shell[data-phase="lobby"] .readiness-issues {
-    margin-top: 0;
-  }
-
   .host-shell[data-phase="lobby"] .role-configuration .start-game-button {
     position: sticky;
     bottom: 0;
     z-index: 1;
     align-self: flex-end;
-    min-height: 44px;
+    min-height: 52px;
     box-shadow: 0 -10px 18px rgba(8, 14, 23, 0.72), 0 3px 10px rgba(0, 0, 0, 0.22);
   }
 
-  /* 投屏模式下大厅不展示名册，让扫码与身份配置占满两栏。 */
+  /* 投屏模式下大厅不展示名册，让身份配置占满剩余区域。 */
   .host-shell[data-phase="lobby"].is-projection .host-workspace {
-    grid-template-columns: clamp(200px, 18vw, 270px) minmax(0, 1fr);
-  }
-
-  .host-shell[data-phase="lobby"].is-projection .join-station {
-    grid-column: 1;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .host-shell[data-phase="lobby"].is-projection .role-configuration {
-    grid-column: 2;
+    grid-column: 1;
   }
 
   .host-shell[data-phase="lobby"].is-projection .host-stage-side,
@@ -4217,7 +4352,7 @@
 /* 大厅重构第一轮：压缩展示头部，把主要空间还给玩家名册与开局配置。 */
 @media (min-width: 851px) and (min-height: 560px) {
   .host-shell[data-phase="lobby"] .host-workspace {
-    grid-template-columns: var(--size-lobby-join-column) minmax(0, 1.45fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
     column-gap: var(--space-4);
   }
 
@@ -4369,16 +4504,23 @@ body:has(.player-shell) {
 }
 .player-shell .role-reveal-state .wolf-teammates {
   margin-bottom: var(--space-3);
-  padding: var(--space-3);
-  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  gap: var(--space-2);
 }
 .player-shell .role-reveal-state .night-action-shell {
   margin-top: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-4);
 }
 .player-shell .role-reveal-state .confirm-role-button,
 .player-shell .role-reveal-state .role-confirmed {
+  width: 100%;
+  min-height: 52px;
   margin-top: var(--space-2);
+  padding: 0 var(--space-4);
+  border-radius: var(--shape-control-radius);
+  font-size: var(--type-body-size);
+  font-weight: 800;
+  line-height: 1.2;
 }
 .player-shell .role-reveal-state .confirmation-count {
   margin-top: var(--space-2);

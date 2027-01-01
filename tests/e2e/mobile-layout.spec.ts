@@ -127,7 +127,7 @@ test("host and player surfaces remain usable at narrow mobile sizes", async ({ b
   } finally {
     const row = page.locator('[data-testid="host-player"][data-nickname="窄屏玩家"]');
     if (await row.count()) {
-      await row.getByTitle("移除玩家").click({ force: true });
+      await row.getByLabel("移除玩家").click({ force: true });
       await expect(page.locator('[data-testid="host-player"][data-nickname="窄屏玩家"]')).toHaveCount(0);
     }
     await context.close();
@@ -171,7 +171,7 @@ test("player join layout remains usable in portrait and landscape viewports", as
     } finally {
       const row = page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`);
       if (await row.count()) {
-        await row.getByTitle("移除玩家").click({ force: true });
+        await row.getByLabel("移除玩家").click({ force: true });
         await expect(page.locator(`[data-testid="host-player"][data-nickname="${nickname}"]`)).toHaveCount(0);
       }
       await context.close();
@@ -210,7 +210,7 @@ test("mobile device and WeChat UA profiles can join on the selected browser engi
     } finally {
       const row = page.locator(`[data-testid="host-player"][data-nickname="${profile.name}"]`);
       if (await row.count()) {
-        await row.getByTitle("移除玩家").click({ force: true });
+        await row.getByLabel("移除玩家").click({ force: true });
         await expect(page.locator(`[data-testid="host-player"][data-nickname="${profile.name}"]`)).toHaveCount(0);
       }
       await context.close();

@@ -1,7 +1,7 @@
 import { isGodRole, isWolfRole, type ChatMessage, type GameResult } from "@werewolf/shared";
-import { PawPrint } from "lucide-react";
 import { ChatTimeline } from "../shared/ChatTimeline";
 import { RoleArtwork } from "./RoleArtwork";
+import { DeathClaws } from "../shared/DeathClaws";
 import { outcomeLabels, roleLabels } from "./role-meta";
 
 export function GameOverPanel({
@@ -79,8 +79,20 @@ export function GameOverPanel({
       </div>
 
       <div className="game-over-sections">
-        <section className="game-over-block revealed-roles-block" aria-label="全体身份">
-          <h3>全体身份</h3>
+        {hostActions ? (
+          <div className="game-over-actions">
+            <button type="button" onClick={hostActions.playAgain}>
+              再来一局
+            </button>
+            <button type="button" onClick={hostActions.returnToLobby}>
+              返回大厅调整
+            </button>
+          </div>
+        ) : null}
+        <details className="game-over-block revealed-roles-block" open>
+          <summary>
+            <h3>全体身份</h3>
+          </summary>
           <div className="revealed-roles">
             {result.revealedPlayers.map((player) => {
               const state = player.departed ? "离场" : player.alive ? "存活" : "已死亡";
@@ -97,7 +109,7 @@ export function GameOverPanel({
                     </span>
                     {player.departed ? null : player.alive ? null : (
                       <span className="revealed-role-fallen" aria-hidden="true">
-                        <PawPrint />
+                        <DeathClaws />
                       </span>
                     )}
                   </div>
@@ -105,17 +117,7 @@ export function GameOverPanel({
               );
             })}
           </div>
-        </section>
-        {hostActions ? (
-          <div className="game-over-actions">
-            <button type="button" onClick={hostActions.playAgain}>
-              再来一局
-            </button>
-            <button type="button" onClick={hostActions.returnToLobby}>
-              返回大厅调整
-            </button>
-          </div>
-        ) : null}
+        </details>
         <details className="game-over-block game-records game-history" aria-label="对局回顾">
           <summary>
             <h3>对局回顾</h3>

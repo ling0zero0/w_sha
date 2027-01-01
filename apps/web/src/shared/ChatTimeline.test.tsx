@@ -31,8 +31,9 @@ describe("ChatTimeline", () => {
     );
 
     expect(html.indexOf("first")).toBeLessThan(html.indexOf("second"));
-    expect(html).toContain("1 号 · Alice");
-    expect(html).toContain("1 号 · Bob");
+    expect(html).toContain("1 号");
+    expect(html).not.toContain("Alice");
+    expect(html).not.toContain("Bob");
     expect(html).not.toContain("No messages");
   });
 
@@ -53,7 +54,7 @@ describe("ChatTimeline", () => {
 
     expect(emptyHtml).toContain("chat-timeline host-messages");
     expect(emptyHtml).toContain("No messages yet");
-    expect(chatMessageText(suggestion)).toBe("建议选择 6 号Carol");
+    expect(chatMessageText(suggestion)).toBe("建议选择 6 号");
     expect(
       chatMessageText({
         ...suggestion,

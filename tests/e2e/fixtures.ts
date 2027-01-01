@@ -21,7 +21,7 @@ async function resetLobby(page: Page) {
     const rows = page.getByTestId("host-player");
     while (await rows.count()) {
       const count = await rows.count();
-      await rows.first().getByTitle("移除玩家").click();
+      await rows.first().getByLabel("移除玩家").click();
       await expect(rows).toHaveCount(count - 1);
     }
     for (const [label, count] of [

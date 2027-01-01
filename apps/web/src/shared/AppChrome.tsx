@@ -98,12 +98,14 @@ export function PhaseClockDisplay({
       role="timer"
       aria-label={variant === "host" ? `剩余 ${formatted}` : `${statusText}，剩余 ${formatted}`}
     >
-      {variant !== "host" ? (
+      {variant !== "host" && (state !== "urgent" || showHeartbeat) ? (
         <div className="phase-clock-head">
-          <span className="phase-clock-status">
-            <Timer size={18} aria-hidden="true" />
-            {statusText}
-          </span>
+          {state !== "urgent" ? (
+            <span className="phase-clock-status">
+              <Timer size={18} aria-hidden="true" />
+              {statusText}
+            </span>
+          ) : null}
           {showHeartbeat ? (
             <span className="phase-clock-urgent-tag" data-testid="countdown-heartbeat-tag">
               心跳加速

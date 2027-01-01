@@ -32,7 +32,6 @@ export function CredentialInput({ value, configured, hint, disabled, clearReques
           type="button"
           className="ai-icon-button"
           aria-label={visible ? "隐藏密钥" : "显示密钥"}
-          title={visible ? "隐藏密钥" : "显示密钥"}
           disabled={disabled || clearRequested}
           onClick={() => setVisible((current) => !current)}
         >

@@ -6,7 +6,7 @@ export type PlayerRoleHint = {
 };
 
 export function buildPrivateRoleHints(
-  lobby: Pick<PlayerLobbyView, "privateRole" | "seerAction" | "seerInsight">
+  lobby: Pick<PlayerLobbyView, "privateRole" | "seerAction" | "seerInsight" | "players" | "revealedHunterId">
 ): Record<string, PlayerRoleHint> {
   const hints: Record<string, PlayerRoleHint> = {};
   for (const teammate of lobby.privateRole?.wolfTeammates ?? []) {
@@ -22,6 +22,10 @@ export function buildPrivateRoleHints(
       label: insight.result === "wolf" ? "狼人" : "好人",
       tone: insight.result === "wolf" ? "wolf" : "good"
     };
+  }
+  const revealedHunter = lobby.revealedHunterId ? lobby.players.find((player) => player.id === lobby.revealedHunterId) : undefined;
+  if (revealedHunter) {
+    hints[revealedHunter.id] = { label: "猎人", tone: "good" };
   }
   return hints;
 }

@@ -68,6 +68,9 @@ describe("game runtime host control framework", () => {
       messages: [
         expect.objectContaining({
           content: { kind: "text", text: "恢复后仍应存在" }
+        }),
+        expect.objectContaining({
+          content: { kind: "quick", code: "no-kill" }
         })
       ]
     });

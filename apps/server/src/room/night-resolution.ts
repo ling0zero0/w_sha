@@ -43,7 +43,7 @@ export function lockWolfVoteIfComplete(state: GameState): boolean {
   const votes = state.players
     .filter((player) => isWolfRole(player.role) && player.wolfVoteConfirmed && player.wolfVoteTarget)
     .map((player) => player.wolfVoteTarget!);
-  if (resolveWolfVote(votes).kind === "tie") {
+  if (votes.length === 0 || new Set(votes).size !== 1) {
     for (const player of state.players) {
       if (!isWolfRole(player.role)) continue;
       player.wolfVoteTarget = null;

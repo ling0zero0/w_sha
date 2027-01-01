@@ -13,7 +13,7 @@ vi.mock("react", async (importOriginal) => {
   };
 });
 
-import { RoleConfigurationPanel } from "./RoleConfigurationPanel";
+import { readinessIssueGuidance, RoleConfigurationPanel } from "./RoleConfigurationPanel";
 import { TargetCountSelect } from "./TargetCountSelect";
 
 function findElements(node: ReactNode, predicate: (element: ReactElement) => boolean, matches: ReactElement[] = []): ReactElement[] {
@@ -57,6 +57,17 @@ function renderPanel(
     onStart: vi.fn()
   });
 }
+
+describe("readinessIssueGuidance", () => {
+  it("tells the host where to fix role configuration problems", () => {
+    const readiness = { participantCount: 7, configuredRoleCount: 8 };
+    expect(readinessIssueGuidance({ code: "ROLE_TOTAL_MISMATCH", message: "身份总数 8 必须等于参赛人数 7" }, readiness)).toBe(
+      "人数不一致：身份总数 8，参赛人数 7"
+    );
+    expect(readinessIssueGuidance({ code: "VILLAGER_REQUIRED", message: "至少需要 1 名村民" }, readiness)).toBe("至少需要 1 名村民");
+    expect(readinessIssueGuidance({ code: "GOD_REQUIRED", message: "至少需要 1 名神职" }, readiness)).toBe("至少需要 1 名神职");
+  });
+});
 
 describe("RoleConfigurationPanel quick start", () => {
   it("applies the recommended board for the selected target size", () => {
@@ -214,6 +225,40 @@ describe("RoleConfigurationPanel quick start", () => {
       gravekeeper: 0,
       winCondition: "slaughter-city"
     });
+  });
+
+  it("disables starting and lists blocking issues while the roster is not ready", () => {
+    const panel = RoleConfigurationPanel({
+      configuration: {
+        wolf: 2,
+        villager: 3,
+        seer: 1,
+        witch: 1,
+        guard: 0,
+        hunter: 1,
+        idiot: 0,
+        gravekeeper: 0
+      },
+      readiness: {
+        ready: false,
+        participantCount: 7,
+        configuredRoleCount: 8,
+        issues: [{ code: "ROLE_TOTAL_MISMATCH", message: "身份总数 8 必须等于参赛人数 7" }]
+      },
+      connected: true,
+      targetPlayerCount: 8,
+      onTargetPlayerCountChange: vi.fn(),
+      onChange: vi.fn(),
+      onStart: vi.fn()
+    });
+    const startButton = findElements(
+      panel,
+      (element) => element.type === "button" && (element.props as { className?: string }).className?.includes("start-game-button") === true
+    )[0];
+
+    expect((startButton?.props as { disabled?: boolean; className?: string } | undefined)?.disabled).toBe(false);
+    expect((startButton?.props as { className?: string } | undefined)?.className).toContain("is-blocked");
+    expect(findElements(panel, (element) => element.type === "ul" && (element.props as { className?: string }).className === "readiness-inline-issues")).toHaveLength(0);
   });
 
   it("disables win condition controls when the host is disconnected", () => {
