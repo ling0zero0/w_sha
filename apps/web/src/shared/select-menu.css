@@ -1,0 +1,99 @@
+.select-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.select-menu-trigger {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--shape-input-radius);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-primary);
+  color-scheme: dark;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-family: inherit;
+  font-size: var(--type-label-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.select-menu-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-menu-trigger > svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--motion-quick) var(--motion-ease);
+}
+
+.select-menu-trigger[aria-expanded="true"] {
+  border-color: var(--edge-gold);
+}
+
+.select-menu-trigger[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
+.select-menu-trigger:focus-visible {
+  outline: 2px solid var(--edge-gold);
+  outline-offset: 2px;
+}
+
+.select-menu-trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.select-menu-list {
+  position: fixed;
+  z-index: 80;
+  max-height: min(260px, calc(100vh - 24px));
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border: 1px solid var(--edge-gold);
+  border-radius: var(--shape-input-radius);
+  background: var(--surface-night);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+.select-menu-list::-webkit-scrollbar {
+  display: none;
+}
+
+.select-menu-list [role="option"] {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--shape-card-inset-radius);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--type-label-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.select-menu-list [role="option"][data-active="true"] {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.select-menu-list [role="option"][aria-selected="true"] {
+  color: var(--candle-300);
+  font-weight: 700;
+}

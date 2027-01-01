@@ -215,23 +215,6 @@
   font-size: var(--type-caption-size);
   color: var(--silver-400);
 }
-.empty-seats {
-  width: min(100%, 320px);
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 8px;
-}
-.empty-seats span {
-  display: grid;
-  place-items: center;
-  height: 46px;
-  border: 1px dashed rgba(237, 198, 136, 0.26);
-  border-radius: var(--shape-panel-radius);
-  color: var(--candle-300);
-  font-family: var(--font-number);
-  font-size: var(--type-section-size);
-}
 .host-shell .role-configuration {
   margin-bottom: 0;
   border-color: var(--stage-border);

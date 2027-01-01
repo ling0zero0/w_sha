@@ -143,7 +143,7 @@ test("touch and reduced motion preserve target selection, disabled controls and 
     ]) {
       await page.getByLabel(label!).fill(count!);
     }
-    await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
+    await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
     await page.getByRole("button", { name: "开始游戏" }).click();
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.scene)).toBe("deep-night");
     const roles = await Promise.all(

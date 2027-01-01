@@ -1,20 +1,22 @@
 import {
   ArrowRight,
-  Bot,
   Check,
   CircleAlert,
   Copy,
   HeartPulse,
   Maximize2,
+  MessageSquareText,
   Minimize2,
   PawPrint,
   RefreshCw,
   Settings2,
-  ShieldCheck,
   Skull,
   Smartphone,
   Trash2,
   UsersRound,
+  Vote,
+  Volume2,
+  VolumeX,
   X
 } from "lucide-react";
 import {
@@ -490,15 +492,31 @@ export function HostScreen() {
               <div className="host-settings-panel" id="host-settings-panel">
                 <div className="host-settings-group" role="group" aria-label="投屏显示设置">
                   <span className="host-settings-title">投屏显示</span>
-                  <button type="button" aria-pressed={stagePrefs.showChat} onClick={() => updateStagePref("showChat", !stagePrefs.showChat)}>
-                    公开文字：{stagePrefs.showChat ? "显示" : "隐藏"}
-                  </button>
-                  <button type="button" aria-pressed={stagePrefs.showVotes} onClick={() => updateStagePref("showVotes", !stagePrefs.showVotes)}>
-                    票型：{stagePrefs.showVotes ? "显示" : "隐藏"}
-                  </button>
-                  <button type="button" aria-pressed={audioEnabled} onClick={toggleStageAudio}>
-                    舞台音效：{audioEnabled ? "开" : "关"}
-                  </button>
+                  <div className="host-settings-toggles">
+                    <label className="host-setting-toggle">
+                      <input
+                        type="checkbox"
+                        checked={stagePrefs.showChat}
+                        onChange={(event) => updateStagePref("showChat", event.target.checked)}
+                      />
+                      <MessageSquareText size={16} aria-hidden="true" />
+                      <span>公开文字</span>
+                    </label>
+                    <label className="host-setting-toggle">
+                      <input
+                        type="checkbox"
+                        checked={stagePrefs.showVotes}
+                        onChange={(event) => updateStagePref("showVotes", event.target.checked)}
+                      />
+                      <Vote size={16} aria-hidden="true" />
+                      <span>票型</span>
+                    </label>
+                    <label className="host-setting-toggle">
+                      <input type="checkbox" checked={audioEnabled} onChange={toggleStageAudio} />
+                      {audioEnabled ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
+                      <span>舞台音效</span>
+                    </label>
+                  </div>
                 </div>
                 <details className="host-settings-advanced">
                   <summary>高级设置 · 阶段时长</summary>
@@ -778,6 +796,7 @@ export function HostScreen() {
           <div className="lobby-grid">
             {lobby.phase === "lobby" ? (
               <section className="join-station" aria-labelledby="join-title">
+                <p className="step-label">第 1 步 · 让玩家扫码加入</p>
                 <div className="section-title">
                   <span className="section-icon">
                     <Smartphone size={19} aria-hidden="true" />
@@ -817,6 +836,7 @@ export function HostScreen() {
             ) : null}
 
             <section className="roster" aria-labelledby="roster-title">
+              <p className="step-label">第 2 步 · 凑齐玩家（可一键补机器人）</p>
               <div className="roster-header">
                 <div className="section-title">
                   <span className="section-icon">
@@ -869,11 +889,6 @@ export function HostScreen() {
                   <div className="empty-roster">
                     <UsersRound size={29} aria-hidden="true" />
                     <p>等待玩家扫码加入</p>
-                    <div className="empty-seats" aria-hidden="true">
-                      {[1, 2, 3, 4, 5, 6].map((seat) => (
-                        <span key={seat}>{String(seat).padStart(2, "0")}</span>
-                      ))}
-                    </div>
                   </div>
                 ) : (
                   lobby.players.map((player) => (
@@ -960,14 +975,6 @@ export function HostScreen() {
                 )}
               </div>
 
-              <footer className="roster-footer">
-                {lobby.players.some((player) => player.controller === "bot") ? (
-                  <Bot size={17} aria-hidden="true" />
-                ) : (
-                  <ShieldCheck size={17} aria-hidden="true" />
-                )}
-                {lobby.phase === "lobby" ? "开局前不会分配或显示任何身份" : "公共屏不会显示任何玩家身份"}
-              </footer>
             </section>
           </div>
         ) : (

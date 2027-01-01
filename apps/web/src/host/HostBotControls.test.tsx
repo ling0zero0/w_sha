@@ -14,6 +14,9 @@ vi.mock("react", async (importOriginal) => {
     useEffect() {
       return undefined;
     },
+    useRef(initial: unknown) {
+      return { current: initial };
+    },
     useState(initial: unknown) {
       const index = stateHarness.index++;
       if (!(index in stateHarness.values)) {
@@ -68,27 +71,29 @@ describe("HostBotControls", () => {
   it("submits a trimmed deterministic HostAddBotRequest", () => {
     const onAddBot = vi.fn();
     const onFillBots = vi.fn();
-    stateHarness.index = 0;
-    let controls = HostBotControls({
+    const props = {
       players: [existingBot],
       connected: true,
       targetPlayerCount: 9,
       onAddBot,
       onFillBots
-    });
-    const input = findElement(controls, (element) => element.type === "input");
+    };
+    stateHarness.index = 0;
+    let controls = HostBotControls(props);
+    const trigger = findElement(
+      controls,
+      (element) => element.type === "button" && (element.props as { "data-testid"?: string })["data-testid"] === "bot-add-trigger"
+    );
+    (trigger?.props as { onClick: () => void } | undefined)?.onClick();
 
+    stateHarness.index = 0;
+    controls = HostBotControls(props);
+    const input = findElement(controls, (element) => element.type === "input");
     expect((input?.props as { value?: string } | undefined)?.value).toBe("机器人 2");
     (input?.props as { onChange: (event: { target: { value: string } }) => void } | undefined)?.onChange({ target: { value: "  小灰  " } });
 
     stateHarness.index = 0;
-    controls = HostBotControls({
-      players: [existingBot],
-      connected: true,
-      targetPlayerCount: 9,
-      onAddBot,
-      onFillBots
-    });
+    controls = HostBotControls(props);
     const form = findElement(controls, (element) => (element.props as { className?: string }).className === "bot-add-form");
     (form?.props as { onSubmit: (event: { preventDefault: () => void }) => void } | undefined)?.onSubmit({ preventDefault: vi.fn() });
 

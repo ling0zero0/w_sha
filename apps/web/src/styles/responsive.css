@@ -30,8 +30,7 @@
     grid-row: auto;
   }
   .chat-mode-setting,
-  .readiness-issues,
-  .readiness-success {
+  .readiness-issues {
     grid-column: 1;
   }
   .join-station {
@@ -51,9 +50,6 @@
   }
   .topbar .brand span,
   .player-header .brand span {
-    display: none;
-  }
-  .host-statuses .status-chip:first-child {
     display: none;
   }
   .lobby-workspace {
@@ -124,7 +120,6 @@
     gap: 8px;
     padding: 12px;
   }
-  .bot-add-form select,
   .bot-add-form input,
   .bot-add-form button {
     min-height: 44px;

@@ -8,16 +8,49 @@
 .bot-profile-help {
   grid-column: 1 / -1;
   margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.6;
 }
-.bot-profile-help a {
+.bot-profile-help p {
+  flex: 1 1 150px;
+  margin: 0;
+}
+.bot-manage-button {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: var(--space-2);
   min-height: 44px;
-  color: var(--amber);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--edge-gold);
+  border-radius: var(--shape-control-radius);
+  background: rgba(227, 184, 95, 0.08);
+  color: var(--candle-300);
+  font-size: var(--type-label-size);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    border-color var(--motion-quick) var(--motion-ease),
+    background var(--motion-quick) var(--motion-ease),
+    color var(--motion-quick) var(--motion-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bot-manage-button:hover {
+    border-color: var(--amber);
+    background: rgba(227, 184, 95, 0.14);
+    color: var(--text-primary);
+  }
+}
+.bot-manage-button:focus-visible {
+  outline: 2px solid var(--edge-gold);
+  outline-offset: 2px;
 }
 .copy-fallback {
   min-width: 0;

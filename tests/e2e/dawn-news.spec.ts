@@ -6,7 +6,8 @@ async function startSixBotGame(page: Page) {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
 
-  await page.getByRole("combobox", { name: "快速开局目标人数" }).selectOption("6");
+  await page.getByRole("combobox", { name: "快速开局目标人数" }).click();
+  await page.getByRole("option", { name: "6 人", exact: true }).click();
   await page.getByRole("button", { name: "应用 6 人目标推荐身份" }).click();
   const fill = page.getByRole("button", { name: "一键补规则机器人" });
   if (await fill.isEnabled()) await fill.click();
@@ -20,7 +21,7 @@ test("host plays the sun and moon sequence before revealing the dawn newspaper",
   await startSixBotGame(page);
   const transition = page.getByTestId("host-stage-transition");
   await expect(transition).toHaveAttribute("data-transition", "nightfall");
-  await expect(transition.getByText("天黑，请闭眼", { exact: true })).toBeAttached();
+  await expect(transition.getByText("天黑请闭眼", { exact: true })).toBeAttached();
   await expect(transition.locator(".is-rising [data-celestial=moon]")).toHaveCount(1);
   await expect(transition).toHaveAttribute("aria-hidden", "true");
   await expect(transition).toHaveCSS("pointer-events", "none");

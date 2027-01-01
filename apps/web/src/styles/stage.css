@@ -1140,21 +1140,6 @@
   text-shadow: 0 2px var(--space-3) var(--night-900), 0 0 var(--space-6) var(--night-900);
   animation: host-celestial-caption var(--motion-celestial) linear both;
 }
-.host-celestial-cue span {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--type-caption-size);
-  letter-spacing: 0.16em;
-}
-.host-celestial-cue span::before,
-.host-celestial-cue span::after {
-  content: "";
-  width: var(--space-6);
-  height: var(--shape-corner-weight);
-  background: currentColor;
-  opacity: 0.6;
-}
 .host-celestial-cue strong {
   font-family: var(--font-display);
   font-size: var(--type-stage-title-size);
@@ -1416,6 +1401,8 @@
   width: min(340px, calc(100vw - 32px));
   max-height: min(78vh, 720px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   padding: var(--space-3);
   border: 1px solid var(--stage-border);
   border-radius: var(--shape-panel-radius);
@@ -1423,6 +1410,9 @@
   gap: var(--space-3);
   background: rgba(8, 14, 23, 0.96);
   box-shadow: var(--stage-shadow);
+}
+.host-settings-panel::-webkit-scrollbar {
+  display: none;
 }
 .host-settings-group {
   display: grid;
@@ -1447,6 +1437,48 @@
 .host-settings-panel button[aria-pressed="true"] {
   border-color: rgba(227, 184, 95, 0.55);
   color: var(--amber);
+}
+.host-settings-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.host-setting-toggle {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--shape-control-radius);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--moon-300);
+  font-size: var(--type-label-size);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.host-setting-toggle input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--candle-400);
+  cursor: pointer;
+}
+.host-setting-toggle > svg {
+  flex: none;
+  color: var(--muted);
+}
+.host-setting-toggle:has(input:checked) {
+  border-color: rgba(227, 184, 95, 0.55);
+  color: var(--amber);
+}
+.host-setting-toggle:has(input:checked) > svg {
+  color: var(--candle-300);
+}
+.host-setting-toggle:has(input:focus-visible) {
+  outline: 2px solid var(--edge-gold);
+  outline-offset: 2px;
 }
 .host-settings-panel button:disabled {
   opacity: 0.42;
@@ -1581,6 +1613,7 @@
   align-self: center;
   width: 44px;
   height: 48px;
+  border-bottom: 0;
 }
 .host-shell[data-phase="lobby"] .roster-row .player-name {
   grid-area: name;
@@ -3876,27 +3909,28 @@
     scrollbar-color: #68706d transparent;
   }
 
-  /* 步骤标题原本是绝对定位角标；在固定一屏布局里回到文档流，避免压住紧凑后的标题行。 */
-  .host-shell[data-phase="lobby"] .join-station::before,
-  .host-shell[data-phase="lobby"] .roster::before {
-    position: static;
-    inset: auto;
-    flex: none;
-    height: auto;
+  .host-shell[data-phase="lobby"] .step-label {
     margin-bottom: clamp(4px, 0.7vh, 8px);
-    background: none;
-    opacity: 1;
   }
 
-  .host-shell[data-phase="lobby"] .join-station::before {
-    margin-bottom: clamp(4px, 0.8vh, 10px);
+  .host-shell[data-phase="lobby"] .roster > .step-label {
+    margin: 0;
+    padding: clamp(10px, 1.5vh, 18px) clamp(10px, 1.2vw, 18px) clamp(4px, 0.7vh, 8px);
   }
 
-  .host-shell[data-phase="lobby"] .join-station .section-title {
+  .host-shell[data-phase="lobby"] .roster > .step-label + .roster-header {
+    padding-top: 0;
+  }
+
+  .host-shell[data-phase="lobby"] .join-station .section-title,
+  .host-shell[data-phase="lobby"] .roster-header .section-title,
+  .host-shell[data-phase="lobby"] .role-configuration-heading .section-title {
     gap: clamp(8px, 0.9vw, 12px);
   }
 
-  .host-shell[data-phase="lobby"] .join-station .section-icon {
+  .host-shell[data-phase="lobby"] .join-station .section-icon,
+  .host-shell[data-phase="lobby"] .roster-header .section-icon,
+  .host-shell[data-phase="lobby"] .role-configuration-heading .section-icon {
     width: 32px;
     height: 32px;
     flex-basis: 32px;
@@ -3938,14 +3972,6 @@
     padding: clamp(6px, 1vh, 12px) clamp(10px, 1.2vw, 18px);
   }
 
-  .host-shell[data-phase="lobby"] .bot-add-details {
-    padding: 0 clamp(10px, 1.2vw, 18px);
-  }
-
-  .host-shell[data-phase="lobby"] .bot-add-details summary {
-    margin: 4px 0;
-  }
-
   .host-shell[data-phase="lobby"] .roster-list {
     flex: 1 1 auto;
     min-height: 0;
@@ -3978,17 +4004,12 @@
     pointer-events: auto;
   }
 
-  .host-shell[data-phase="lobby"] .roster-footer {
-    min-height: 38px;
-    padding: 0 clamp(10px, 1.2vw, 16px);
-  }
-
   .host-shell[data-phase="lobby"] .role-configuration {
     grid-column: 3;
     grid-row: 2;
     min-height: 0;
     margin: 0;
-    padding: clamp(10px, 1.4vh, 18px) clamp(12px, 1.2vw, 20px);
+    padding: clamp(10px, 1.5vh, 18px) clamp(12px, 1.2vw, 20px);
     gap: clamp(6px, 1vh, 12px);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -3999,11 +4020,6 @@
   .host-shell[data-phase="lobby"] .quick-start-primary {
     gap: 6px clamp(8px, 1vw, 14px);
     padding: clamp(6px, 1vh, 12px) clamp(8px, 1vw, 14px);
-  }
-
-  .host-shell[data-phase="lobby"] .quick-start-primary small {
-    margin-top: 2px;
-    line-height: 1.4;
   }
 
   .host-shell[data-phase="lobby"] .quick-start-primary-controls {
@@ -4033,8 +4049,7 @@
     padding: 6px 10px;
   }
 
-  .host-shell[data-phase="lobby"] .readiness-issues,
-  .host-shell[data-phase="lobby"] .readiness-success {
+  .host-shell[data-phase="lobby"] .readiness-issues {
     margin-top: 0;
   }
 

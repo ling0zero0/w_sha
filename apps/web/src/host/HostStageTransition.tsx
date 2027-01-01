@@ -48,8 +48,7 @@ export function HostStageTransition({ kind, onAnimationEnd }: { kind: HostStageT
         <path fill="var(--candle-300)" opacity="0.86" d="M182 109h5v7h-5zm67 3h6v9h-6zm100 1h5v8h-5zm122 13h5v7h-5zm61-18h6v10h-6zm104 4h6v8h-6zm19 0h6v8h-6zm87 10h5v6h-5zm121-14h6v8h-6z" />
       </svg>
       <div className="host-celestial-cue">
-        <span>月下入席</span>
-        <strong>{dawn ? "天亮了" : "天黑，请闭眼"}</strong>
+        <strong>{dawn ? "天亮了" : "天黑请闭眼"}</strong>
       </div>
     </div>
   );

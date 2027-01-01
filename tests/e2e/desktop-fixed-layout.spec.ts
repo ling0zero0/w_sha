@@ -80,7 +80,8 @@ test("desktop host layout stays fixed to one screen without a page scrollbar", a
   expect(durationInputRadius).toBe("10px");
   await page.getByRole("button", { name: "设置" }).click();
   await expect(page.locator(".host-settings-panel")).toHaveCount(0);
-  await page.getByRole("combobox", { name: "快速开局目标人数" }).selectOption("9");
+  await page.getByRole("combobox", { name: "快速开局目标人数" }).click();
+  await page.getByRole("option", { name: "9 人", exact: true }).click();
   await page.getByRole("button", { name: "应用 9 人目标推荐身份" }).click();
   await page.getByRole("button", { name: "一键补规则机器人" }).click();
   await expect(page.getByTestId("host-player")).toHaveCount(9);

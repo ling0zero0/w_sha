@@ -39,7 +39,7 @@ async function setRoleConfiguration(host: Page): Promise<void> {
   await host.getByLabel("村民数量").fill("1");
   await host.getByLabel("预言家数量").fill("1");
   await host.getByLabel("女巫数量").fill("0");
-  await expect(host.getByTestId("start-readiness")).toHaveText("配置就绪");
+  await expect(host.getByTestId("start-readiness")).toHaveText("可开局");
 }
 
 test("generate README screenshots from a complete game", async ({ browser, page }) => {

@@ -28,7 +28,7 @@ test("capture the village stage, invitations and occupied seats", async ({ brows
     await player.getByLabel("昵称").fill("月下旅人");
     await player.getByRole("button", { name: "进入大厅" }).click();
     await expect(player.getByRole("heading", { name: "已进入大厅" })).toBeVisible();
-    await page.locator("details.bot-add-details summary").click();
+    await page.getByTestId("bot-add-trigger").click();
     for (const nickname of ["烛火旅人", "钟楼守夜人"]) {
       await page.getByLabel("机器人昵称").fill(nickname);
       await page.getByRole("button", { name: "添加", exact: true }).click();
@@ -37,7 +37,7 @@ test("capture the village stage, invitations and occupied seats", async ({ brows
     for (const label of ["狼人数量", "村民数量", "预言家数量"]) {
       await page.getByLabel(label).fill("1");
     }
-    await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
+    await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
     await expect(player.locator(".mobile-roster > div")).toHaveCount(3);
     await player.screenshot({ path: path.join(screenshotDirectory, "player-waiting-immersion.png"), fullPage: true });
     await page.screenshot({ path: path.join(screenshotDirectory, "host-seats-immersion.png"), fullPage: true });

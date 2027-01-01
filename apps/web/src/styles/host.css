@@ -358,8 +358,11 @@
   display: grid;
   gap: 10px;
 }
-.role-configuration-heading .eyebrow {
-  margin-bottom: 4px;
+.role-configuration-heading {
+  align-items: flex-start;
+}
+.role-configuration-heading .section-title {
+  min-width: 0;
 }
 .role-configuration-heading h2 {
   margin: 0;
@@ -367,10 +370,23 @@
 }
 .role-configuration-heading > span {
   width: max-content;
-  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
   border: 1px solid;
-  font-size: 11px;
+  border-radius: var(--shape-pill-radius);
+  font-size: var(--type-caption-size);
   font-weight: 750;
+}
+
+.role-configuration-heading > span::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: var(--shape-avatar-radius);
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
 }
 .readiness-ready {
   color: #a8daba;
@@ -501,8 +517,7 @@
   height: 1px;
   opacity: 0;
 }
-.readiness-issues,
-.readiness-success {
+.readiness-issues {
   grid-column: 2 / -1;
   margin: -5px 0 0;
   font-size: 11px;
@@ -513,9 +528,6 @@
   flex-wrap: wrap;
   gap: 5px 25px;
   color: #dca098;
-}
-.readiness-success {
-  color: #9dd2b3;
 }
 .start-game-button {
   min-height: 44px;
@@ -661,6 +673,20 @@
   display: flex;
   flex-direction: column;
   padding: 24px;
+}
+.step-label {
+  margin: 0 0 10px;
+  color: var(--candle-300);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.roster > .step-label {
+  margin: 0;
+  padding: 18px 22px 0;
+}
+.roster > .step-label + .roster-header {
+  padding-top: 8px;
 }
 .section-title {
   display: flex;
@@ -854,25 +880,11 @@
 .bot-add-form label svg {
   color: #8fcfa9;
 }
-.bot-add-form > div {
+.bot-add-form .bot-nickname-row {
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 86px;
   gap: 8px;
-}
-.bot-add-form select {
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--shape-input-radius);
-  background: rgba(255, 255, 255, 0.035);
-  color: #f3f1ea;
-  color-scheme: dark;
-}
-.bot-add-form select option {
-  background: #101b27;
-  color: #f3f1ea;
 }
 .bot-add-form input {
   min-width: 0;
@@ -977,13 +989,14 @@
 .controller-badge {
   width: max-content;
   max-width: 100%;
-  min-height: 19px;
-  padding: 0 6px;
-  border: 1px solid rgba(102, 189, 142, 0.42);
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: #9ed4b4;
+  justify-content: center;
+  color: var(--candle-300);
   font-size: 10px;
   font-weight: 750;
   line-height: 1;
@@ -1059,12 +1072,6 @@
   opacity: 0.27;
   cursor: default;
 }
-@media (hover: hover) and (pointer: fine) {
-  .row-actions .danger-button:hover:not(:disabled) {
-    border-color: rgba(223, 119, 106, 0.6);
-    color: #ef9b91;
-  }
-}
 .host-shell .row-actions .life-status-badge {
   display: grid;
   place-items: center;
@@ -1078,19 +1085,6 @@
 .host-shell .row-actions .life-status-badge.is-dead {
   border-color: rgba(223, 119, 106, 0.45);
   color: #e29b92;
-}
-.roster-footer {
-  min-height: 52px;
-  padding: 0 22px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-}
-.roster-footer svg {
-  color: var(--amber);
 }
 .host-loading {
   min-height: 430px;

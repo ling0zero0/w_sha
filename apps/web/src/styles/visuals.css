@@ -301,7 +301,7 @@
 }
 
 /* 四角包角：纯 CSS 多重渐变，复用卡背的金属件语言，不新增素材。 */
-:is(.host-phase-panel, .role-configuration, .roster)::before {
+:is(.host-phase-panel, .role-configuration, .join-station, .roster)::before {
   content: "";
   position: absolute;
   inset: 2px;

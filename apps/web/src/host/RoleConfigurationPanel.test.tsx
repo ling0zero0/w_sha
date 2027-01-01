@@ -14,6 +14,7 @@ vi.mock("react", async (importOriginal) => {
 });
 
 import { RoleConfigurationPanel } from "./RoleConfigurationPanel";
+import { TargetCountSelect } from "./TargetCountSelect";
 
 function findElements(node: ReactNode, predicate: (element: ReactElement) => boolean, matches: ReactElement[] = []): ReactElement[] {
   if (!isValidElement(node)) return matches;
@@ -87,17 +88,16 @@ describe("RoleConfigurationPanel quick start", () => {
     const panel = renderPanel(true, vi.fn(), onTargetPlayerCountChange);
     const targetSelect = findElements(
       panel,
-      (element) => element.type === "select" && (element.props as { "data-testid"?: string })["data-testid"] === "quick-start-target"
+      (element) => element.type === TargetCountSelect && (element.props as { testId?: string }).testId === "quick-start-target"
     )[0];
     const quickButtons = findElements(
       panel,
-      (element) => element.type === "button" && (element.props as { "className"?: string }).className?.includes("quick-start-apply") === true
+      (element) => element.type === "button" && (element.props as { className?: string }).className?.includes("quick-start-apply") === true
     );
 
+    expect(targetSelect).toBeDefined();
     expect(quickButtons).toHaveLength(1);
-    (targetSelect?.props as { onChange: (event: { target: { value: string } }) => void } | undefined)?.onChange({
-      target: { value: "12" }
-    });
+    (targetSelect?.props as { onChange: (value: number) => void } | undefined)?.onChange(12);
     expect(onTargetPlayerCountChange).toHaveBeenCalledWith(12);
   });
 
@@ -154,12 +154,12 @@ describe("RoleConfigurationPanel quick start", () => {
       (element) => element.type === "input" && (element.props as { "data-testid"?: string })["data-testid"] === "win-condition-city"
     )[0];
 
-    expect((sideRadio?.props as { checked?: boolean; value?: string } | undefined)).toMatchObject({
+    expect(sideRadio?.props as { checked?: boolean; value?: string } | undefined).toMatchObject({
       checked: true,
       value: "slaughter-side",
       disabled: false
     });
-    expect((cityRadio?.props as { checked?: boolean; value?: string } | undefined)).toMatchObject({
+    expect(cityRadio?.props as { checked?: boolean; value?: string } | undefined).toMatchObject({
       checked: false,
       value: "slaughter-city",
       disabled: false

@@ -1,14 +1,9 @@
-import { Play, Sparkles } from "lucide-react";
+import { Play, ShieldCheck, Skull, Sparkles, Users } from "lucide-react";
 import type { NormalizedRoleConfiguration, RoleConfiguration, StartReadiness, WinCondition } from "@werewolf/shared";
 import { useEffect, useState } from "react";
-import {
-  MIN_RECOMMENDED_PLAYER_COUNT,
-  normalizeTargetPlayerCount,
-  QUICK_START_TARGET_OPTIONS,
-  recommendedRoleConfiguration
-} from "./quick-start";
+import { MIN_RECOMMENDED_PLAYER_COUNT, normalizeTargetPlayerCount, QUICK_START_TARGET_OPTIONS, recommendedRoleConfiguration } from "./quick-start";
+import { TargetCountSelect } from "./TargetCountSelect";
 import "./quick-start.css";
-
 
 const roleFields: Array<{ key: keyof RoleConfiguration; label: string; max?: number }> = [
   { key: "wolf", label: "狼人" },
@@ -88,11 +83,18 @@ export function RoleConfigurationPanel({
     <section id="game-setup" className="role-configuration" aria-labelledby="role-configuration-title" tabIndex={-1}>
       <div className="role-configuration-heading">
         <div>
-          <p className="eyebrow">第 3 步 · 开始游戏</p>
-          <h2 id="role-configuration-title">身份配置</h2>
+          <p className="step-label">第 3 步 · 开始游戏</p>
+          <div className="section-title">
+            <span className="section-icon">
+              <ShieldCheck size={19} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 id="role-configuration-title">身份配置</h2>
+            </div>
+          </div>
         </div>
         <span className={readiness.ready ? "readiness-ready" : "readiness-blocked"} data-testid="start-readiness">
-          {readiness.ready ? "配置就绪" : "暂不可开始"}
+          {readiness.ready ? "可开局" : "待调整"}
         </span>
       </div>
 
@@ -101,25 +103,19 @@ export function RoleConfigurationPanel({
           <strong>
             <Sparkles size={15} aria-hidden="true" /> 一键推荐配置
           </strong>
-          <small>选择目标人数，自动填好平衡阵容；也可在下方微调。</small>
         </div>
         <div className="quick-start-primary-controls">
-          <label className="quick-start-target">
-            目标
-            <select
-              data-testid="quick-start-target"
-              aria-label="快速开局目标人数"
+          <div className="quick-start-target">
+            <span>目标</span>
+            <TargetCountSelect
+              testId="quick-start-target"
+              ariaLabel="快速开局目标人数"
               value={targetPlayerCount}
+              options={targetOptions}
               disabled={!connected}
-              onChange={(event) => onTargetPlayerCountChange(normalizeTargetPlayerCount(Number(event.target.value)))}
-            >
-              {targetOptions.map((size) => (
-                <option key={size} value={size}>
-                  {size} 人
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(nextValue) => onTargetPlayerCountChange(normalizeTargetPlayerCount(nextValue))}
+            />
+          </div>
           <button
             className="icon-command quick-start-apply"
             type="button"
@@ -134,10 +130,6 @@ export function RoleConfigurationPanel({
       </div>
 
       <div className="role-fields-block">
-        <div className="role-fields-label">
-          <strong>手动微调（可选）</strong>
-          <small>不确定时直接用上方推荐配置即可。</small>
-        </div>
         <div className="role-fields">
           {roleFields.map((field) => (
             <label key={field.key}>
@@ -174,6 +166,7 @@ export function RoleConfigurationPanel({
           <label className="win-condition-option">
             <input
               type="radio"
+              className="sr-only"
               name="win-condition"
               value="slaughter-side"
               data-testid="win-condition-side"
@@ -181,6 +174,9 @@ export function RoleConfigurationPanel({
               disabled={!connected}
               onChange={() => applyWinCondition("slaughter-side")}
             />
+            <span className="win-condition-icon" aria-hidden="true">
+              <Users size={18} />
+            </span>
             <span>
               <strong>屠边</strong>
               <small>杀光全部村民或全部神职</small>
@@ -189,6 +185,7 @@ export function RoleConfigurationPanel({
           <label className="win-condition-option">
             <input
               type="radio"
+              className="sr-only"
               name="win-condition"
               value="slaughter-city"
               data-testid="win-condition-city"
@@ -196,6 +193,9 @@ export function RoleConfigurationPanel({
               disabled={!connected}
               onChange={() => applyWinCondition("slaughter-city")}
             />
+            <span className="win-condition-icon" aria-hidden="true">
+              <Skull size={18} />
+            </span>
             <span>
               <strong>屠城</strong>
               <small>杀光全部好人（村民与神职）</small>
@@ -219,9 +219,7 @@ export function RoleConfigurationPanel({
             <li key={issue.code}>{issue.message}</li>
           ))}
         </ul>
-      ) : (
-        <p className="readiness-success">配置符合要求，可以开始游戏</p>
-      )}
+      ) : null}
       <button
         className="start-game-button"
         type="button"

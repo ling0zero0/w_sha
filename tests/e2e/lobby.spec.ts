@@ -89,7 +89,7 @@ async function assertMobileLayout(page: Page): Promise<void> {
 
 test("host dark selects render native dropdowns with a dark color scheme", async ({ page }) => {
   await page.goto("/");
-  await page.locator("details.bot-add-details summary").click();
+  await page.getByTestId("bot-add-trigger").click();
 
   await expect(page.getByRole("combobox", { name: "机器人类型" })).toHaveCSS("color-scheme", "dark");
   await expect(page.getByTestId("quick-start-target")).toHaveCSS("color-scheme", "dark");
@@ -104,7 +104,7 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
   await expect(page.getByTestId("join-qr").getByRole("img")).toBeVisible();
   await expect(page.getByTestId("phase-clock")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "暂停" })).toHaveCount(0);
-  await expect(page.getByTestId("start-readiness")).toHaveText("暂不可开始");
+  await expect(page.getByTestId("start-readiness")).toHaveText("待调整");
   await expect(page.getByLabel("守卫数量")).toHaveValue("0");
   await expect(page.getByLabel("猎人数量")).toHaveValue("0");
   await expect(page.getByLabel("白痴数量")).toHaveValue("0");
@@ -179,14 +179,14 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
     await page.getByLabel("女巫数量").fill("1");
     await expect(page.getByTestId("participant-count")).toHaveText("2");
     await expect(page.getByTestId("configured-role-count")).toHaveText("3");
-    await expect(page.getByTestId("start-readiness")).toHaveText("暂不可开始");
+    await expect(page.getByTestId("start-readiness")).toHaveText("待调整");
 
     await playerThree.goto(localJoinUrl);
     await playerThree.getByLabel("昵称").fill("青禾");
     await playerThree.getByRole("button", { name: "进入大厅" }).click();
     await expect(playerThree.getByRole("heading", { name: "已进入大厅" })).toBeVisible();
     await expect(page.getByTestId("participant-count")).toHaveText("3");
-    await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
+    await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
 
     await page.getByLabel("村民数量").fill("0");
     await expect(page.getByRole("list", { name: "开局阻塞原因" })).toContainText("至少需要 1 名村民");
@@ -194,7 +194,7 @@ test("host and two mobile players complete the LAN lobby workflow", async ({ bro
     await page.getByLabel("女巫数量").fill("0");
     await expect(page.getByRole("list", { name: "开局阻塞原因" })).toContainText("至少需要 1 名神职");
     await page.getByLabel("预言家数量").fill("1");
-    await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
+    await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
     await expect(takeoverPlayer.locator("body")).not.toContainText("身份配置");
 
     const secondRow = page.locator('[data-testid="host-player"][data-nickname="阿岚"]');
@@ -253,7 +253,7 @@ test("gravekeeper sees the first-night result only on their phone", async ({ bro
     await page.getByLabel("预言家数量").fill("0");
     await page.getByLabel("女巫数量").fill("0");
     await page.getByLabel("守墓人数量").fill("1");
-    await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
+    await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
 
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "开始游戏" }).click();
@@ -310,7 +310,7 @@ test("configures a guard and renders its role artwork", async ({ browser, page }
     await page.getByLabel("猎人数量").fill("0");
     await page.getByLabel("白痴数量").fill("0");
     await expect(page.getByTestId("configured-role-count")).toHaveText("3");
-    await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
+    await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
 
     page.on("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "开始游戏" }).click();
@@ -358,14 +358,15 @@ test("host quick-start target survives reload and drives quick fill", async ({ p
   await expect(page.getByTestId("room-code")).toHaveText(/^\d{6}$/);
   const roomCode = (await page.getByTestId("room-code").textContent()) ?? "";
 
-  await page.getByRole("combobox", { name: "快速开局目标人数" }).selectOption("6");
+  await page.getByRole("combobox", { name: "快速开局目标人数" }).click();
+  await page.getByRole("option", { name: "6 人", exact: true }).click();
   await page.getByRole("button", { name: "应用 6 人目标推荐身份" }).click();
-  await expect(page.getByTestId("quick-start-target")).toHaveValue("6");
+  await expect(page.getByTestId("quick-start-target")).toHaveAttribute("data-value", "6");
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
   await expect(page.getByTestId("room-code")).toHaveText(roomCode);
-  await expect(page.getByTestId("quick-start-target")).toHaveValue("6");
+  await expect(page.getByTestId("quick-start-target")).toHaveAttribute("data-value", "6");
 
   const fill = page.getByRole("button", { name: "一键补规则机器人" });
   await expect(fill).toContainText("一键补 6 个规则机器人");
@@ -379,12 +380,13 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "玩家名册" })).toBeVisible();
 
-  await page.locator("details.bot-add-details summary").click();
+  await page.getByTestId("bot-add-trigger").click();
   const botNickname = page.getByLabel("机器人昵称");
   await expect(botNickname).toHaveValue("机器人 1");
   await page.getByRole("button", { name: "添加", exact: true }).click();
   await expect(page.getByTestId("host-player")).toHaveCount(1);
-  await page.getByRole("combobox", { name: "快速开局目标人数" }).selectOption("5");
+  await page.getByRole("combobox", { name: "快速开局目标人数" }).click();
+  await page.getByRole("option", { name: "5 人", exact: true }).click();
   await page.getByRole("button", { name: "应用 5 人目标推荐身份" }).click();
   const fill = page.getByRole("button", { name: "一键补规则机器人" });
   await expect(fill).toContainText("一键补 4 个规则机器人");
@@ -397,7 +399,7 @@ test("host applies a recommended lineup and fills the open seats with rule bots 
   }
   await expect(page.getByLabel("村民数量")).toHaveValue("2");
   await expect(page.getByLabel("女巫数量")).toHaveValue("1");
-  await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
+  await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "开始游戏" }).click();
@@ -485,7 +487,7 @@ test("three mobile players complete a full game and start a clean rematch", asyn
     await page.getByLabel("守卫数量").fill("0");
     await page.getByLabel("猎人数量").fill("0");
     await page.getByLabel("白痴数量").fill("0");
-    await expect(page.getByTestId("start-readiness")).toHaveText("配置就绪");
+    await expect(page.getByTestId("start-readiness")).toHaveText("可开局");
 
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "开始游戏" }).click();

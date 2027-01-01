@@ -1,4 +1,4 @@
-import { MoonStar, Radio, ShieldCheck, Timer, Wifi } from "lucide-react";
+import { MoonStar, Radio, ShieldCheck, Timer } from "lucide-react";
 import type { PublicGameState, PublicPhaseClock } from "@werewolf/shared";
 import { useEffect, useRef, useState } from "react";
 import { formatRemainingMs, getRemainingMs } from "../phase-clock";
@@ -158,15 +158,12 @@ export function InterventionNotices({ game }: { game: PublicGameState }) {
 }
 
 export function HostConnectionStatus({ api, socket }: { api: "checking" | "connected" | "disconnected"; socket: "checking" | "connected" | "disconnected" }) {
+  const status = api === "disconnected" || socket === "disconnected" ? "disconnected" : api === "checking" || socket === "checking" ? "checking" : "connected";
   return (
     <div className="host-statuses">
-      <span className={`status-chip status-${api}`}>
-        <Wifi size={15} aria-hidden="true" />
-        服务{api === "connected" ? "正常" : api === "checking" ? "检测中" : "中断"}
-      </span>
-      <span className={`status-chip status-${socket}`} data-testid="socket-status">
+      <span className={`status-chip status-${status}`} data-testid="socket-status">
         <Radio size={15} aria-hidden="true" />
-        实时{socket === "connected" ? "已连接" : socket === "checking" ? "连接中" : "已断开"}
+        {status === "connected" ? "实时已连接" : status === "checking" ? "实时连接中" : "实时已断开"}
       </span>
     </div>
   );
