@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { createActionId } from "../socket/action-id";
+import { latestChatSequence, mergeChatMessages } from "../shared/chat-messages";
 import { isRevisionCurrent } from "../shared/state-revision";
 
 interface PlayerLobbyState {
@@ -134,20 +135,8 @@ function clearCredentials(roomCode: string): void {
   }
 }
 
-function appendMessage(messages: ChatMessage[], message: ChatMessage): ChatMessage[] {
-  return mergeMessages(messages, [message]);
-}
-
-function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
-  const messages = new Map(current.map((message) => [message.id, message]));
-  for (const message of incoming) {
-    if (!messages.has(message.id)) messages.set(message.id, message);
-  }
-  return [...messages.values()].sort((left, right) => left.sequence - right.sequence);
-}
-
 function lastLobbySequence(lobby: PlayerLobbyView): number {
-  return [...lobby.publicChat.messages, ...(lobby.wolfAction?.messages ?? [])].reduce((latest, message) => Math.max(latest, message.sequence), 0);
+  return Math.max(latestChatSequence(lobby.publicChat.messages), latestChatSequence(lobby.wolfAction?.messages ?? []));
 }
 
 function appendChatMessage(lobby: PlayerLobbyView, message: ChatMessage): PlayerLobbyView {
@@ -156,7 +145,7 @@ function appendChatMessage(lobby: PlayerLobbyView, message: ChatMessage): Player
       ...lobby,
       publicChat: {
         ...lobby.publicChat,
-        messages: appendMessage(lobby.publicChat.messages, message)
+        messages: mergeChatMessages(lobby.publicChat.messages, [message])
       }
     };
   }
@@ -165,7 +154,7 @@ function appendChatMessage(lobby: PlayerLobbyView, message: ChatMessage): Player
       ...lobby,
       wolfAction: {
         ...lobby.wolfAction,
-        messages: appendMessage(lobby.wolfAction.messages, message)
+        messages: mergeChatMessages(lobby.wolfAction.messages, [message])
       }
     };
   }
@@ -260,12 +249,12 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
             ...current.lobby,
             publicChat: {
               ...current.lobby.publicChat,
-              messages: mergeMessages(clearExisting ? [] : current.lobby.publicChat.messages, publicMessages)
+              messages: mergeChatMessages(clearExisting ? [] : current.lobby.publicChat.messages, publicMessages)
             },
             wolfAction: current.lobby.wolfAction
               ? {
                   ...current.lobby.wolfAction,
-                  messages: mergeMessages(clearExisting ? [] : current.lobby.wolfAction.messages, wolfMessages)
+                  messages: mergeChatMessages(clearExisting ? [] : current.lobby.wolfAction.messages, wolfMessages)
                 }
               : null
           }
@@ -323,12 +312,12 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
                   ...lobby,
                   publicChat: {
                     ...lobby.publicChat,
-                    messages: mergeMessages(current.lobby.publicChat.messages, lobby.publicChat.messages)
+                    messages: mergeChatMessages(current.lobby.publicChat.messages, lobby.publicChat.messages)
                   },
                   wolfAction: lobby.wolfAction
                     ? {
                         ...lobby.wolfAction,
-                        messages: mergeMessages(current.lobby.wolfAction?.messages ?? [], lobby.wolfAction.messages)
+                        messages: mergeChatMessages(current.lobby.wolfAction?.messages ?? [], lobby.wolfAction.messages)
                       }
                     : null
                 }
@@ -552,12 +541,12 @@ export function usePlayerLobby(invitation: Omit<JoinLobbyRequest, "nickname"> | 
                   ...result.data,
                   publicChat: {
                     ...result.data.publicChat,
-                    messages: mergeMessages(current.lobby.publicChat.messages, result.data.publicChat.messages)
+                    messages: mergeChatMessages(current.lobby.publicChat.messages, result.data.publicChat.messages)
                   },
                   wolfAction: result.data.wolfAction
                     ? {
                         ...result.data.wolfAction,
-                        messages: mergeMessages(current.lobby.wolfAction?.messages ?? [], result.data.wolfAction.messages)
+                        messages: mergeChatMessages(current.lobby.wolfAction?.messages ?? [], result.data.wolfAction.messages)
                       }
                     : null
                 },

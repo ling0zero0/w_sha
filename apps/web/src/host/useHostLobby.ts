@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { createActionId } from "../socket/action-id";
+import { latestChatSequence, mergeChatMessages } from "../shared/chat-messages";
 import { isRevisionCurrent } from "../shared/state-revision";
 
 type ConnectionState = "checking" | "connected" | "disconnected";
@@ -66,22 +67,6 @@ type HostGameActionEvent =
 const authTimeoutMs = 5_000;
 const reconnectDelayMs = 250;
 
-function appendMessage(messages: ChatMessage[], message: ChatMessage): ChatMessage[] {
-  return mergeMessages(messages, [message]);
-}
-
-function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
-  const messages = new Map(current.map((message) => [message.id, message]));
-  for (const message of incoming) {
-    if (!messages.has(message.id)) messages.set(message.id, message);
-  }
-  return [...messages.values()].sort((left, right) => left.sequence - right.sequence);
-}
-
-function lastSequence(messages: ChatMessage[]): number {
-  return messages.reduce((latest, message) => Math.max(latest, message.sequence), 0);
-}
-
 function mergeHostLobby(current: HostLobbyView | null, incoming: HostLobbyView, startsNewView: boolean): HostLobbyView {
   if (current && !startsNewView && !isRevisionCurrent(current.revision, incoming.revision)) return current;
   if (startsNewView || !current) return incoming;
@@ -89,7 +74,7 @@ function mergeHostLobby(current: HostLobbyView | null, incoming: HostLobbyView, 
     ...incoming,
     publicChat: {
       ...incoming.publicChat,
-      messages: mergeMessages(current.publicChat.messages, incoming.publicChat.messages)
+      messages: mergeChatMessages(current.publicChat.messages, incoming.publicChat.messages)
     }
   };
 }
@@ -145,7 +130,7 @@ export function useHostLobby() {
                 ...current.lobby,
                 publicChat: {
                   ...current.lobby.publicChat,
-                  messages: mergeMessages(clearExisting ? [] : current.lobby.publicChat.messages, publicMessages)
+                  messages: mergeChatMessages(clearExisting ? [] : current.lobby.publicChat.messages, publicMessages)
                 }
               }
             }
@@ -156,7 +141,7 @@ export function useHostLobby() {
     const requestHistory = (socket: HostSocket, generation: number, view: HostLobbyView, fromStart = false) => {
       if (!isCurrentSession(generation, socket) || !authenticatedRef.current) return;
       if (view.phase === "lobby" || (fromStart && replayLoadedRef.current)) return;
-      const initialAfterSequence = fromStart ? 0 : Math.max(chatCursorRef.current, lastSequence(view.publicChat.messages));
+      const initialAfterSequence = fromStart ? 0 : Math.max(chatCursorRef.current, latestChatSequence(view.publicChat.messages));
 
       const requestPage = (afterSequence: number, clearExisting: boolean) => {
         if (!isCurrentSession(generation, socket) || !authenticatedRef.current) return;
@@ -277,7 +262,7 @@ export function useHostLobby() {
                   ...current.lobby,
                   publicChat: {
                     ...current.lobby.publicChat,
-                    messages: appendMessage(current.lobby.publicChat.messages, message)
+                    messages: mergeChatMessages(current.lobby.publicChat.messages, [message])
                   }
                 }
               : current.lobby
